@@ -48,12 +48,12 @@ Applies to every lesson in M6–M10.
 
 ## M0: Project setup
 
-- [ ] On branch `kpuputti/v1`. Vite + React + TypeScript (strict), pnpm. Current stable versions of everything; record versions in `docs/DECISIONS.md`.
-- [ ] ESLint (typescript-eslint, react-hooks), Prettier, Vitest, Playwright (bundled Chromium is fine for e2e).
-- [ ] `pnpm verify` script: typecheck, lint, test, build (+ e2e once it exists).
-- [ ] App shell: router, dark theme tokens (CSS variables), fonts, layout for course map / lesson / cheat sheet routes, empty states.
-- [ ] `.gitignore` covers node_modules, dist, test output, `.claude/state/`.
-- [ ] **Gate**: `pnpm verify` green; DevTools MCP: shell renders at 1280 and 1920, zero console errors; screenshot reviewed.
+- [x] On branch `kpuputti/v1`. Vite + React + TypeScript (strict), pnpm. Current stable versions of everything; record versions in `docs/DECISIONS.md`.
+- [x] ESLint (typescript-eslint, react-hooks), Prettier, Vitest, Playwright (bundled Chromium is fine for e2e).
+- [x] `pnpm verify` script: typecheck, lint, test, build (+ e2e once it exists).
+- [x] App shell: router, dark theme tokens (CSS variables), fonts, layout for course map / lesson / cheat sheet routes, empty states.
+- [x] `.gitignore` covers node_modules, dist, test output, `.claude/state/`.
+- [x] **Gate**: `pnpm verify` green; DevTools MCP: shell renders at 1280 and 1920, zero console errors; screenshot reviewed.
 
 ## M1: Ground truth
 
@@ -159,3 +159,5 @@ Applies to every lesson in M6–M10.
 ## Progress log
 
 <!-- One dated line per milestone gate passed, e.g. "2026-12-27 M0 passed: …" -->
+
+- 2026-12-26 M0 passed: Vite 8 + React 19 + TS 6 shell, hash router, dark tokens, lint/format/unit/build/e2e in `pnpm verify`; DevTools check at 1280 and 1920 clean.
