@@ -1,0 +1,67 @@
+# scenario: relabel (captured by hand for lesson 7, not by scripts/capture-fixtures.sh)
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T17:10:00Z
+#
+# A Deployment's Pod gets a label its ReplicaSet's selector no longer
+# matches. The ReplicaSet releases it (no ownerReferences left) and creates
+# a replacement. Labelled back, the Pod is adopted again and the ReplicaSet
+# deletes one Pod to get back to 3 (here the newest, gl558, already gone).
+# `-l key` and `-l '!key'` select by whether the key exists.
+
+$ kubectl create deployment web --image=nginx:1.27 --replicas=3
+deployment.apps/web created
+[exit 0]
+
+$ kubectl get pods --show-labels
+NAME                   READY   STATUS    RESTARTS   AGE   LABELS
+web-69c6f74b8b-gbghk   1/1     Running   0          1s    app=web,pod-template-hash=69c6f74b8b
+web-69c6f74b8b-kk2rj   1/1     Running   0          1s    app=web,pod-template-hash=69c6f74b8b
+web-69c6f74b8b-wcbqx   1/1     Running   0          1s    app=web,pod-template-hash=69c6f74b8b
+[exit 0]
+
+$ kubectl label pod web-69c6f74b8b-gbghk app=debug --overwrite
+pod/web-69c6f74b8b-gbghk labeled
+[exit 0]
+
+$ kubectl get pods --show-labels
+NAME                   READY   STATUS    RESTARTS   AGE   LABELS
+web-69c6f74b8b-gbghk   1/1     Running   0          8s    app=debug,pod-template-hash=69c6f74b8b
+web-69c6f74b8b-gl558   1/1     Running   0          3s    app=web,pod-template-hash=69c6f74b8b
+web-69c6f74b8b-kk2rj   1/1     Running   0          8s    app=web,pod-template-hash=69c6f74b8b
+web-69c6f74b8b-wcbqx   1/1     Running   0          8s    app=web,pod-template-hash=69c6f74b8b
+[exit 0]
+
+$ kubectl get pod web-69c6f74b8b-gbghk -o jsonpath='{.metadata.ownerReferences}'
+[exit 0]
+
+$ kubectl get pods -l app=web
+NAME                   READY   STATUS    RESTARTS   AGE
+web-69c6f74b8b-gl558   1/1     Running   0          3s
+web-69c6f74b8b-kk2rj   1/1     Running   0          8s
+web-69c6f74b8b-wcbqx   1/1     Running   0          8s
+[exit 0]
+
+$ kubectl label pod web-69c6f74b8b-gbghk app=web --overwrite
+pod/web-69c6f74b8b-gbghk labeled
+[exit 0]
+
+$ kubectl get pods --show-labels
+NAME                   READY   STATUS    RESTARTS   AGE   LABELS
+web-69c6f74b8b-gbghk   1/1     Running   0          16s   app=web,pod-template-hash=69c6f74b8b
+web-69c6f74b8b-kk2rj   1/1     Running   0          16s   app=web,pod-template-hash=69c6f74b8b
+web-69c6f74b8b-wcbqx   1/1     Running   0          16s   app=web,pod-template-hash=69c6f74b8b
+[exit 0]
+
+$ kubectl get pods -l pod-template-hash
+NAME                   READY   STATUS    RESTARTS   AGE
+web-69c6f74b8b-gbghk   1/1     Running   0          16s
+web-69c6f74b8b-kk2rj   1/1     Running   0          16s
+web-69c6f74b8b-wcbqx   1/1     Running   0          16s
+[exit 0]
+
+$ kubectl get pods -l '!tier'
+NAME                   READY   STATUS    RESTARTS   AGE
+web-69c6f74b8b-gbghk   1/1     Running   0          16s
+web-69c6f74b8b-kk2rj   1/1     Running   0          16s
+web-69c6f74b8b-wcbqx   1/1     Running   0          16s
+[exit 0]

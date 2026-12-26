@@ -1,12 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { LESSON_01, LESSON_02, LESSON_03, LESSON_04, LESSON_05, LESSON_06, playLesson } from './flows';
+import {
+  LESSON_01,
+  LESSON_02,
+  LESSON_03,
+  LESSON_04,
+  LESSON_05,
+  LESSON_06,
+  LESSON_07,
+  playLesson,
+} from './flows';
 import { collectErrors } from './helpers';
 
 // Milestone gates: the lessons in course order from a fresh profile (M7:
 // lessons 1→3, M8: 1→6, and so on as lessons are added). Each lesson
 // unlocks the next; progress survives a reload.
 
-const COURSE = [LESSON_01, LESSON_02, LESSON_03, LESSON_04, LESSON_05, LESSON_06];
+const COURSE = [LESSON_01, LESSON_02, LESSON_03, LESSON_04, LESSON_05, LESSON_06, LESSON_07];
 
 test(`lessons 1 → ${COURSE.length} in sequence from a fresh profile`, async ({ page }) => {
   test.setTimeout(120_000 * COURSE.length);
@@ -19,7 +28,7 @@ test(`lessons 1 → ${COURSE.length} in sequence from a fresh profile`, async ({
     const next = COURSE[i + 1];
     if (next) {
       // On the map it's not a link, and its URL shows the locked page.
-      const item = page.getByRole('listitem').filter({ hasText: next.title });
+      const item = page.getByRole('listitem').filter({ has: page.getByText(next.title, { exact: true }) });
       await expect(item).toContainText('Locked');
       await expect(item.getByRole('link')).toHaveCount(0);
       await page.goto(`/#/lesson/${next.id}`);

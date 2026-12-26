@@ -74,7 +74,11 @@ class Story {
     const ran = this.ran.get(scenario) ?? [];
     const expected = blocks[ran.length];
     if (!expected) throw new Error(`${scenario}: no fixture block for "kubectl ${cmd}"`);
-    if (expected.command !== `kubectl ${cmd}`) {
+    // Generated Pod names differ between the capture and the sim, so compare commands with names normalized.
+    if (
+      expected.command !== `kubectl ${cmd}` &&
+      normalizeK8s(expected.command) !== normalizeK8s(`kubectl ${cmd}`)
+    ) {
       throw new Error(`${scenario}: story out of sync: "kubectl ${cmd}" vs fixture "${expected.command}"`);
     }
     ran.push({ command: cmd, expected, ...this.run(cmd) });
@@ -435,6 +439,28 @@ function playStory(s: Story): void {
   s.kc('node-failure', 'get deployment spread');
   s.kc('node-failure', 'get events --field-selector involvedObject.kind=Node');
   s.docker('start', 'kubegame-worker2');
+  s.sleep(60);
+  s.k('delete deployment spread');
+  s.sleep(40);
+
+  // relabelling a Deployment's Pod (captured by hand for lesson 7)
+  s.kc('relabel', 'create deployment web --image=nginx:1.27 --replicas=3');
+  s.rolloutStatus('web');
+  s.kc('relabel', 'get pods --show-labels');
+  const picked = listObjects(s.state, 'Pod')
+    .filter((p) => p.metadata.labels?.app === 'web')
+    .map((p) => p.metadata.name)
+    .sort()[0]!;
+  s.kc('relabel', `label pod ${picked} app=debug --overwrite`);
+  s.sleep(3);
+  s.kc('relabel', 'get pods --show-labels');
+  s.kc('relabel', `get pod ${picked} -o jsonpath='{.metadata.ownerReferences}'`);
+  s.kc('relabel', 'get pods -l app=web');
+  s.kc('relabel', `label pod ${picked} app=web --overwrite`);
+  s.sleep(3);
+  s.kc('relabel', 'get pods --show-labels');
+  s.kc('relabel', 'get pods -l pod-template-hash');
+  s.kc('relabel', "get pods -l '!tier'");
 }
 
 /** Minimal LCS line diff for the GOLDEN_REPORT debugging output ("-" real, "+" simulator). */

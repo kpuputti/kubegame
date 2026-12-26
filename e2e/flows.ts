@@ -256,11 +256,11 @@ export const LESSON_05: LessonFlow = {
     // Disabled until the control plane has replaced node-3's Pod.
     const plugIn = page.getByRole('button', { name: 'Plug node-3 back in' });
     await expect(plugIn).toBeDisabled();
-    await expect(page.getByRole('listitem').filter({ hasText: 'none of them on node-3 (done)' })).toBeVisible(
-      {
-        timeout: 30_000,
-      },
-    );
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'may still show Terminating) (done)' }),
+    ).toBeVisible({
+      timeout: 30_000,
+    });
     // The replacement's name is fixed by the puzzle's seed.
     await typeCommand(
       page,
@@ -280,7 +280,7 @@ export const LESSON_05: LessonFlow = {
     } else if (prompt.includes('What in the cluster notices')) {
       await answerChoice(page, correct ? 'The node controller' : 'shutting down');
     } else if (prompt.includes('A minute later, where')) {
-      await answerPredict(page, correct ? 'Where they were' : 'moves back');
+      await answerPredict(page, correct ? 'They stay on node-1' : 'moves back to node-3 to spread');
     } else if (prompt.includes('that machine crashes')) {
       await answerChoice(page, correct ? 'They keep running' : 'They all stop');
     } else unknown(prompt);
@@ -316,6 +316,44 @@ export const LESSON_06: LessonFlow = {
       await page.getByRole('button', { name: 'Apply', exact: true }).click();
     } else if (prompt.includes('delete the hello Pod')) {
       if (correct) await page.getByRole('textbox', { name: 'Command' }).fill('kubectl delete pod hello');
+      await page.getByRole('button', { name: 'Run and check' }).click();
+    } else unknown(prompt);
+  },
+};
+
+export const LESSON_07: LessonFlow = {
+  link: /Lesson 7: Labels and selectors/,
+  id: '07-labels-and-selectors',
+  title: 'Labels and selectors',
+  steps: 3,
+  solve: async (page) => {
+    await typeCommand(page, 'kubectl describe pod web-old');
+    await expect(terminalOutput(page)).toContainText('sprout-api:1.0');
+    await typeCommand(page, 'kubectl label pod web-1 app=sprout-web');
+    await typeCommand(page, 'kubectl label pod api-2 app=sprout-web');
+    await typeCommand(page, 'kubectl label pod web-2 app=sprout-web --overwrite');
+    await typeCommand(page, 'kubectl label pod web-old app=sprout-api --overwrite');
+    await typeCommand(page, 'kubectl get pods -l app=sprout-web');
+  },
+  quizTotal: 4,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('app=debug')) {
+      await answerPredict(
+        page,
+        correct ? 'Three: the relabelled Pod' : 'Two: the relabelled Pod is replaced',
+      );
+    } else if (prompt.includes('tier!=frontend')) {
+      await answerChoice(page, correct ? 'api-1 and scratch' : 'Only api-1');
+    } else if (prompt.includes('together with')) {
+      await answerChoice(
+        page,
+        correct ? "'app in (sprout-web,sprout-api)'" : 'app=sprout-web,app=sprout-api',
+      );
+    } else if (prompt.includes('sprout-wbe')) {
+      if (correct)
+        await page
+          .getByRole('textbox', { name: 'Command' })
+          .fill('kubectl label pod web-2 app=sprout-web --overwrite');
       await page.getByRole('button', { name: 'Run and check' }).click();
     } else unknown(prompt);
   },

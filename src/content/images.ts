@@ -18,7 +18,20 @@ export function sproutApi(version = '1.0'): ImageInfo {
   });
 }
 
+export const SPROUT_WEB = `${REGISTRY}/sprout-web`;
+
+/** The website (lesson 3's sprout-web), serving the plant list on port 3000. */
+export function sproutWeb(version = '1.0'): ImageInfo {
+  return makeImage(`${SPROUT_WEB}:${version}`, 52_428_800, {
+    startupLogs: [`sprout-web ${version} starting`, 'listening on port 3000'],
+    listensOn: [3000],
+    response: '<h1>Your plants</h1>\n',
+    // Node.js as PID 1 without a SIGTERM handler, like sprout-api.
+    ignoresSigterm: true,
+  });
+}
+
 /** Every Sproutwise image, for lessons that want the whole registry. */
 export function sproutwiseImages(): ImageInfo[] {
-  return [sproutApi('1.0'), sproutApi('1.1')];
+  return [sproutApi('1.0'), sproutApi('1.1'), sproutWeb('1.0')];
 }

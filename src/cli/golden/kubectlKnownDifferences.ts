@@ -87,6 +87,12 @@ export const KNOWN_DIFFERENCES: Record<string, Record<string, KnownDifference>> 
       reason: '-o jsonpath is out of scope (docs/DESIGN.md lists the supported output formats).',
     },
   },
+  relabel: {
+    '#4': {
+      reason:
+        '-o jsonpath is out of scope (docs/DESIGN.md lists the supported output formats). The release itself is checked by the next block: the relabelled Pod no longer matches app=web and a replacement exists.',
+    },
+  },
   'kube-system': {
     all: {
       reason:

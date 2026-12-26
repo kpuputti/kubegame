@@ -1,7 +1,17 @@
 import { expect, it } from 'vitest';
 import { createState } from '../sim/state';
 import { dockerMachine, WEB_IMAGE } from '../content/world';
-import { container, envOf, nodeReady, publishes, publishesToNetwork, running, useAManifest } from './goals';
+import {
+  container,
+  envOf,
+  nodeReady,
+  podSelectorsUsed,
+  publishes,
+  publishesToNetwork,
+  running,
+  selectedExactly,
+  useAManifest,
+} from './goals';
 import { runLines } from './scenario';
 
 const POD = `apiVersion: v1
@@ -71,4 +81,27 @@ it('nodeReady follows the node going quiet and coming back', () => {
   expect(nodeReady(state, 'node-2')).toBe(false);
   expect(nodeReady(runLines(state, ['@node-up node-2', '@wait 10']).state, 'node-2')).toBe(true);
   expect(nodeReady(state, 'node-9')).toBe(false);
+});
+
+it('selectedExactly evaluates each -l / --selector used on the current Pods', () => {
+  const ctxFor = (lines: string[]) => runLines(createState({ seed: 1 }), lines);
+  const setup = [
+    'kubectl run a --image=nginx:1.27 --labels=app=web',
+    'kubectl run b --image=nginx:1.27 --labels=app=web,tier=frontend',
+    'kubectl run c --image=nginx:1.27',
+  ];
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get pods -l app=web']), ['a', 'b'])).toBe(true);
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get pods --selector=tier']), ['b'])).toBe(true);
+  expect(selectedExactly(ctxFor([...setup, "kubectl get po -l 'app notin (web)'"]), ['c'])).toBe(true);
+  // A selector that matches too much, a plain get, and a different kind don't count.
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get pods -l app!=x']), ['a', 'b'])).toBe(false);
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get pods']), ['a', 'b'])).toBe(false);
+  expect(podSelectorsUsed(ctxFor([...setup, 'kubectl get nodes -l app=web']))).toEqual([]);
+  // Evaluated live: relabelling c afterwards changes the answer.
+  expect(
+    selectedExactly(ctxFor([...setup, 'kubectl get pods -l app=web', 'kubectl label pod c app=web']), [
+      'a',
+      'b',
+    ]),
+  ).toBe(false);
 });

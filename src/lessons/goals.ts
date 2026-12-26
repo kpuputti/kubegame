@@ -4,7 +4,8 @@
 import { normaliseRef } from '../sim/docker/refs';
 import type { DockerContainer } from '../sim/docker/types';
 import { isPodReady, isTerminating } from '../sim/kinds/pod';
-import { matchesMap } from '../sim/selectors';
+import { tokenize } from '../cli/tokenize';
+import { matchesLabelQuery, matchesMap, parseLabelQuery, type QueryRequirement } from '../sim/selectors';
 import { getObject, listObjects } from '../sim/store';
 import type { Labels, Pod, SimState } from '../sim/types';
 import type { PuzzleContext, Rule } from './types';
@@ -37,6 +38,46 @@ export function nodeReady(state: SimState, name: string): boolean {
 /** Did any command so far match? (Successful commands only.) */
 export function ran(ctx: PuzzleContext, pattern: RegExp): boolean {
   return ctx.history.some((h) => h.exitCode === 0 && pattern.test(h.command));
+}
+
+/**
+ * The label selectors of successful `kubectl get pods -l …` (or `--selector`)
+ * commands so far, parsed. Selectors kubectl would reject are left out.
+ */
+export function podSelectorsUsed(ctx: PuzzleContext): QueryRequirement[][] {
+  const out: QueryRequirement[][] = [];
+  for (const h of ctx.history) {
+    if (h.exitCode !== 0) continue;
+    const t = tokenize(h.command);
+    if (!t.ok) continue;
+    const [tool, verb, kind, ...rest] = t.words;
+    if (tool !== 'kubectl' || verb !== 'get' || !/^(pods?|po)$/.test(kind ?? '')) continue;
+    for (let i = 0; i < rest.length; i++) {
+      const w = rest[i]!;
+      let query: string | undefined;
+      if (w === '-l' || w === '--selector') query = rest[i + 1];
+      else if (w.startsWith('--selector=')) query = w.slice('--selector='.length);
+      else if (w.startsWith('-l') && w.length > 2) query = w.slice(2).replace(/^=/, '');
+      if (query === undefined) continue;
+      const parsed = parseLabelQuery(query);
+      if (!('error' in parsed)) out.push(parsed);
+    }
+  }
+  return out;
+}
+
+/** Did a `kubectl get pods -l …` so far use a selector that, on the current state, matches exactly `names`? */
+export function selectedExactly(ctx: PuzzleContext, names: readonly string[]): boolean {
+  const want = [...names].sort().join(',');
+  const pods = listObjects(ctx.state, 'Pod').filter((p) => !isTerminating(p));
+  return podSelectorsUsed(ctx).some(
+    (reqs) =>
+      pods
+        .filter((p) => matchesLabelQuery(p.metadata.labels, reqs))
+        .map((p) => p.metadata.name)
+        .sort()
+        .join(',') === want,
+  );
 }
 
 export const noManualPodDeletes: Rule = {

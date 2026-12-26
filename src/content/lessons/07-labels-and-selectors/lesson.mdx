@@ -1,0 +1,142 @@
+<Story>
+  <Line who="rosa">The website is moving into the cluster too! But `kubectl get pods` is a wall of names. Which ones are the website?</Line>
+  <Line who="theo">I started a few sprout-web copies by hand last night. I may have been creative with the names.</Line>
+  <Line who="pebble">sprout-api moved out. new job: office playlist. requests so far: 1</Line>
+  <Line who="kit">Names are for telling things apart. Labels are for grouping them. Let's give every Pod the right label.</Line>
+</Story>
+
+<Step id="labels" title="Names and labels">
+
+Every object in Kubernetes has a **name**. Within one namespace, no two Pods can share a name, so a name points at exactly one Pod. That's good for `kubectl logs web-1`, and no help for "show me all the website's Pods".
+
+That's what labels are for. A <Term>Label</Term> is a key/value pair attached to an object, such as `app=sprout-web`. Many Pods can share the same label, and one Pod can have several labels. Labels you add have no built-in meaning: you pick keys and values that make sense to your team.
+
+`kubectl get pods --show-labels` adds a LABELS column. `kubectl run` gives every Pod it creates one label, `run=<the Pod's name>`. Use `--labels` to set your own instead:
+
+<Transcript
+  lines={[
+    'kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0',
+    'kubectl run web-2 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend',
+    '@wait 15',
+    'kubectl get pods --show-labels',
+  ]}
+  caption="web-1 got the run label from kubectl run; web-2 has the two labels we asked for."
+/>
+
+In a manifest, labels go under `metadata.labels`, next to the name:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-2
+  labels:
+    app: sprout-web
+    tier: frontend
+spec:
+  containers:
+    - name: sprout-web
+      image: registry.sproutwise.example/sprout-web:1.0
+```
+
+A few rules for what you can write:
+
+- The **name** part of a key is at most 63 characters: letters, digits, `-`, `_` and `.`, starting and ending with a letter or digit. `app`, `tier` and `release-track` are fine.
+- A key can have a **prefix** with a slash, like `app.kubernetes.io/name`. The prefix is a DNS name, and it shows who the label belongs to. Keys without a prefix are yours; `kubernetes.io/` and `k8s.io/` are reserved for Kubernetes itself.
+- A **value** follows the same rules as a key's name part, and it may also be empty.
+
+Kubernetes suggests a set of common keys, such as `app.kubernetes.io/name`, so that tools can understand each other's labels. Short keys like `app` and `tier` are just as valid, and they're what this course uses.
+
+</Step>
+
+<Step id="select" title="Select Pods by label">
+
+A <Term>Label selector</Term> is a query over labels. Pass one to `kubectl get` with `-l` (short for `--selector`), and kubectl lists only the objects that match. Here are four Pods to try it on:
+
+<Transcript
+  lines={[
+    'kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend',
+    'kubectl run web-2 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend',
+    'kubectl run api-1 --image=registry.sproutwise.example/sprout-api:1.1 --labels=app=sprout-api,tier=backend',
+    'kubectl run scratch --image=busybox:1.37 -- sleep 3600',
+    '@wait 15',
+    'kubectl get pods -l app=sprout-web',
+    'kubectl get pods -l tier!=frontend',
+    'kubectl get pods -l app=sprout-web,tier=backend',
+  ]}
+  caption="Three selectors: an exact match, a not-equal, and two requirements at once."
+/>
+
+These are <Term>Equality-based selector</Term>s:
+
+- `app=sprout-web` (or `app==sprout-web`) matches Pods whose `app` label is exactly `sprout-web`.
+- `tier!=frontend` matches Pods whose `tier` is something else, **and Pods that have no `tier` label at all**. That's why `scratch` is in the list.
+- A comma means AND: every requirement must match. No Pod is both `app=sprout-web` and `tier=backend`, so the last command finds nothing. There is no OR between requirements.
+
+### Set-based selectors
+
+<Term>Set-based selector</Term>s test a key against a list of values, or only whether the key is there:
+
+<Transcript
+  lines={[
+    'kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend',
+    'kubectl run api-1 --image=registry.sproutwise.example/sprout-api:1.1 --labels=app=sprout-api,tier=backend',
+    'kubectl run scratch --image=busybox:1.37 -- sleep 3600',
+    '@wait 15',
+    "kubectl get pods -l 'app in (sprout-web,sprout-api)'",
+    "kubectl get pods -l '!tier'",
+  ]}
+  caption="in matches any of the listed values; !tier matches Pods without a tier label."
+/>
+
+- `app in (sprout-web,sprout-api)`: `app` is one of the listed values. This is how you ask for "this or that" value of one key.
+- `tier notin (frontend)`: `tier` is none of the listed values, or the Pod has no `tier` label.
+- `tier` on its own: the Pod has a `tier` label, whatever its value. `!tier`: it doesn't.
+
+You can mix both kinds with commas, as in `app=sprout-web,tier`. Put the selector in single quotes whenever it has spaces, brackets or `!`: otherwise your shell tries to read those characters itself before kubectl sees them.
+
+</Step>
+
+<Step id="change" title="Change labels, and who's watching">
+
+`kubectl label` adds a label to an object that already exists. To change a label the Pod already has, add `--overwrite`; without it kubectl refuses, so you can't replace a value by accident. A key followed by `-` removes that label:
+
+<Transcript
+  lines={[
+    'kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0',
+    'kubectl label pod web-1 app=sprout-wbe',
+    'kubectl label pod web-1 app=sprout-web',
+    'kubectl label pod web-1 app=sprout-web --overwrite',
+    'kubectl label pod web-1 run-',
+    '@wait 15',
+    'kubectl get pods --show-labels',
+  ]}
+  caption="Add a label (with a typo), try to fix it, fix it with --overwrite, then remove the run label."
+/>
+
+Changing a label doesn't touch the running container: no restart, nothing new in `kubectl describe`'s events. It only changes which selectors the Pod matches. And that matters, because Kubernetes objects find their Pods with selectors too.
+
+### How a Deployment finds its Pods
+
+The Deployment from lessons 4 and 5 had `selector.matchLabels: app: sprout-api`, and its Pod template gave every new Pod the label `app: sprout-api`. The Deployment hands its Pods to a ReplicaSet (lesson 8 is all about it), which counts the Pods that match its selector and makes more, or fewer, until the count is right.
+
+So what happens if you change the label on one of its Pods?
+
+<Transcript
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get pods --show-labels', 'kubectl label pod sprout-api-869c5749bf-55c4p app=debug --overwrite', '@wait 20', 'kubectl get pods --show-labels']}
+  highlight={['app=debug']}
+  caption="The relabelled Pod keeps running, and a fourth Pod appears in its place."
+/>
+
+The Pod with `app=debug` no longer matches the selector, so the ReplicaSet stops counting it: it lets go of the Pod (the Pod no longer lists the ReplicaSet as its owner) and creates a replacement to get back to three. The released Pod keeps running on its own, like a Pod you made with `kubectl run`. That's a handy trick for debugging one misbehaving Pod without taking it out of service by deleting it. Change the label back, and the ReplicaSet adopts it again, then has four Pods and deletes one.
+
+Two more things show in the LABELS column:
+
+- `pod-template-hash` was added by the Deployment, not by you. It tells apart the Pods of different versions of the template, so a ReplicaSet never counts another version's Pods.
+- In a Deployment, the selector can't be changed after it's created, and it must match the template's labels: otherwise the Deployment would create Pods it can't see.
+
+In lesson 10 a Service will find its Pods the same way, with a selector. A Pod with the wrong label gets no traffic.
+
+</Step>
