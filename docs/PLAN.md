@@ -1,0 +1,161 @@
+# kubegame build plan
+
+Work top to bottom. A checkbox is ticked only when the item is done **and
+verified**. Each milestone ends with a gate; don't start the next milestone
+until the gate passes. Commit at least once per checkbox.
+
+## Lesson definition of done
+
+Applies to every lesson in M6–M10.
+
+1. `meta.ts`, `lesson.mdx`, `puzzle.ts`, `quiz.ts` written; story beat fits
+   `docs/STORY.md`; only uses concepts from earlier lessons (or introduces
+   them here).
+2. Automated: the puzzle's reference solution reaches the goal in a test;
+   the puzzle's start state does *not* already meet the goal; every
+   predict-the-outcome answer is computed by running the sim; every
+   fix-the-YAML/command answer applies cleanly in the sim; every multiple
+   choice question has exactly one correct option and an explanation for
+   each option; every command shown in lesson text runs in the sim.
+3. Real-world check: every kubectl/docker command and output shown in the
+   lesson either matches a fixture in `fixtures/real/` or was checked on a
+   real kind cluster / Docker in this milestone.
+4. Independent review, in parallel, by two fresh subagents given only the
+   lesson files, `docs/DESIGN.md`, `docs/SIMPLIFICATIONS.md` and the review
+   checklist:
+   - **Technical reviewer**: checks every factual claim, quiz answer,
+     wrong-option explanation, hint and command against official docs
+     (WebFetch the actual pages) and, where behaviour is in doubt, flags
+     it for a kind-cluster check. Looks for statements that are true in
+     the sim but false in real Kubernetes.
+   - **Learner reviewer**: reads as a complete beginner who has done only
+     the earlier lessons. Flags jargon used before it's taught, ambiguous
+     quiz questions, more than one defensible answer, puzzles that can't be
+     solved from the given information and hints, and story that hides the
+     concept.
+   Findings are rated critical / major / minor. Fix all critical and major;
+   fix minor unless there's a reason not to (write it down). Re-run the
+   reviewer(s) that had findings until clean, at most 3 rounds; anything
+   left goes to `docs/BLOCKED.md`. Log rounds in `docs/reviews/<lesson>.md`.
+5. Browser playthrough with the DevTools MCP from a fresh profile: story →
+   every explainer step → solve the puzzle by typing commands and by using
+   the YAML editor → use each hint level → fail the quiz once (check
+   explanations and retry shuffle) → pass it → next lesson unlocks. Zero
+   console errors. Screenshots at 1280×800 and 1920×1080 checked by eye.
+6. Playwright e2e test covers the happy path of the lesson.
+
+---
+
+## M0: Project setup
+
+- [ ] On branch `kpuputti/v1`. Vite + React + TypeScript (strict), pnpm. Current stable versions of everything; record versions in `docs/DECISIONS.md`.
+- [ ] ESLint (typescript-eslint, react-hooks), Prettier, Vitest, Playwright (bundled Chromium is fine for e2e).
+- [ ] `pnpm verify` script: typecheck, lint, test, build (+ e2e once it exists).
+- [ ] App shell: router, dark theme tokens (CSS variables), fonts, layout for course map / lesson / cheat sheet routes, empty states.
+- [ ] `.gitignore` covers node_modules, dist, test output, `.claude/state/`.
+- [ ] **Gate**: `pnpm verify` green; DevTools MCP: shell renders at 1280 and 1920, zero console errors; screenshot reviewed.
+
+## M1: Ground truth
+
+- [ ] `scripts/capture-fixtures.sh`: creates a kind cluster (node image matching v1.38 if available, otherwise the closest; record the version), runs every scenario the sim will support, saves output to `fixtures/real/<scenario>.txt` with a header (versions, command), then deletes the cluster.
+- [ ] Scenarios cover: `get` (pods, nodes, deployments, replicasets, services, endpoints, events; `-o wide`, `-o yaml`, `--show-labels`, `-l`), `describe` for each kind, `run`, `create deployment`, `expose`, `apply -f` (create, unchanged, configured), `scale`, `set image`, `rollout status/history/undo`, `delete`, `logs` / `logs --previous`, pod lifecycle (Pending, ContainerCreating, Running, CrashLoopBackOff, ErrImagePull/ImagePullBackOff, Completed, Terminating), node failure, common error messages (unknown resource, not found, invalid YAML, missing required field, immutable field).
+- [ ] Docker scenarios: `build` (with cache hits), `images`, `run -d -p`, `ps`, `ps -a`, `logs`, `stop`, `rm`, `tag`, crash exit, port conflict error. Small sample app under `fixtures/apps/`.
+- [ ] `docs/FIXTURES.md` explains how to re-capture and how output is normalised (names, ages, IPs, hashes).
+- [ ] **Gate**: fixtures exist for every scenario above; script re-runs cleanly; no cluster left running.
+
+## M2: Simulator engine (`src/sim/`)
+
+- [ ] State model, store, `resourceVersion`/`uid`/`ownerReferences`, seeded RNG, sim clock, tick loop, structured events with reasons.
+- [ ] Scheduler (fit by simple capacity, spread, ties via RNG), node health and failure.
+- [ ] Kubelet: image pull, ContainerCreating, Running, exits, restart policy, exponential backoff → CrashLoopBackOff, termination grace, logs.
+- [ ] Controllers: ReplicaSet, Deployment (rolling update with maxSurge/maxUnavailable, revision history, rollback), EndpointSlice/Endpoints for Services.
+- [ ] Services: ClusterIP, NodePort, DNS names, request routing model for the diagram (which pod serves a request).
+- [ ] API actions with validation and real-like errors: create, apply (incl. last-applied semantics), patch, delete (incl. cascading), scale. Fault injection for puzzles.
+- [ ] Docker sim: Dockerfile interpreter, layers and build cache, images, tags, registry, containers, ports, logs, exit codes.
+- [ ] Unit tests for every component; behaviour tests that mirror the M1 scenarios; determinism test (same seed + same actions → identical state).
+- [ ] `docs/SIMPLIFICATIONS.md` started; every known deviation listed.
+- [ ] **Gate**: `pnpm verify` green; coverage of `src/sim/` ≥ 90% lines; a fresh subagent reviews `src/sim/` against Kubernetes docs for behavioural errors and its findings are fixed.
+
+## M3: CLIs (`src/cli/`)
+
+- [ ] Tokenizer and command router; clear "not supported in this simulator" messages for unknown commands/flags.
+- [ ] kubectl commands listed in `docs/DESIGN.md`, with printers that match real column layout, age formatting and error wording.
+- [ ] YAML parse + validation with line-numbered errors (for the editor) and kubectl-style errors (for `apply`).
+- [ ] docker commands listed in `docs/DESIGN.md`, BuildKit-style build output.
+- [ ] Golden tests against every `fixtures/real/` scenario (normalised).
+- [ ] Tab-completion data source (commands, flags, resource names).
+- [ ] **Gate**: `pnpm verify` green; every fixture has a passing golden test or a documented, justified difference in `docs/SIMPLIFICATIONS.md`.
+
+## M4: Interactive components (`src/ui/`)
+
+- [ ] Terminal: prompt, history (↑/↓), tab completion, copy/paste, styled output, clickable "type this for me" hint commands.
+- [ ] YAML editor: CodeMirror 6, YAML mode, dark theme, inline diagnostics from the validator, Apply button.
+- [ ] Cluster diagram: nodes, pods (status colour, restart badge, enter/exit animations), Deployment/ReplicaSet grouping, Services with animated request dots; readable at 30+ pods.
+- [ ] Control plane layer you can toggle, with step-by-step animated flow for an action.
+- [ ] Time controls: play / pause / step / speed; tick counter.
+- [ ] Reasoning log: controller events, filter by component.
+- [ ] A dev-only `/playground` route wiring all of the above to one sim instance.
+- [ ] **Gate**: `pnpm verify` green; DevTools MCP: playground scenario (create deployment → scale to 30 → rolling update → kill node → expose service) works by typing commands; zero console errors; performance trace shows no long tasks > 50ms during steady animation; keyboard-only operation works; screenshots reviewed at both sizes.
+
+## M5: Lesson framework
+
+- [ ] MDX pipeline; lesson loader from `src/content/lessons/*`; lesson types (`meta`, `puzzle`, `quiz`) with validation at build/test time.
+- [ ] Lesson shell: story panel (character cards), explainer stepper, puzzle workspace (terminal + editor + diagram + goals checklist + hint levels), quiz view.
+- [ ] Puzzle runner: goal predicates on sim state, optional rules (e.g. no manual pod deletes, must use a manifest), live goal checklist, success celebration.
+- [ ] Quiz engine: multiple choice, predict-the-outcome (sim plays out after answering), fix-the-YAML/command (validated in the sim); 80% gate; retry shuffles questions and options; wrong answers link back to the explainer step.
+- [ ] Progress: localStorage with versioned schema and migrations; export/import JSON; course map with locked/unlocked/done states.
+- [ ] Cheat sheet / glossary built from completed lessons' `meta.ts`.
+- [ ] `docs/STORY.md`: the fictional startup (original names, no real brands), cast of 3–4 characters, light-humour tone guide, one-line beat per lesson.
+- [ ] Shared test helpers that implement "Lesson definition of done" step 2 for any lesson.
+- [ ] A throwaway demo lesson proves every component; delete it after M6.
+- [ ] **Gate**: `pnpm verify` green; DevTools MCP playthrough of the demo lesson incl. progress persisting across reload and export/import round trip.
+
+## M6: Vertical slice: lesson 6 (Pods)
+
+- [ ] Lesson 6 meets the Lesson definition of done.
+- [ ] Retro: write down anything in the framework that was awkward, fix it now before more lessons exist.
+- [ ] **Gate**: all of the above; demo lesson removed.
+
+## M7: Container lessons
+
+- [ ] Lesson 1: "It works on my laptop" (definition of done).
+- [ ] Lesson 2: Images and layers (definition of done).
+- [ ] Lesson 3: Running containers (definition of done).
+- [ ] **Gate**: playthrough of lessons 1→3 in sequence from a fresh profile; story continuity check.
+
+## M8: Into Kubernetes
+
+- [ ] Lesson 4: Desired state (definition of done).
+- [ ] Lesson 5: Cluster architecture (definition of done; control plane layer you can toggle introduced here).
+- [ ] **Gate**: playthrough of lessons 1→6 in sequence.
+
+## M9: Workloads
+
+- [ ] Lesson 7: Labels and selectors (definition of done).
+- [ ] Lesson 8: ReplicaSets and Deployments (definition of done).
+- [ ] Lesson 9: Scaling and rolling updates (definition of done).
+- [ ] **Gate**: playthrough of lessons 6→9 in sequence.
+
+## M10: Networking and finale
+
+- [ ] Lesson 10: Services (definition of done).
+- [ ] Lesson 11: Finale incident (definition of done; combines concepts from all lessons).
+- [ ] **Gate**: playthrough of lessons 9→11 in sequence.
+
+## M11: Polish and final verification
+
+- [ ] Full-course playthrough 1→11 from a fresh profile with the DevTools MCP; every bug found gets a test and a fix.
+- [ ] Final independent technical review of all lessons together by a fresh subagent (consistency across lessons, terminology, no contradictions, simplifications flagged); findings fixed.
+- [ ] Final learner review of the whole course by a fresh subagent (pacing, difficulty curve, story arc); findings fixed.
+- [ ] Lighthouse accessibility ≥ 95 on course map, a lesson and the cheat sheet; keyboard-only playthrough of one lesson; colour contrast in both status colours and text.
+- [ ] Performance: production build size reviewed, lessons code-split; no long tasks in a trace of lesson 10.
+- [ ] `pnpm build && pnpm preview` works as a static site from a sub-path (e.g. GitHub Pages base path configurable).
+- [ ] `README.md`: what it is, how to run, how to add a lesson (step-by-step), how to re-capture fixtures, how to extend the sim with a new resource kind.
+- [ ] `docs/REPORT.md`: what was built, deviations from DESIGN.md and why, simplifications, open items in BLOCKED.md, suggestions for v2.
+- [ ] **Gate**: `pnpm verify` green on a clean clone (`git clone` into your scratchpad directory, `pnpm install`, `pnpm verify`); dev server stopped; no kind clusters left running.
+
+---
+
+## Progress log
+
+<!-- One dated line per milestone gate passed, e.g. "2026-12-27 M0 passed: …" -->

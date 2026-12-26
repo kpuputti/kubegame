@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.claude/state/
+.claude/settings.local.json
+.kpuputti-tmp/
+.DS_Store
