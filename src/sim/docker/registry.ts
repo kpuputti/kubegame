@@ -1,7 +1,8 @@
 // Pulling from and pushing to the fake registries. "docker.io" holds the
 // base images (read-only: pushing there is denied, there is no login).
 // "localhost:<port>" registries work while a registry:2 container
-// publishes that port.
+// publishes that port. A lesson's team registries (DockerState.teamRegistries)
+// are always up and accept pushes, as if already logged in.
 
 import type { SimState } from '../types';
 import { digestOf } from './hash';
@@ -11,10 +12,12 @@ import type { DockerImage, DockerState } from './types';
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string; lines?: string[] };
 
-type HostStatus = { kind: 'hub' } | { kind: 'local'; up: boolean; port: number } | { kind: 'other' };
+type HostStatus =
+  { kind: 'hub' } | { kind: 'local'; up: boolean; port: number } | { kind: 'team' } | { kind: 'other' };
 
 function hostStatus(docker: DockerState, host: string): HostStatus {
   if (host === 'docker.io') return { kind: 'hub' };
+  if (docker.teamRegistries?.includes(host)) return { kind: 'team' };
   const m = /^(localhost|127\.0\.0\.1):(\d+)$/.exec(host);
   if (!m) return { kind: 'other' };
   const port = Number(m[2]);
@@ -51,7 +54,7 @@ export function pullImage(state: SimState, input: string): Outcome<PullSuccess> 
     const repoExists = Object.values(docker.registry).some(
       (r) => parseRef(r.ref).ok && r.ref.startsWith(`${ref.repo}:`),
     );
-    if (host.kind === 'local' || repoExists) {
+    if (host.kind === 'local' || host.kind === 'team' || repoExists) {
       return { ok: false, error: `failed to resolve reference "${ref.full}": ${ref.full}: not found` };
     }
     const shown = ref.host === 'docker.io' ? ref.repo : `${ref.host}/${ref.path}`;
@@ -106,7 +109,7 @@ export function pushImage(state: SimState, input: string): Outcome<PushSuccess> 
       error: 'denied: requested access to the resource is denied',
     };
   }
-  if (!host.up) {
+  if (host.kind === 'local' && !host.up) {
     return {
       ok: false,
       lines: [refersTo],

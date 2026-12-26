@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { evaluatePuzzle } from '../../../lessons/puzzle';
+import { editorFiles, evaluatePuzzle } from '../../../lessons/puzzle';
 import type { PuzzleDef } from '../../../lessons/types';
 import type { SimState } from '../../../sim/types';
 import { ControlPlaneLayer } from '../../controlplane/ControlPlaneLayer';
 import { ClusterDiagram } from '../../diagram/ClusterDiagram';
+import { DockerDiagram } from '../../docker/DockerDiagram';
 import { YamlEditor } from '../../editor/YamlEditor';
 import { ReasoningLog } from '../../log/ReasoningLog';
 import { useNewSession, useSessionSnapshot } from '../../sim/useSession';
@@ -17,11 +18,17 @@ import styles from './Puzzle.module.css';
 
 function initialState(puzzle: PuzzleDef): SimState {
   const state = puzzle.setup();
-  if (!puzzle.editor) return state;
-  return { ...state, files: { ...state.files, [puzzle.editor.path]: puzzle.editor.content } };
+  const files = editorFiles(puzzle);
+  if (files.length === 0) return state;
+  return {
+    ...state,
+    files: { ...state.files, ...Object.fromEntries(files.map((f) => [f.path, f.content])) },
+  };
 }
 
-type Tab = 'editor' | 'log';
+/** An editor file's path, or the reasoning log. */
+type Tab = string;
+const LOG_TAB = '\u0000log';
 
 export interface PuzzleWorkspaceProps {
   puzzle: PuzzleDef;
@@ -39,7 +46,8 @@ export function PuzzleWorkspace({ puzzle, onSolved, onContinue }: PuzzleWorkspac
   const snap = useSessionSnapshot(session);
   const [resets, setResets] = useState(0);
   const [celebrated, setCelebrated] = useState(false);
-  const [tab, setTab] = useState<Tab>(puzzle.editor ? 'editor' : 'log');
+  const editors = useMemo(() => editorFiles(puzzle), [puzzle]);
+  const [tab, setTab] = useState<Tab>(editors[0]?.path ?? LOG_TAB);
   const [showControlPlane, setShowControlPlane] = useState(false);
   const tabsId = useId();
   const showDiagram = puzzle.diagram !== false;
@@ -64,7 +72,6 @@ export function PuzzleWorkspace({ puzzle, onSolved, onContinue }: PuzzleWorkspac
     setResets(resets + 1);
     setCelebrated(false);
   };
-  const editor = puzzle.editor;
 
   return (
     <div className={styles.workspace}>
@@ -111,63 +118,79 @@ export function PuzzleWorkspace({ puzzle, onSolved, onContinue }: PuzzleWorkspac
                 </label>
               )}
             </div>
-            <ClusterDiagram
-              state={snap.state}
-              className={styles.diagram}
-              overlay={showControlPlane ? <ControlPlaneLayer flow={snap.lastFlow} /> : undefined}
-            />
+            {puzzle.docker ? (
+              <DockerDiagram
+                state={snap.state}
+                host={puzzle.docker.host}
+                {...(puzzle.docker.registry ? { registry: puzzle.docker.registry } : {})}
+                className={styles.diagram}
+              />
+            ) : (
+              <ClusterDiagram
+                state={snap.state}
+                className={styles.diagram}
+                overlay={showControlPlane ? <ControlPlaneLayer flow={snap.lastFlow} /> : undefined}
+              />
+            )}
           </>
         )}
         <div className={showDiagram ? styles.bottom : styles.bottomFull}>
           <div className={styles.tabs} role="tablist" aria-label="Workspace panels">
-            {editor && (
+            {editors.map((f, i) => (
               <button
+                key={f.path}
                 type="button"
                 role="tab"
-                id={`${tabsId}-editor`}
-                aria-selected={tab === 'editor'}
-                aria-controls={`${tabsId}-editor-panel`}
-                onClick={() => setTab('editor')}
+                id={`${tabsId}-editor-${i}`}
+                aria-selected={tab === f.path}
+                aria-controls={`${tabsId}-editor-${i}-panel`}
+                onClick={() => setTab(f.path)}
               >
-                {editor.path}
+                {f.path}
               </button>
-            )}
+            ))}
             <button
               type="button"
               role="tab"
               id={`${tabsId}-log`}
-              aria-selected={tab === 'log'}
+              aria-selected={tab === LOG_TAB}
               aria-controls={`${tabsId}-log-panel`}
-              onClick={() => setTab('log')}
+              onClick={() => setTab(LOG_TAB)}
             >
               Reasoning log
             </button>
           </div>
-          {editor && (
+          {editors.map((f, i) => (
             <div
+              key={f.path}
               role="tabpanel"
-              id={`${tabsId}-editor-panel`}
-              aria-labelledby={`${tabsId}-editor`}
-              hidden={tab !== 'editor'}
+              id={`${tabsId}-editor-${i}-panel`}
+              aria-labelledby={`${tabsId}-editor-${i}`}
+              hidden={tab !== f.path}
               className={styles.panel}
             >
               <YamlEditor
                 key={resets}
-                fileName={editor.path}
-                initialText={editor.content}
-                onApply={(text) => session.applyFile(editor.path, text)}
-                onChange={(text) => session.writeFile(editor.path, text)}
+                fileName={f.path}
+                kind={f.kind}
+                initialText={f.content}
+                onApply={(text) => session.applyFile(f.path, text)}
+                onChange={(text) => session.writeFile(f.path, text)}
               />
             </div>
-          )}
+          ))}
           <div
             role="tabpanel"
             id={`${tabsId}-log-panel`}
             aria-labelledby={`${tabsId}-log`}
-            hidden={tab !== 'log'}
+            hidden={tab !== LOG_TAB}
             className={styles.panel}
           >
-            <ReasoningLog log={snap.state.log} startTime={0} />
+            <ReasoningLog
+              log={snap.state.log}
+              startTime={0}
+              groups={puzzle.docker ? ['docker'] : ['api', 'scheduler', 'controllers', 'kubelet']}
+            />
           </div>
         </div>
       </div>

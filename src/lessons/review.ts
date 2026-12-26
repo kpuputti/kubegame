@@ -6,27 +6,35 @@
 import { runCommand } from '../cli/run';
 import { applyFix } from './scenario';
 import { predictOutcome } from './testing';
-import { buildTranscript, editLabel, waitLabel } from './transcript';
+import { editorFiles } from './puzzle';
+import { findComponents } from './jsxProps';
+import { dockerModel, dockerSummary } from '../ui/docker/layout';
+import { buildTranscript, editLabel, playLines, startState, waitLabel, type StartSpec } from './transcript';
 import type { PuzzleDef, QuizDef } from './types';
-
-/** Evaluate a JS literal from lesson.mdx props (arrays and objects of strings). Test-only. */
-function literal<T>(code: string): T {
-  return new Function(`return (${code});`)() as T;
-}
 
 export function renderForReview(source: string, puzzle: PuzzleDef, quiz: QuizDef): string {
   const out: string[] = ['# What the learner sees (simulator output)', ''];
   let n = 0;
-  for (const m of source.matchAll(/<Transcript([\s\S]*?)\/>/g)) {
+  for (const props of findComponents(source, 'Transcript')) {
     n++;
-    const props = m[1]!;
-    const lines = literal<string[]>(/\blines=\{(\[[\s\S]*?\])\}/.exec(props)![1]!);
-    const filesSrc = /\bfiles=\{(\{[\s\S]*?\})\}\s/.exec(props)?.[1];
-    const files = filesSrc ? literal<Record<string, string>>(filesSrc) : undefined;
+    const {
+      lines,
+      files,
+      show = [],
+      ...spec
+    } = props as unknown as {
+      lines: string[];
+      files?: Record<string, string>;
+      show?: string[];
+    } & StartSpec;
+    const start = startState({ ...spec, ...(files ? { files } : {}) });
     out.push(`## Transcript ${n}`, '');
-    for (const [name, content] of Object.entries(files ?? {}))
-      out.push(`--- ${name} ---`, content.trimEnd(), '---');
-    for (const e of buildTranscript(lines, files ? { files } : {})) {
+    const cards: [string, string][] = [
+      ...show.map((f): [string, string] => [f, start.files[f] ?? '']),
+      ...Object.entries(files ?? {}),
+    ];
+    for (const [name, content] of cards) out.push(`--- ${name} ---`, content.trimEnd(), '---');
+    for (const e of buildTranscript(lines, { state: start })) {
       out.push(
         e.kind === 'wait'
           ? `… ${waitLabel(e.seconds)}`
@@ -38,15 +46,29 @@ export function renderForReview(source: string, puzzle: PuzzleDef, quiz: QuizDef
     out.push('');
   }
 
+  let v = 0;
+  for (const props of findComponents(source, 'DockerView')) {
+    v++;
+    const {
+      commands = [],
+      registry,
+      ...spec
+    } = props as unknown as {
+      commands?: string[];
+      registry?: string;
+    } & StartSpec;
+    const state = playLines(commands, startState({ docker: true, ...spec }));
+    out.push(`## DockerView ${v}`, '', dockerSummary(dockerModel(state.docker!, registry)), '');
+  }
+
   out.push('## Puzzle start state', '');
   const state = puzzle.setup();
   for (const c of puzzle.suggestions ?? []) {
-    if (!/^kubectl\s+(get|describe|logs)\b/.test(c)) continue;
+    if (!/^(kubectl\s+(get|describe|logs)|docker\s+(images|ps|logs|history)|ls|cat)\b/.test(c)) continue;
     const r = runCommand(c, { state });
     out.push(`$ ${c}\n${r.output.map((o) => o.text).join('\n')}`);
   }
-  if (puzzle.editor)
-    out.push('', `--- editor: ${puzzle.editor.path} ---`, puzzle.editor.content.trimEnd(), '---');
+  for (const f of editorFiles(puzzle)) out.push('', `--- editor: ${f.path} ---`, f.content.trimEnd(), '---');
 
   out.push('', '## Quiz outcomes', '');
   for (const q of quiz.questions) {

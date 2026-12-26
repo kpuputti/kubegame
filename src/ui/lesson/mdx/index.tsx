@@ -5,6 +5,7 @@ import type { StepProps } from '../split';
 import { Callout } from './Callout';
 import { ClusterView } from './ClusterView';
 import { Command } from './Command';
+import { DockerView } from './DockerView';
 import { Line, Story } from './Story';
 import { Transcript } from './Transcript';
 
@@ -18,4 +19,14 @@ function Term({ children }: { children?: ReactNode }) {
   return <dfn className="term">{children}</dfn>;
 }
 
-export const lessonComponents = { Story, Line, Step, Callout, Command, ClusterView, Transcript, Term };
+export const lessonComponents = {
+  Story,
+  Line,
+  Step,
+  Callout,
+  Command,
+  ClusterView,
+  DockerView,
+  Transcript,
+  Term,
+};

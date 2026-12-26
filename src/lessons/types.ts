@@ -65,6 +65,8 @@ export interface Rule {
 export interface PuzzleFile {
   path: string;
   content: string;
+  /** Default: `manifest` for .yaml/.yml files (YAML, lint, Apply), else `file` (plain text, saved as you type). */
+  kind?: 'manifest' | 'file';
 }
 
 export interface PuzzleDef {
@@ -75,10 +77,12 @@ export interface PuzzleDef {
   setup: () => SimState;
   /** Which CLIs the terminal accepts. Defaults to both. */
   enabled?: CommandContext['enabled'];
-  /** A manifest file shown in the editor (and saved in the workspace). */
-  editor?: PuzzleFile;
-  /** Show the cluster diagram (default true). Docker lessons may turn it off. */
+  /** Files shown in editor tabs (and saved in the workspace). */
+  editor?: PuzzleFile | PuzzleFile[];
+  /** Show the diagram (default true). */
   diagram?: boolean;
+  /** Docker lessons: show the Docker host (and optionally a registry) instead of the cluster. */
+  docker?: { host: string; registry?: string };
   /** Offer the control plane layer toggle (lesson 5 onwards). */
   controlPlane?: boolean;
   /** Start the sim clock running (default true). */

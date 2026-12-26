@@ -472,6 +472,7 @@ export function buildImage(state: SimState, opts: BuildOptions): BuildReport {
     fs,
     binaries: b.binaries,
     configDigest,
+    base: { ref: fromRefText, layers: b.layers.length },
   };
   report.image = addImage(docker, image);
   report.ok = true;

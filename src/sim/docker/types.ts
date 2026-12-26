@@ -83,6 +83,8 @@ export interface DockerImage {
   binaries: string[];
   /** Config digest (shown in build output). */
   configDigest: string;
+  /** Built images: the FROM image as written, and how many history entries came from it. */
+  base?: { ref: string; layers: number };
 }
 
 export interface DockerPortBinding {
@@ -162,6 +164,11 @@ export interface ProgramSpec {
   requestLog?: string;
   /** Modules that must be installed (node_modules / site-packages), else the app crashes at start. */
   requires?: string[];
+  /**
+   * Environment variables the app needs: when one is unset or empty, the app
+   * prints `logs` (to stderr) and exits with `exitCode` (default 1) at once.
+   */
+  requiresEnv?: { name: string; logs: string[]; exitCode?: number }[];
   /** Variables extracted from the script source: name → regex with one capture group. */
   sourceVars?: Record<string, string>;
   logStream?: 'out' | 'err';
@@ -199,6 +206,8 @@ export interface DockerState {
   npmPackages: Record<string, NpmPackageInfo>;
   /** Next host port handed out for `-p <containerPort>` / `-P`. */
   nextEphemeralPort: number;
+  /** Registry hosts that are always reachable and accept pushes (a lesson's team registry). */
+  teamRegistries?: string[];
 }
 
 export type DockerResult<T> = { ok: true; value: T } | { ok: false; error: string };

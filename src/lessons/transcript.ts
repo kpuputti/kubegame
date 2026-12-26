@@ -3,6 +3,7 @@
 // what they show is whatever the golden-tested simulator prints.
 
 import { runCommand } from '../cli/run';
+import { dockerMachine } from '../content/world';
 import { createState } from '../sim/state';
 import type { SimState } from '../sim/types';
 import { advanceBy } from './scenario';
@@ -18,6 +19,34 @@ export interface TranscriptOptions {
   nodes?: number;
   /** Files in the working directory, for `kubectl apply -f`. */
   files?: Record<string, string>;
+  /** Start from this state instead (seed, nodes and files are then ignored). */
+  state?: SimState;
+}
+
+/** What a lesson's <Transcript> / <DockerView> asks for, as plain data. */
+export interface StartSpec {
+  seed?: number;
+  nodes?: number;
+  files?: Record<string, string>;
+  /** A Docker machine with the course's images (true), optionally with some already pulled. */
+  docker?: boolean | { pulled?: string[] };
+  /** Course workspace whose files are in the working directory (implies docker). */
+  workspace?: string;
+}
+
+/** The start state for a transcript or view: a cluster, or a Docker machine from the course world. */
+export function startState(spec: StartSpec): SimState {
+  const { seed = 1, nodes = 3, files = {}, docker, workspace } = spec;
+  if (docker || workspace) {
+    const pulled = typeof docker === 'object' ? docker.pulled : undefined;
+    const state = dockerMachine(seed, workspace, pulled ? { pulled } : {});
+    return { ...state, files: { ...state.files, ...files } };
+  }
+  return createState({
+    seed,
+    files,
+    nodes: Array.from({ length: nodes }, (_, i) => ({ name: `node-${i + 1}` })),
+  });
 }
 
 const WAIT = /^@wait\s+(\d+)$/;
@@ -31,12 +60,16 @@ export function buildTranscript(
   lines: readonly string[],
   options: TranscriptOptions = {},
 ): TranscriptEntry[] {
-  const { seed = 1, nodes = 3, files = {} } = options;
-  let state: SimState = createState({
-    seed,
-    files,
-    nodes: Array.from({ length: nodes }, (_, i) => ({ name: `node-${i + 1}` })),
-  });
+  return play(lines, options.state ?? startState(options)).entries;
+}
+
+/** Run transcript lines and return the final state (for views that show where a session ends up). */
+export function playLines(lines: readonly string[], state: SimState): SimState {
+  return play(lines, state).state;
+}
+
+function play(lines: readonly string[], start: SimState): { entries: TranscriptEntry[]; state: SimState } {
+  let state = start;
   const entries: TranscriptEntry[] = [];
   for (const line of lines) {
     const wait = WAIT.exec(line.trim());
@@ -65,7 +98,7 @@ export function buildTranscript(
       exitCode: r.exitCode,
     });
   }
-  return entries;
+  return { entries, state };
 }
 
 /** "30 seconds", "1 minute", "4 minutes 20 seconds". */

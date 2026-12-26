@@ -39,6 +39,10 @@
   color: var(--err);
 }
 
+.saved {
+  color: var(--text-faint);
+}
+
 .apply {
   height: 28px;
   padding: 0 var(--space-4);

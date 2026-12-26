@@ -1,7 +1,7 @@
 // Puzzle evaluation: goal predicates on the final cluster state plus
 // optional rules about how the learner got there. Any valid path wins.
 
-import type { PuzzleContext, PuzzleDef } from './types';
+import type { PuzzleContext, PuzzleDef, PuzzleFile } from './types';
 
 export interface GoalStatus {
   id: string;
@@ -38,4 +38,10 @@ function safe<T>(fn: () => T, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+/** The puzzle's editor files, each with its kind resolved. */
+export function editorFiles(def: Pick<PuzzleDef, 'editor'>): Required<PuzzleFile>[] {
+  const list = def.editor === undefined ? [] : Array.isArray(def.editor) ? def.editor : [def.editor];
+  return list.map((f) => ({ ...f, kind: f.kind ?? (/\.ya?ml$/.test(f.path) ? 'manifest' : 'file') }));
 }

@@ -53,3 +53,9 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Lesson 6's real-world check needed two behaviours not in the M1 capture (changing a Pod's image; a misspelt Docker Hub repository). They were captured by hand on a one-node kind cluster (`fixtures/real/k8s/pod-image-change.txt`, `pod-bad-repo.txt`), with golden scenarios and documented known differences for the one-node cluster.
 - Lesson e2e specs fail on console warnings as well as errors; the lazy routes got a `HydrateFallback` because React Router warned on a direct load.
 - Lesson 6 keeps 4 steps (DESIGN caps 2–4): the crash-loop example sits in step 2 beside `kubectl logs` rather than in its own step, to spread the load without a fifth step.
+- Docker lessons draw the machine with a shared `DockerDiagram` (HTML, not SVG): images as layer stacks (base image block, then each filesystem layer marked built or cached), containers with state and ports, optionally a registry. Used by `<DockerView>` in explainers and by puzzles with `docker: { host, registry }`. Cached vs built is read from layer creation times, so it always matches the build output.
+- The course's Docker world (Sproutwise source files, team-registry images, app programs) lives in `src/content/world.ts`; transcripts and views reach it through `docker` / `workspace` props, so lessons never repeat app code.
+- The team registry `registry.sproutwise.example` accepts pushes with no login (DockerState.teamRegistries): `docker login` is not modelled, and the story says Kit has set up access.
+- Puzzle editors can hold several files; non-YAML files (Dockerfile, app code) are plain text, saved as you type, with no Apply button.
+- `ProgramSpec.requiresEnv` lets a lesson app exit with its own error when an env var is missing (lesson 3's crash).
+

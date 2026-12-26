@@ -1,5 +1,5 @@
-// CodeMirror 6 configuration for manifests: YAML mode, the kubegame dark
-// theme, and lint diagnostics from the simulator's own validator.
+// CodeMirror 6 configuration: the kubegame dark theme and, for manifests,
+// YAML mode and lint diagnostics from the simulator's own validator.
 
 import { yaml } from '@codemirror/lang-yaml';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
@@ -88,20 +88,27 @@ const manifestLinter = linter((view) => toCmDiagnostics(view.state.doc.toString(
   delay: 300,
 });
 
-export function editorExtensions(onChange: (text: string) => void, extra: Extension[] = []): Extension[] {
+/**
+ * `manifest` files get YAML highlighting and the simulator's lint; other
+ * files (a Dockerfile, app code) are plain text.
+ */
+export function editorExtensions(
+  onChange: (text: string) => void,
+  extra: Extension[] = [],
+  options: { manifest?: boolean; label?: string } = {},
+): Extension[] {
+  const manifest = options.manifest ?? true;
   return [
     basicSetup,
-    yaml(),
+    ...(manifest ? [yaml(), lintGutter(), manifestLinter] : []),
     indentUnit.of('  '),
     EditorState.tabSize.of(2),
     theme,
     syntaxHighlighting(highlight),
-    lintGutter(),
-    manifestLinter,
     EditorView.updateListener.of((u) => {
       if (u.docChanged) onChange(u.state.doc.toString());
     }),
-    EditorView.contentAttributes.of({ 'aria-label': 'Manifest editor' }),
+    EditorView.contentAttributes.of({ 'aria-label': options.label ?? 'Manifest editor' }),
     ...extra,
   ];
 }

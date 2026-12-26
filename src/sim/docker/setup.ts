@@ -45,6 +45,8 @@ export interface DockerOptions {
   pulled?: string[];
   /** Package info for `npm install` (merged over the defaults). */
   npmPackages?: Record<string, NpmPackageInfo>;
+  /** Registry hosts that are always up and accept pushes (no login modelled). */
+  teamRegistries?: string[];
 }
 
 export function makeRegistryImage(
@@ -106,6 +108,7 @@ export function enableDocker(state: SimState, options: DockerOptions = {}): SimS
     programs: { ...(options.programs ?? DEFAULT_PROGRAMS) },
     npmPackages: { ...DEFAULT_NPM_PACKAGES, ...options.npmPackages },
     nextEphemeralPort: 32768,
+    ...(options.teamRegistries ? { teamRegistries: [...options.teamRegistries] } : {}),
   };
   state.docker = docker;
   for (const ref of options.pulled ?? []) {

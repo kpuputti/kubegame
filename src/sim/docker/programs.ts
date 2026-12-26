@@ -368,8 +368,11 @@ function programBehaviour(p: ProgramSpec, path: string, ctx: ProcessContext): Do
     const m = new RegExp(pattern).exec(source);
     vars[name] = m?.[1] ?? '';
   }
-  Object.assign(vars, envToVars(ctx.env));
+  const env = envToVars(ctx.env);
+  Object.assign(vars, env);
   const t = (s: string) => expandTemplate(s, vars);
+  const missing = (p.requiresEnv ?? []).find((r) => !env[r.name]);
+  if (missing) return exitNow(missing.logs.map(t), missing.exitCode ?? 1, 'err');
   const b: DockerBehaviour = {
     startupLogs: (p.startupLogs ?? []).map(t),
     ignoresSigterm: p.ignoresSigterm ?? true,

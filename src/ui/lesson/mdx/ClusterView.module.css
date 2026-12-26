@@ -29,6 +29,12 @@
   max-height: 420px;
 }
 
+.docker {
+  padding: 0;
+  height: auto;
+  overflow: visible;
+}
+
 .caption {
   margin-top: var(--space-2);
   font-size: 13px;

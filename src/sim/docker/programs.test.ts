@@ -49,6 +49,27 @@ describe('node apps', () => {
     expect(greet.listensOn).toEqual([3000]);
   });
 
+  it('exits at once with the configured error when a required env var is missing', () => {
+    const img = image('node:24-alpine', { '/app/server.js': { content: HELLO_JS, source: 'server.js' } });
+    const programs: Record<string, ProgramSpec> = {
+      'server.js': {
+        startupLogs: ['listening on port ${PORT:-3000}'],
+        listen: ['${PORT:-3000}'],
+        requiresEnv: [{ name: 'PLANTS_DB', logs: ['error: PLANTS_DB is not set'] }],
+      },
+    };
+    const crash = ok(run(img, ['node', 'server.js'], { programs }));
+    expect(crash).toMatchObject({
+      startupLogs: ['error: PLANTS_DB is not set'],
+      exitAfterSeconds: 0,
+      exitCode: 1,
+      logStream: 'err',
+    });
+    const fine = ok(run(img, ['node', 'server.js'], { programs, env: ['PLANTS_DB=/data/plants.db'] }));
+    expect(fine.startupLogs).toEqual(['listening on port 3000']);
+    expect(fine.exitAfterSeconds).toBeUndefined();
+  });
+
   it('the node entrypoint prepends node for scripts and flags', () => {
     const img = image('node:24-alpine', { '/app/server.js': { content: HELLO_JS } });
     expect(ok(run(img, ['docker-entrypoint.sh', 'server.js'])).startupLogs).toEqual([

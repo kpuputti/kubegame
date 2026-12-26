@@ -9,15 +9,25 @@ export interface YamlEditorProps {
   /** Workspace path the manifest is saved to (shown, and used by `kubectl apply -f`). */
   fileName: string;
   initialText: string;
-  /** Called with the current text when the learner presses Apply (or Ctrl/Cmd+Enter). */
-  onApply: (text: string) => void;
+  /** Called with the current text when the learner presses Apply (or Ctrl/Cmd+Enter). Manifests only. */
+  onApply?: (text: string) => void;
+  /** A Kubernetes manifest (YAML, lint, Apply) or a plain file such as a Dockerfile (saved as you type). */
+  kind?: 'manifest' | 'file';
   /** Called on every edit (e.g. to save the file into the workspace). */
   onChange?: (text: string) => void;
   className?: string;
 }
 
-/** CodeMirror YAML editor with live validation and an Apply button. */
-export function YamlEditor({ fileName, initialText, onApply, onChange, className }: YamlEditorProps) {
+/** CodeMirror editor: manifests get live validation and an Apply button; other files save as you type. */
+export function YamlEditor({
+  fileName,
+  initialText,
+  onApply,
+  onChange,
+  kind = 'manifest',
+  className,
+}: YamlEditorProps) {
+  const manifest = kind === 'manifest';
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [text, setText] = useState(initialText);
@@ -44,12 +54,14 @@ export function YamlEditor({ fileName, initialText, onApply, onChange, className
               {
                 key: 'Mod-Enter',
                 run: (v) => {
-                  callbacks.current.onApply(v.state.doc.toString());
+                  if (!manifest) return false;
+                  callbacks.current.onApply?.(v.state.doc.toString());
                   return true;
                 },
               },
             ]),
           ],
+          { manifest, label: manifest ? 'Manifest editor' : `Editor for ${fileName}` },
         ),
       }),
     });
@@ -62,7 +74,7 @@ export function YamlEditor({ fileName, initialText, onApply, onChange, className
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const problems = useMemo(() => diagnoseManifest(text), [text]);
+  const problems = useMemo(() => (manifest ? diagnoseManifest(text) : []), [manifest, text]);
   const errors = problems.filter((p) => p.severity === 'error').length;
   const warnings = problems.length - errors;
 
@@ -74,7 +86,9 @@ export function YamlEditor({ fileName, initialText, onApply, onChange, className
       <div className={styles.toolbar}>
         <span className={styles.file}>{fileName}</span>
         <span className={styles.status} role="status">
-          {errors > 0 ? (
+          {!manifest ? (
+            <span className={styles.saved}>Saved in the workspace as you type</span>
+          ) : errors > 0 ? (
             <span className={styles.err}>
               {errors} problem{errors === 1 ? '' : 's'}
             </span>
@@ -86,14 +100,16 @@ export function YamlEditor({ fileName, initialText, onApply, onChange, className
             <span className={styles.ok}>Looks valid</span>
           )}
         </span>
-        <button
-          type="button"
-          className={styles.apply}
-          onClick={() => onApply(viewRef.current?.state.doc.toString() ?? text)}
-          title="kubectl apply -f (Ctrl/Cmd+Enter)"
-        >
-          Apply
-        </button>
+        {manifest && (
+          <button
+            type="button"
+            className={styles.apply}
+            onClick={() => onApply?.(viewRef.current?.state.doc.toString() ?? text)}
+            title="kubectl apply -f (Ctrl/Cmd+Enter)"
+          >
+            Apply
+          </button>
+        )}
       </div>
       <div ref={hostRef} className={styles.host} />
     </section>

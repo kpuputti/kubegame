@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { buildTranscript, editLabel, waitLabel } from '../../../lessons/transcript';
+import {
+  buildTranscript,
+  editLabel,
+  startState,
+  waitLabel,
+  type StartSpec,
+} from '../../../lessons/transcript';
 import styles from './Transcript.module.css';
 
 export interface TranscriptProps {
@@ -9,6 +15,12 @@ export interface TranscriptProps {
   files?: Record<string, string>;
   seed?: number;
   nodes?: number;
+  /** Run on a Docker machine with the course's images; `{ pulled: [...] }` to have some already pulled. */
+  docker?: boolean | { pulled?: string[] };
+  /** A course workspace (e.g. "sprout-api") whose files are in the working directory. Implies `docker`. */
+  workspace?: string;
+  /** Workspace files to show above the session (as they are at the start). */
+  show?: string[];
   /** Short description, shown below and used as the accessible name. */
   caption?: string;
   /** Output lines containing any of these strings are highlighted (to point at what matters in long output). */
@@ -30,20 +42,31 @@ function OutputLines({ text, highlight }: { text: string; highlight: readonly st
 }
 
 /** A terminal session shown in an explainer step, with real simulator output. */
-export function Transcript({ lines, files, seed, nodes, caption, highlight = [] }: TranscriptProps) {
+export function Transcript({
+  lines,
+  files,
+  seed,
+  nodes,
+  docker,
+  workspace,
+  show = [],
+  caption,
+  highlight = [],
+}: TranscriptProps) {
   // MDX passes fresh arrays on every render; key the (deterministic) run on their content.
-  const key = JSON.stringify({ lines, files, seed, nodes });
-  const entries = useMemo(() => {
-    const p = JSON.parse(key) as Omit<TranscriptProps, 'caption'>;
-    return buildTranscript(p.lines, {
-      ...(p.seed !== undefined ? { seed: p.seed } : {}),
-      ...(p.nodes ? { nodes: p.nodes } : {}),
-      ...(p.files ? { files: p.files } : {}),
-    });
+  const key = JSON.stringify({ lines, files, seed, nodes, docker, workspace });
+  const { entries, startFiles } = useMemo(() => {
+    const { lines: l, ...spec } = JSON.parse(key) as Pick<TranscriptProps, 'lines'> & StartSpec;
+    const start = startState(spec);
+    return { entries: buildTranscript(l, { state: start }), startFiles: start.files };
   }, [key]);
+  const cards: [string, string][] = [
+    ...show.map((name): [string, string] => [name, startFiles[name] ?? '']),
+    ...Object.entries(files ?? {}),
+  ];
   return (
     <figure className={styles.transcript}>
-      {Object.entries(files ?? {}).map(([name, content]) => (
+      {cards.map(([name, content]) => (
         <div key={name} className={styles.file}>
           <div className={styles.fileName}>{name}</div>
           <pre className={styles.fileBody} tabIndex={0} aria-label={`File ${name}`}>
