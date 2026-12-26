@@ -1,6 +1,6 @@
 <Story>
-  <Line who="rosa">We're on the radio at noon! The presenter will read our website address out live!</Line>
-  <Line who="pebble">still up. the machine next to me just went dark</Line>
+  <Line who="rosa">A radio presenter is visiting the office at noon! She'll open our website on my laptop, live on air!</Line>
+  <Line who="pebble">uptime 41 days. neighbour: no signal</Line>
   <Line who="theo">The website is down, and nobody touched anything. Well, I shipped sprout-api 2.1 this morning, and tidied up a file or two.</Line>
   <Line who="kit">Several things breaking at once is normal on a launch day. Look before you change anything, and fix one part at a time.</Line>
 </Story>
@@ -34,9 +34,13 @@ Here a node has failed:
   caption="node-2 is NotReady and the Deployment counts 2 of 3 Pods ready, yet node-2's Pod still says 1/1 Running."
 />
 
-The Pod list alone would look fine. Its READY and STATUS columns show the container state node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane marks the Pod not ready, so the Deployment counts only 2, and after about 5 minutes it replaces the Pod on another node (lesson 4). Getting node-2 itself back is a job for a person.
+The Pod list alone would look fine. Its READY and STATUS columns show the container state node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane marks the Pod not ready (`kubectl describe pod NAME` shows `Ready False` under Conditions), so the Deployment counts only 2. About 5 minutes after the node turned NotReady, the Pod is replaced on another node, and the old one stays listed as Terminating until node-2 returns (lesson 4). Kubernetes doesn't repair machines: getting node-2 back is up to a person (or, in a cloud, the provider's node repair).
 
-Every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. A Pod that was being removed when the node went dark stays Terminating until the node comes back (lesson 4), because only that node's kubelet can confirm its containers stopped.
+Every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. It doesn't turn `Unknown` (lesson 6) on its own either. A Pod that was being removed when the node went dark stays Terminating until the node comes back and its kubelet confirms the containers stopped, or until someone removes the node from the cluster or force-deletes the Pod (lesson 4).
+
+<Callout kind="simplified">
+When a real node comes back after losing power, its kubelet starts the containers of the Pods still bound to it again, so their RESTARTS count goes up. Here they carry on with the count they had.
+</Callout>
 
 Read every line before acting: one look at all three lists often shows more than one problem.
 
@@ -79,6 +83,8 @@ The website's Pods are running fine; the break is one step before them. `kubectl
 
 A Service with no endpoints is one of the most common reasons an app "is down" while all its Pods are running. When requests fail but the Pods run, check the Service's endpoints early.
 
+Not every problem you find is what stops the request. A rollout stuck on a missing image keeps the old Pods serving (lesson 9), so the app still answers while it waits. Following the request shows which problem is the outage, and you can fix that one first.
+
 </Step>
 
 <Step id="fix" title="Fix it where it lives">
@@ -87,7 +93,7 @@ Once you know what's wrong, fix the cause, in the place it comes from:
 
 | What you see | Where to look | The usual fix |
 | --- | --- | --- |
-| A node is NotReady | `kubectl get nodes`, `kubectl describe node NAME` | Bring the machine back. A Deployment's Pods there are replaced on other nodes after about 5 minutes. |
+| A node is NotReady | `kubectl get nodes`, `kubectl describe node NAME` | Bring the machine back. A Deployment's Pods there are replaced on other nodes about 5 minutes after the node turns NotReady. |
 | New Pods in `ImagePullBackOff` and a rollout that doesn't finish | `kubectl describe pod NAME`, `kubectl rollout history deployment/NAME` | Undo the rollout, or set an image that exists. |
 | Pods in `CrashLoopBackOff` | `kubectl logs NAME --previous` | Fix the container's command or settings. |
 | An app that doesn't answer while its Pods run | `kubectl describe service NAME`, `kubectl get pods --show-labels` | Make the Service's selector and `targetPort` match the Pods. |

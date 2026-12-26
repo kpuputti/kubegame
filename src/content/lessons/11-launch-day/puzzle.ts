@@ -27,10 +27,10 @@ export const THEOS_API_FILE = sproutApiDeployment(5, '2.1');
 export const puzzle: PuzzleDef = {
   title: 'Launch day',
   brief:
-    'The radio spot is in a few minutes and the website is down. Three things went wrong this morning; find each one before you change anything. ' +
-    `Rosa's link is port ${LINK_PORT} on a node's address, and it has already been printed on flyers: keep that port. ` +
+    'The radio presenter arrives in a few minutes and the website is down. Three things went wrong this morning; find each one before you change anything. ' +
+    `Rosa's laptop opens \`http://172.18.0.2:${LINK_PORT}\` (node-1's address on the office network): keep that port. ` +
     'If a machine has lost power, the button below plugs it back in. ' +
-    `Check with \`curl\` that the link loads the plant list, and leave \`${API_FILE}\` so that applying it won't break anything again.`,
+    `Check with \`curl\` that the link loads the plant list, and fix \`${API_FILE}\` so that applying it again won't bring the broken release back.`,
   setup: () => {
     const files = {
       [API_FILE]: sproutApiDeployment(5, '2.0'),
@@ -116,31 +116,31 @@ export const puzzle: PuzzleDef = {
     },
   ],
   hints: [
-    'Start with the machines and work up: `kubectl get nodes`, `kubectl get deployments`, `kubectl get pods -o wide`, then `kubectl describe` on whatever looks wrong. For the website, `kubectl describe service sprout-web`: does its Endpoints line list any Pods?',
-    `Three problems: ${DOWN_NODE} is NotReady (lesson 4: someone has to plug it back in), sprout-api's new Pods can't pull \`sprout-api:2.1\` (the registry has 2.0), and the sprout-web Service selects \`app=web\`, while the website's Pods are labelled \`app=sprout-web\` (\`kubectl get pods --show-labels\`).`,
-    `Press "Plug ${DOWN_NODE} back in". In \`${SERVICES_FILE}\`, change the sprout-web Service's selector to \`app: sprout-web\` and press Apply. In \`${API_FILE}\`, change \`2.1\` to \`2.0\` and press Apply. When \`kubectl rollout status deployment/sprout-api\` says the rollout finished, run \`curl http://172.18.0.2:${LINK_PORT}\`.`,
+    'Start with the machines and work up: `kubectl get nodes`, `kubectl get deployments`, `kubectl get pods -o wide`, then `kubectl describe` on whatever looks wrong. For the website, `kubectl describe service sprout-web`: does its Endpoints line list any Pod addresses?',
+    `Three problems: the sprout-web Service selects \`app=web\`, while the website's Pods are labelled \`app=sprout-web\` (\`kubectl get pods --show-labels\`); that one is the outage. sprout-api's new Pods can't pull \`sprout-api:2.1\` (the registry has 2.0), but the old Pods keep serving (lesson 9). And ${DOWN_NODE} is NotReady (lesson 4: someone has to plug it back in); sprout-api can't reach 5 ready Pods while one of its Pods is stuck there.`,
+    `In \`${SERVICES_FILE}\`, change the sprout-web Service's selector to \`app: sprout-web\` and press Apply, then run \`curl http://172.18.0.2:${LINK_PORT}\`: the site is back. Press "Plug ${DOWN_NODE} back in". In \`${API_FILE}\`, change \`2.1\` to \`2.0\` and press Apply, and wait until \`kubectl rollout status deployment/sprout-api\` says the rollout finished.`,
   ],
   win: [
-    { who: 'rosa', text: 'The presenter just read out our address, and signups are coming in! We launched!' },
+    { who: 'rosa', text: 'The presenter opened the plant list live on air, and she loved it! We launched!' },
     {
       who: 'theo',
       text: 'I\'m adding "check the tag exists" and "check the Service\'s endpoints" to my release list.',
     },
-    { who: 'pebble', text: 'uptime 41 days. still not in the cluster. still proud' },
+    { who: 'pebble', text: 'uptime 41 days. neighbour: back online' },
     {
       who: 'kit',
-      text: 'You looked first, fixed one part at a time, and kept the files in step: from one laptop to a cluster that got through launch day. Next, a load balancer in front, so the link doesn’t depend on one machine.',
+      text: 'You looked first, fixed one part at a time, and kept the files in step: from one laptop to a cluster that got through launch day. Next, a load balancer in front, so anyone can reach the site and the link doesn’t depend on one machine.',
     },
   ],
   suggestions: ['kubectl get nodes', 'kubectl get deployments', 'kubectl get pods -o wide'],
   solution: [
-    `@node-up ${DOWN_NODE}`,
     `@write ${SERVICES_FILE}`,
     `kubectl apply -f ${SERVICES_FILE}`,
+    `curl http://172.18.0.2:${LINK_PORT}`,
+    `@node-up ${DOWN_NODE}`,
     `@write ${API_FILE}`,
     `kubectl apply -f ${API_FILE}`,
     'kubectl rollout status deployment/sprout-api',
-    `curl http://172.18.0.2:${LINK_PORT}`,
   ],
   solutionFiles: {
     [SERVICES_FILE]: SERVICES,

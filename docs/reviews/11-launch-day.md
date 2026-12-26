@@ -62,3 +62,36 @@ critical, 2 major, 13 minor.
 | 15 | Minor | No line marks the end of the course. | Kit's win line looks back: "from one laptop to a cluster that got through launch day". |
 
 Two majors, so round 2 runs.
+
+## Round 2 (2026-12-26)
+
+Technical: 0 critical, 1 major, 7 minor. Learner: 0 critical, 1 major, 8 minor.
+
+### Technical
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Major | "stays Terminating until the node comes back" reads as the only way out; deleting the Node or force-deleting the Pod also clear it. | "…until the node comes back and its kubelet confirms the containers stopped, or until someone removes the node from the cluster or force-deletes the Pod (lesson 4)". Force-delete page added to sources. |
+| 2 | Minor | The evicted Pod stays listed as Terminating next to its replacement. | Said in the `look` step and in the quiz `gone` explanation. |
+| 3 | Minor | The 5 minutes count from NotReady, not from the power cut. | "About 5 minutes after the node turned NotReady" in the step, the fix table and quiz explanations. |
+| 4 | Minor | "a job for a person" is too absolute for clouds. | "Kubernetes doesn't repair machines: getting node-2 back is up to a person (or, in a cloud, the provider's node repair)." |
+| 5 | Minor | After plugging a node back in, RESTARTS stays 0 here; a real kubelet restarts the containers. | Simplified callout in the `look` step; SIMPLIFICATIONS row's callout column updated. |
+| 6 | Minor | Hint 1 says the Endpoints line lists Pods. | "list any Pod addresses?" |
+| 7 | Minor | Theo's line has three sentences; Pebble reads as speech. | Theo's line has two sentences (no change). Pebble's lines are now status lines: "uptime 41 days. neighbour: no signal" / "neighbour: back online". |
+| 8 | Minor | The start state's `ContainerCreating` Pod on node-3 might be `Pending` on a real cluster. | Kept: in the story the kubelet had started the Pod (and posted ContainerCreating) before the power went, which a real node does within a second of binding. The lesson's claim ("Running, ContainerCreating, anything") holds either way. |
+
+### Learner
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Major | The lesson implies the stuck release helped take the site down; only the selector did. | New paragraph in the `follow` step (a stuck rollout keeps the old Pods serving, lesson 9; follow the request to find the outage). Hint 2 names the selector as the outage; hint 3 and the solution fix the Service and run `curl` first. |
+| 2 | Minor | Which node's address is Rosa's link? | Brief: "Rosa's laptop opens `http://172.18.0.2:30080` (node-1's address on the office network)". |
+| 3 | Minor | Radio vs flyers, and a private address read out to the public. | Story: the presenter visits the office and opens the site on Rosa's laptop. Flyers dropped. Kit: "a load balancer in front, so anyone can reach the site". |
+| 4 | Minor | The `api` goal waits for eviction if node-3 stays down. | Hint 2: "sprout-api can't reach 5 ready Pods while one of its Pods is stuck there." |
+| 5 | Minor | Lesson 6 taught `Unknown` for unreachable nodes. | "It doesn't turn `Unknown` (lesson 6) on its own either." (matches `fixtures/real/k8s/node-failure.txt`). |
+| 6 | Minor | "marks the Pod not ready" can't be seen. | "(`kubectl describe pod NAME` shows `Ready False` under Conditions)"; the sim sets that condition. |
+| 7 | Minor | "leave `sprout-api.yaml`" is ambiguous. | "fix `sprout-api.yaml` so that applying it again won't bring the broken release back". |
+| 8 | Minor | AGE columns are short for "this morning". | Kept: the sim starts the cluster a few minutes before the puzzle, like every lesson. |
+| 9 | Minor | The `curl` goal can tick early. | Kept on purpose; hint 3 now runs `curl` right after the Service fix. |
+
+Two majors, so round 3 runs.

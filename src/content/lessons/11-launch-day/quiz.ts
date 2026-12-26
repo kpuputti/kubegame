@@ -49,7 +49,7 @@ export const quiz: QuizDef = {
           text: '1/1 Running, as before: that’s the last thing node-2 reported',
           correct: true,
           explanation:
-            'Right. The READY and STATUS columns show the container state node-2’s kubelet last sent, and it has gone quiet. The control plane marks the Pod not ready, which is why `kubectl get deployments` shows 2/3, and `kubectl get nodes` shows NotReady. After about 5 minutes the Pod is replaced on another node.',
+            'Right. The READY and STATUS columns show the container state node-2’s kubelet last sent, and it has gone quiet. The control plane marks the Pod not ready, which is why `kubectl get deployments` shows 2/3, and `kubectl get nodes` shows NotReady. About 5 minutes after the node turns NotReady, the Pod is replaced on another node.',
         },
         {
           id: 'terminating',
@@ -61,7 +61,7 @@ export const quiz: QuizDef = {
           id: 'gone',
           text: 'It’s gone, and a new Pod runs on another node',
           explanation:
-            'Not yet: the replacement waits about 5 minutes. A minute in, the old Pod is still listed with the status node-2 last reported.',
+            'Not yet: the replacement comes about 5 minutes after the node turns NotReady. A minute in, the old Pod is still listed with the status node-2 last reported. Even after the replacement starts, the old Pod stays listed as Terminating until node-2 returns.',
         },
       ],
       outcome: (state) => {

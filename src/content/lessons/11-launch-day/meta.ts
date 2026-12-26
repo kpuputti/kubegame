@@ -46,6 +46,14 @@ export const meta: LessonMeta = {
     },
     { title: 'Nodes: node status', url: 'https://kubernetes.io/docs/reference/node/node-status/' },
     {
+      title: 'Force delete StatefulSet Pods (how a Pod on an unresponsive node is removed)',
+      url: 'https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/',
+    },
+    {
+      title: 'Pod lifecycle: Pod conditions',
+      url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions',
+    },
+    {
       title: 'Taints and tolerations: taint-based evictions',
       url: 'https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions',
     },

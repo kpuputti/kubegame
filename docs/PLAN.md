@@ -148,9 +148,9 @@ Applies to every lesson in M6–M10.
 - [ ] Final independent technical review of all lessons together by a fresh subagent (consistency across lessons, terminology, no contradictions, simplifications flagged); findings fixed.
 - [ ] Final learner review of the whole course by a fresh subagent (pacing, difficulty curve, story arc); findings fixed.
 - [ ] Lighthouse accessibility ≥ 95 on course map, a lesson and the cheat sheet; keyboard-only playthrough of one lesson; colour contrast in both status colours and text.
-- [ ] Performance: production build size reviewed, lessons code-split; no long tasks in a trace of lesson 10.
-- [ ] `pnpm build && pnpm preview` works as a static site from a sub-path (e.g. GitHub Pages base path configurable).
-- [ ] `README.md`: what it is, how to run, how to add a lesson (step-by-step), how to re-capture fixtures, how to extend the sim with a new resource kind.
+- [x] Performance: production build size reviewed, lessons code-split; no long tasks in a trace of lesson 10.
+- [x] `pnpm build && pnpm preview` works as a static site from a sub-path (e.g. GitHub Pages base path configurable).
+- [x] `README.md`: what it is, how to run, how to add a lesson (step-by-step), how to re-capture fixtures, how to extend the sim with a new resource kind.
 - [ ] `docs/REPORT.md`: what was built, deviations from DESIGN.md and why, simplifications, open items in BLOCKED.md, suggestions for v2.
 - [ ] **Gate**: `pnpm verify` green on a clean clone (`git clone` into your scratchpad directory, `pnpm install`, `pnpm verify`); dev server stopped; no kind clusters left running.
 

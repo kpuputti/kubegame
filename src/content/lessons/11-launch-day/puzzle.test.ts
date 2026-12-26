@@ -83,7 +83,7 @@ it("node-3's address doesn't answer while node-3 has no power", () => {
   expect(goalsOf(run).curl).toBe(false);
 });
 
-it('a new NodePort on another port does not count: the flyers say 30080', () => {
+it('a new NodePort on another port does not count: Rosa’s link uses 30080', () => {
   const run = play([
     '@node-up node-3',
     'kubectl rollout undo deployment/sprout-api',
