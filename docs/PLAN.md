@@ -151,7 +151,7 @@ Applies to every lesson in M6–M10.
 - [x] Performance: production build size reviewed, lessons code-split; no long tasks in a trace of lesson 10.
 - [x] `pnpm build && pnpm preview` works as a static site from a sub-path (e.g. GitHub Pages base path configurable).
 - [x] `README.md`: what it is, how to run, how to add a lesson (step-by-step), how to re-capture fixtures, how to extend the sim with a new resource kind.
-- [ ] `docs/REPORT.md`: what was built, deviations from DESIGN.md and why, simplifications, open items in BLOCKED.md, suggestions for v2.
+- [x] `docs/REPORT.md`: what was built, deviations from DESIGN.md and why, simplifications, open items in BLOCKED.md, suggestions for v2.
 - [ ] **Gate**: `pnpm verify` green on a clean clone (`git clone` into your scratchpad directory, `pnpm install`, `pnpm verify`); dev server stopped; no kind clusters left running.
 
 ---
