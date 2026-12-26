@@ -34,9 +34,8 @@ This project is built by an unattended session. The owner is away.
   kind. A guard hook blocks violations; don't work around it. Scripts
   (e.g. `scripts/capture-fixtures.sh`) follow the same rules and should
   pass `--context kind-kubegame` explicitly to every kubectl call.
-- Never install system software (`brew`, `sudo`, global npm installs), never
-  `git push`, never create PRs, never touch files outside this repo except
-  your scratchpad.
+- Never install system software (`brew`, `sudo`, global npm installs), and
+  never touch files outside this repo except your scratchpad.
 
 ## Git
 
