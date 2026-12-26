@@ -7,6 +7,7 @@ import { ClusterDiagram } from '../../diagram/ClusterDiagram';
 import { DockerDiagram } from '../../docker/DockerDiagram';
 import { YamlEditor } from '../../editor/YamlEditor';
 import { ReasoningLog } from '../../log/ReasoningLog';
+import { runInSession } from '../../sim/script';
 import { useNewSession, useSessionSnapshot } from '../../sim/useSession';
 import { Terminal } from '../../terminal/Terminal';
 import { TimeControls } from '../../time/TimeControls';
@@ -91,6 +92,15 @@ export function PuzzleWorkspace({ puzzle, onSolved, onContinue }: PuzzleWorkspac
               {puzzle.suggestions.map((s) => (
                 <button key={s} type="button" onClick={() => type(s)} title="Type this into the terminal">
                   <code>{s}</code>
+                </button>
+              ))}
+            </div>
+          )}
+          {puzzle.actions && puzzle.actions.length > 0 && (
+            <div className={styles.actions} role="group" aria-label="Actions">
+              {puzzle.actions.map((a) => (
+                <button key={a.line} type="button" onClick={() => runInSession(session, a.line)}>
+                  {a.label}
                 </button>
               ))}
             </div>

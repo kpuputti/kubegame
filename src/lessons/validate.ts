@@ -78,6 +78,18 @@ export function validateLesson(lesson: Lesson, mdxSource: string, all: readonly 
     if (m && !puzzle.solutionFiles?.[m[1]!])
       errors.push(`solution writes ${m[1]} but solutionFiles has no such file`);
   }
+  for (const action of puzzle.actions ?? []) {
+    if (!/^@node-(up|down)\s+\S+$/.test(action.line.trim()))
+      errors.push(`puzzle action "${action.label}" must run @node-up or @node-down, not "${action.line}"`);
+  }
+  // A solution may only use the world-changing directives the learner has buttons for.
+  for (const line of puzzle.solution) {
+    if (
+      /^@node-(up|down)\b/.test(line.trim()) &&
+      !(puzzle.actions ?? []).some((a) => a.line.trim() === line.trim())
+    )
+      errors.push(`solution runs "${line}" but no puzzle action offers it`);
+  }
 
   const n = quiz.questions.length;
   if (n < 3 || n > 5) errors.push(`quiz should have 3–5 questions, has ${n}`);

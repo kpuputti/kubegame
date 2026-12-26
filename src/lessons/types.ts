@@ -70,6 +70,13 @@ export interface PuzzleFile {
   kind?: 'manifest' | 'file';
 }
 
+export interface PuzzleAction {
+  /** Button text, e.g. "Power node-3 back on". */
+  label: string;
+  /** The directive it runs: `@node-up <node>` or `@node-down <node>`. */
+  line: string;
+}
+
 export interface PuzzleDef {
   title: string;
   /** What the learner should achieve, in a sentence or two. */
@@ -94,6 +101,12 @@ export interface PuzzleDef {
   hints: [string, string, string];
   /** Commands offered as clickable "type this for me" buttons (early lessons). */
   suggestions?: string[];
+  /**
+   * Buttons that change the world around the cluster, such as powering a node
+   * back on. Each runs one script directive (`@node-up node-3`); a reference
+   * solution presses one by including the same line.
+   */
+  actions?: PuzzleAction[];
   /** The small win the characters notice once it's solved (docs/STORY.md), shown in the "Puzzle solved" dialog. */
   win: { who: CharacterId; text: string }[];
   /**

@@ -19,3 +19,19 @@ it('flags a Pebble line that repeats the prefix', () => {
   const mdx = `<Story>\n  <Line who="pebble">pebble: fan speed 100%</Line>\n</Story>\n${steps}`;
   expect(validateLesson(lesson, mdx, [meta])).toEqual(['a Pebble line repeats the "pebble:" prefix']);
 });
+
+it('checks puzzle actions, and that a solution only uses node faults the learner has a button for', () => {
+  const mdx = `<Story>\n  <Line who="pebble">fan speed 100%</Line>\n</Story>\n${steps}`;
+  const withActions: Lesson = {
+    ...lesson,
+    puzzle: {
+      ...puzzle,
+      actions: [{ label: 'Explode', line: 'kubectl delete pod x' }],
+      solution: [...puzzle.solution, '@node-up node-3'],
+    },
+  };
+  expect(validateLesson(withActions, mdx, [meta])).toEqual([
+    'puzzle action "Explode" must run @node-up or @node-down, not "kubectl delete pod x"',
+    'solution runs "@node-up node-3" but no puzzle action offers it',
+  ]);
+});

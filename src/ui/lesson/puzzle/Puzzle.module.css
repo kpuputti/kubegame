@@ -88,6 +88,27 @@
   font-family: var(--font-mono);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.actions button {
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-s);
+  border: 1px solid color-mix(in srgb, var(--warn) 60%, transparent);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+}
+
 .sectionTitle {
   margin: 0 0 var(--space-2);
   font-size: 12px;
