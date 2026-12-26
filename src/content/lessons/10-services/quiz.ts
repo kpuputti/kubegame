@@ -123,7 +123,7 @@ export const quiz: QuizDef = {
           id: 'pod-name',
           text: '`http://sprout-api-6dc6fb7d4c-5fs28`',
           explanation:
-            'That’s a Pod’s name, and cluster DNS has names for Services, not for Pods by their name. Even if it worked, that Pod could be replaced tomorrow.',
+            'That’s a Pod’s name, and cluster DNS has names for Services, not for a Pod’s name. Even if it worked, that Pod could be replaced tomorrow.',
         },
       ],
     },

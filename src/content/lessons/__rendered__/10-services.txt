@@ -77,9 +77,9 @@ sprout-api   ClusterIP   10.96.135.9   <none>        80/TCP    30s
 
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
+… 20 seconds later
 $ kubectl apply -f sprout-api-service.yaml
 service/sprout-api created
-… 20 seconds later
 $ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- nslookup sprout-api.default.svc.cluster.local
 All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
 If you don't see a command prompt, try pressing enter.
@@ -88,7 +88,7 @@ Address:	10.96.0.10:53
 
 
 Name:	sprout-api.default.svc.cluster.local
-Address: 10.96.237.93
+Address: 10.96.135.9
 
 pod "test" deleted from default namespace
 $ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://sprout-api
@@ -101,6 +101,7 @@ pod "test" deleted from default namespace
 
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
+… 20 seconds later
 $ kubectl apply -f sprout-api-service.yaml
 service/sprout-api created
 $ kubectl apply -f sprout-web.yaml
@@ -110,14 +111,14 @@ $ kubectl apply -f sprout-web-service.yaml
 service/sprout-web created
 $ kubectl get services
 NAME         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE
-kubernetes   ClusterIP   10.96.0.1      <none>        443/TCP        5m20s
-sprout-api   ClusterIP   10.96.237.93   <none>        80/TCP         20s
+kubernetes   ClusterIP   10.96.0.1      <none>        443/TCP        5m40s
+sprout-api   ClusterIP   10.96.135.9    <none>        80/TCP         20s
 sprout-web   NodePort    10.96.126.52   <none>        80:31643/TCP   0s
 $ kubectl get nodes -o wide
 NAME     STATUS   ROLES    AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION              CONTAINER-RUNTIME
-node-1   Ready    <none>   5m20s   v1.38.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
-node-2   Ready    <none>   5m20s   v1.38.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
-node-3   Ready    <none>   5m20s   v1.38.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-1   Ready    <none>   5m40s   v1.38.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-2   Ready    <none>   5m40s   v1.38.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-3   Ready    <none>   5m40s   v1.38.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
 $ curl http://172.18.0.2:31643
 <h1>Your plants</h1>
 <ul><li>Fern: water today</li><li>Cactus: fine for two weeks</li><li>Basil: water tomorrow</li></ul>
@@ -166,7 +167,7 @@ spec:
 ---
 
 --- editor: services.yaml ---
-# Theo: the Services go here. Separate two manifests with a line ---
+# Theo: the Services go here. Put a line with only --- between the two manifests.
 ---
 
 ## Quiz outcomes

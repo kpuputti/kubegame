@@ -387,6 +387,15 @@ function playStory(s: Story): void {
   s.kc('delete-cascade', 'delete -f web-all.yaml');
   s.until((st) => listObjects(st, 'Pod').length === 0, 90);
 
+  // a connection to a Service with no endpoints, with only `kubernetes` left
+  s.kc('service-no-endpoints-connect', 'create service clusterip lonely --tcp=80:8080');
+  s.kc(
+    'service-no-endpoints-connect',
+    'run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- -T 5 http://lonely',
+  );
+  s.kc('service-no-endpoints-connect', 'get endpointslices');
+  s.k('delete service lonely');
+
   // crash loop timeline: status every 5s for ~7 minutes
   s.k('run crashloop --image=busybox:1.37 -- sh -c \'echo "crashing"; exit 1\'');
   for (let i = 0; i < 84; i++) {

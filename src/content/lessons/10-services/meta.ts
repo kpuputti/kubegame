@@ -28,7 +28,7 @@ export const meta: LessonMeta = {
     {
       term: 'EndpointSlice',
       definition:
-        'An object that lists the addresses and ports of the ready Pods behind a Service. The control plane keeps it up to date as Pods come and go.',
+        'An object that lists the Pods behind a Service, with their addresses, ports and whether each one is ready. The control plane keeps it up to date as Pods come and go.',
     },
     {
       term: 'NodePort',

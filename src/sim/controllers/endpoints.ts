@@ -174,16 +174,11 @@ function syncSlice(state: SimState, svc: Service, pods: Pod[]): void {
     };
   });
   // Ports come from the first pod (all pods of one template resolve the same ports); unresolvable
-  // targetPorts are left out, so a typo gives a slice with no ports.
+  // targetPorts are left out, so a typo gives a slice with no ports. With no pods at all, the
+  // real controller keeps a placeholder slice with no ports and no endpoints (checked on kind).
   const ports = sorted[0]
     ? podPorts(svc, sorted[0]).map((p) => ({ name: p.name ?? '', port: p.port, protocol: p.protocol }))
-    : svc.spec.ports.flatMap((sp) => {
-        const port =
-          typeof sp.targetPort === 'string' && !/^\d+$/.test(sp.targetPort)
-            ? undefined
-            : Number(sp.targetPort ?? sp.port);
-        return port === undefined ? [] : [{ name: sp.name ?? '', port, protocol: sp.protocol ?? 'TCP' }];
-      });
+    : [];
   if (existing) {
     if (
       canonicalJson(existing.endpoints) !== canonicalJson(endpoints) ||

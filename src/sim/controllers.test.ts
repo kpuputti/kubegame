@@ -91,6 +91,16 @@ describe('endpoints', () => {
     expect(slice.endpoints).toHaveLength(2);
   });
 
+  test('a Service that selects no pods gets a placeholder slice with no ports and no endpoints', () => {
+    const state = advance(
+      applyManifest(fresh(), serviceManifest('lonely', { app: 'nobody' })).state,
+      1,
+    ).state;
+    const slice = listObjects(state, 'EndpointSlice').find((s) => s.metadata.name.startsWith('lonely-'))!;
+    expect(slice.ports).toEqual([]);
+    expect(slice.endpoints).toEqual([]);
+  });
+
   test('EndpointSlices keep terminating pods, marked terminating; Endpoints drop them', () => {
     let state = applyManifest(
       fresh(),

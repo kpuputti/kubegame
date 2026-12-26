@@ -1,0 +1,22 @@
+# scenario: service-no-endpoints-connect (captured by hand for the lesson 10 review)
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T18:40:30Z
+
+$ kubectl create service clusterip lonely --tcp=80:8080
+service/lonely created
+[exit 0]
+
+$ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- -T 5 http://lonely
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+wget: can't connect to remote host (10.96.94.15): Connection refused
+pod "test" deleted from default namespace
+pod default/test terminated (Error)
+[exit 1]
+
+$ kubectl get endpointslices
+NAME           ADDRESSTYPE   PORTS     ENDPOINTS    AGE
+kubernetes     IPv4          6443      172.19.0.2   35s
+lonely-jx5sf   IPv4          <unset>   <unset>      12s
+[exit 0]
+

@@ -18,7 +18,7 @@ const SERVICES_FILE = 'services.yaml';
 /** One sprout-api 1.1 Pod's address before the 2.0 rollout replaced it (puzzle.test.ts checks this). */
 export const STALE_URL = 'http://10.244.2.2:8080';
 
-const SERVICES_START = '# Theo: the Services go here. Separate two manifests with a line ---\n';
+const SERVICES_START = '# Theo: the Services go here. Put a line with only --- between the two manifests.\n';
 
 const IP_HOST = /^\d+\.\d+\.\d+\.\d+$/;
 
@@ -79,7 +79,7 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'nodeport',
-      label: 'A NodePort Service sends requests to the sprout-web Pods, and they answer',
+      label: 'A NodePort Service sends requests to the sprout-web Pods, and they answer with the plant list',
       check: ({ state }) =>
         listObjects(state, 'Service').some(
           (s) => s.spec.type === 'NodePort' && serviceServesDeployment(state, s, 'sprout-web'),
@@ -98,7 +98,7 @@ export const puzzle: PuzzleDef = {
     'Run `kubectl get pods -o wide` and `kubectl get services`. Is there still a Pod at the address in `sprout-web.yaml`? A Service gives sprout-api an address that stays put, and a name in DNS.',
     'In `services.yaml`, write a Service `sprout-api` (selector `app: sprout-api`, `port: 80`, `targetPort: 8080`), then `---`, then a Service `sprout-web` with `type: NodePort` (selector `app: sprout-web`, `port: 80`, `targetPort: 3000`). Apply it. In `sprout-web.yaml`, set the value of `API_URL` to `http://sprout-api` and apply that too. `kubectl get services` shows the node port after `80:`, and `kubectl get nodes -o wide` the node IPs.',
     'Without files: `kubectl expose deployment sprout-api --port=80 --target-port=8080` and `kubectl expose deployment sprout-web --type=NodePort --port=80 --target-port=3000`. ' +
-      'In the editor, change `http://10.244.2.2:8080` in `sprout-web.yaml` to `http://sprout-api` and press Apply. When `kubectl get deployment sprout-web` shows 2/2, run `kubectl get services` and `curl http://172.18.0.2:PORT` with the number after `80:` for sprout-web.',
+      'In the editor, change `http://10.244.2.2:8080` in `sprout-web.yaml` to `http://sprout-api` and press Apply. When `kubectl rollout status deployment/sprout-web` says the rollout finished, run `kubectl get services` and `curl http://172.18.0.2:PORT` with the number after `80:` for sprout-web.',
   ],
   win: [
     { who: 'rosa', text: 'The plant list loads! The investor gets the link first thing tomorrow.' },
