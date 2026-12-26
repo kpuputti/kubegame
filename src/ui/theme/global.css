@@ -92,6 +92,11 @@ button {
   background: rgb(94 177 255 / 35%);
 }
 
+/* A component's display rule must never un-hide an element with the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;

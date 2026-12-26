@@ -99,16 +99,16 @@ Applies to every lesson in M6–M10.
 
 ## M5: Lesson framework
 
-- [ ] MDX pipeline; lesson loader from `src/content/lessons/*`; lesson types (`meta`, `puzzle`, `quiz`) with validation at build/test time.
-- [ ] Lesson shell: story panel (character cards), explainer stepper, puzzle workspace (terminal + editor + diagram + goals checklist + hint levels), quiz view.
-- [ ] Puzzle runner: goal predicates on sim state, optional rules (e.g. no manual pod deletes, must use a manifest), live goal checklist, success celebration.
-- [ ] Quiz engine: multiple choice, predict-the-outcome (sim plays out after answering), fix-the-YAML/command (validated in the sim); 80% gate; retry shuffles questions and options; wrong answers link back to the explainer step.
-- [ ] Progress: localStorage with versioned schema and migrations; export/import JSON; course map with locked/unlocked/done states.
-- [ ] Cheat sheet / glossary built from completed lessons' `meta.ts`.
-- [ ] `docs/STORY.md`: the fictional startup (original names, no real brands), cast of 3–4 characters, light-humour tone guide, one-line beat per lesson.
-- [ ] Shared test helpers that implement "Lesson definition of done" step 2 for any lesson.
-- [ ] A throwaway demo lesson proves every component; delete it after M6.
-- [ ] **Gate**: `pnpm verify` green; DevTools MCP playthrough of the demo lesson incl. progress persisting across reload and export/import round trip.
+- [x] MDX pipeline; lesson loader from `src/content/lessons/*`; lesson types (`meta`, `puzzle`, `quiz`) with validation at build/test time.
+- [x] Lesson shell: story panel (character cards), explainer stepper, puzzle workspace (terminal + editor + diagram + goals checklist + hint levels), quiz view.
+- [x] Puzzle runner: goal predicates on sim state, optional rules (e.g. no manual pod deletes, must use a manifest), live goal checklist, success celebration.
+- [x] Quiz engine: multiple choice, predict-the-outcome (sim plays out after answering), fix-the-YAML/command (validated in the sim); 80% gate; retry shuffles questions and options; wrong answers link back to the explainer step.
+- [x] Progress: localStorage with versioned schema and migrations; export/import JSON; course map with locked/unlocked/done states.
+- [x] Cheat sheet / glossary built from completed lessons' `meta.ts`.
+- [x] `docs/STORY.md`: the fictional startup (original names, no real brands), cast of 3–4 characters, light-humour tone guide, one-line beat per lesson.
+- [x] Shared test helpers that implement "Lesson definition of done" step 2 for any lesson.
+- [x] A throwaway demo lesson proves every component; delete it after M6.
+- [x] **Gate**: `pnpm verify` green; DevTools MCP playthrough of the demo lesson incl. progress persisting across reload and export/import round trip.
 
 ## M6: Vertical slice: lesson 6 (Pods)
 
@@ -165,3 +165,4 @@ Applies to every lesson in M6–M10.
 - 2026-12-26 M2 passed: `src/sim/` line coverage 95.3%; fresh-subagent review found 12 verified issues (deployment conditions, proportional scaling, nginx command override, named targetPort, ranking, …), all fixed with tests (docs/reviews/sim.md); `pnpm verify` green.
 - 2026-12-26 M3 passed: kubectl + docker CLIs, router with builtins and tab completion; 55 kubectl golden scenarios + crash-loop tolerance test and the docker golden suite pass, every known difference documented in SIMPLIFICATIONS; `pnpm verify` green.
 - 2026-12-26: M4 done. Terminal, YAML editor (CodeMirror + validator lint), cluster diagram, control plane layer, time controls, reasoning log and a dev-only `/playground`. Gate: `pnpm verify` green (311 unit tests). `pnpm e2e:dev` covers the full scenario by typing (create → scale 30 → rolling update → kill node → expose) with zero console errors, keyboard-only use, and zero long tasks over 10s of steady animation (30 pods, request dots, 8×). Screenshots reviewed at 1280×800 and 1920×1080. The DevTools MCP disconnected while stopping a trace, so the later checks ran in Playwright. Fixed a terminal Tab keyboard trap (regression test added).
+- 2026-12-26: M5 done. Lesson framework: glob loader, typed meta/puzzle/quiz with structural validation, MDX story and steps, puzzle runner (goals, rules, three hint levels, celebration), quiz engine (choice, predict played out in the sim, fix applied in the sim; about-80% gate; reshuffled retries; review links), versioned progress with migrations and export/import, course map, cheat sheet, `docs/STORY.md`. Shared step-2 tests run on every lesson. Gate: `pnpm verify` green (339 unit tests). Playwright playthrough of the demo lesson (story, steps, every hint, solve by editor and by terminal, fail, review and back, reshuffled retry, pass, reload persistence, export/erase/import), zero console errors, screenshots reviewed. Two browser bugs fixed with regression tests: a predict play-out that froze, and a hidden tab panel that stayed visible.

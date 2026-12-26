@@ -1,0 +1,56 @@
+// Reusable building blocks for puzzle goals and rules. Puzzles compose these
+// instead of poking at sim internals, so goals read like the brief.
+
+import { isPodReady, isTerminating } from '../sim/kinds/pod';
+import { matchesMap } from '../sim/selectors';
+import { getObject, listObjects } from '../sim/store';
+import type { Labels, Pod, SimState } from '../sim/types';
+import type { PuzzleContext, Rule } from './types';
+
+/** Pods (not terminating) whose labels include all of `labels`. */
+export function podsWith(state: SimState, labels: Labels): Pod[] {
+  return listObjects(state, 'Pod').filter((p) => !isTerminating(p) && matchesMap(p.metadata.labels, labels));
+}
+
+export function readyPodsWith(state: SimState, labels: Labels): Pod[] {
+  return podsWith(state, labels).filter(isPodReady);
+}
+
+export function deploymentReady(state: SimState, name: string, replicas: number): boolean {
+  const d = getObject(state, 'Deployment', name);
+  if (!d) return false;
+  return (
+    d.spec.replicas === replicas &&
+    (d.status?.readyReplicas ?? 0) === replicas &&
+    (d.status?.updatedReplicas ?? 0) === replicas &&
+    (d.status?.replicas ?? 0) === replicas
+  );
+}
+
+/** Did any command so far match? (Successful commands only.) */
+export function ran(ctx: PuzzleContext, pattern: RegExp): boolean {
+  return ctx.history.some((h) => h.exitCode === 0 && pattern.test(h.command));
+}
+
+export const noManualPodDeletes: Rule = {
+  id: 'no-pod-deletes',
+  label: "Don't delete Pods by hand",
+  broken: ({ history }) =>
+    history.some((h) => h.calls.some((c) => c.verb === 'delete' && c.kind === 'Pod'))
+      ? 'You deleted a Pod by hand. Press Reset and let the controllers do the work.'
+      : undefined,
+};
+
+export const useAManifest: Rule = {
+  id: 'use-manifest',
+  label: 'Make the change with a manifest (kubectl apply -f)',
+  broken: ({ history }) => {
+    const imperative = history.find(
+      (h) =>
+        h.calls.some((c) => c.verb !== 'get' && c.verb !== 'list') && !/^kubectl\s+apply\b/.test(h.command),
+    );
+    return imperative
+      ? `\`${imperative.command}\` changed the cluster without a manifest. Press Reset and use kubectl apply -f.`
+      : undefined;
+  },
+};

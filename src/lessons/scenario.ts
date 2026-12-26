@@ -1,0 +1,67 @@
+// Running lines of commands against a sim state, outside the UI: puzzle
+// reference solutions, quiz scenarios and explainer setups use this.
+
+import { runCommand } from '../cli/run';
+import type { CommandContext } from '../cli/types';
+import { tick } from '../sim/tick';
+import type { SimState } from '../sim/types';
+import type { CommandRecord } from '../ui/sim/session';
+import type { FixQuestion, PredictQuestion } from './types';
+
+export function withFile(state: SimState, path: string, content: string): SimState {
+  return { ...state, files: { ...state.files, [path]: content } };
+}
+
+export interface Run {
+  state: SimState;
+  history: CommandRecord[];
+  /** Lines that failed, with their output. */
+  failures: string[];
+}
+
+/** Run terminal lines (and `@write <path>` lines) against a state. */
+export function runLines(
+  start: SimState,
+  lines: readonly string[],
+  options: { enabled?: CommandContext['enabled']; files?: Record<string, string> } = {},
+): Run {
+  let state = start;
+  const history: CommandRecord[] = [];
+  const failures: string[] = [];
+  for (const line of lines) {
+    const write = /^@write\s+(\S+)$/.exec(line);
+    if (write) {
+      const content = options.files?.[write[1]!];
+      if (content === undefined) failures.push(`${line}: no such solution file`);
+      else state = withFile(state, write[1]!, content);
+      continue;
+    }
+    const r = runCommand(line, { state, ...(options.enabled ? { enabled: options.enabled } : {}) });
+    history.push({ command: line, exitCode: r.exitCode, calls: r.apiCalls, tick: state.tick });
+    if (r.exitCode !== 0)
+      failures.push(`${line} → exit ${r.exitCode}: ${r.output.map((o) => o.text).join('')}`);
+    state = r.state;
+  }
+  return { state, history, failures };
+}
+
+export function advanceBy(state: SimState, seconds: number): SimState {
+  let s = state;
+  for (let i = 0; i < seconds; i++) s = tick(s).state;
+  return s;
+}
+
+/** The commands a predict question runs, given its start state. */
+export function predictCommands(q: PredictQuestion, start: SimState): string[] {
+  return typeof q.run === 'function' ? q.run(start) : q.run;
+}
+
+/** Apply a fix-the-YAML/command answer in the sim and check the result. */
+export function applyFix(q: FixQuestion, answer: string): { ok: boolean; output: string } {
+  let state = q.setup();
+  const line = q.mode === 'yaml' ? `kubectl apply -f ${q.file ?? 'fix.yaml'}` : answer.trim();
+  if (q.mode === 'yaml') state = withFile(state, q.file ?? 'fix.yaml', answer);
+  const r = runCommand(line, { state });
+  const output = r.output.map((o) => o.text).join('');
+  return { ok: q.check(advanceBy(r.state, q.seconds)), output };
+}

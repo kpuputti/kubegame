@@ -1,0 +1,259 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--topbar-h));
+  min-height: 0;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+}
+
+.titleBlock {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.number {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.phases {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: 15px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.phase:hover:not(:disabled) {
+  background: var(--bg-2);
+  color: var(--text);
+}
+
+.phase:disabled {
+  color: var(--text-faint);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.phaseNow {
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.phaseNum {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bg-3);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.phaseDone .phaseNum {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.phaseNow .phaseNum {
+  background: var(--accent);
+  color: var(--bg-0);
+}
+
+.phaseStep {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.page {
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+.kicker {
+  margin: 0 0 var(--space-4);
+  color: var(--text-dim);
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.primary,
+.secondary {
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-s);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg-0);
+}
+
+.primary:hover {
+  background: var(--accent-strong);
+}
+
+.secondary {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-3);
+  color: var(--text);
+}
+
+.secondary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepDots {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.stepDot,
+.stepDotNow,
+.stepDotDone {
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-3);
+}
+
+.stepDotNow {
+  background: var(--accent);
+}
+
+.stepDotDone {
+  background: color-mix(in srgb, var(--accent) 45%, var(--bg-3));
+}
+
+.stepLabel {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.stepTitle {
+  margin: var(--space-1) 0 var(--space-4);
+  font-size: 24px;
+  outline: none;
+}
+
+/* Lesson prose from MDX. */
+.prose {
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+.prose p {
+  margin: 0 0 var(--space-3);
+}
+
+.prose h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: 17px;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+
+.prose li {
+  margin-bottom: var(--space-1);
+}
+
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-3);
+}
+
+.prose pre {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-x: auto;
+}
+
+.prose strong {
+  color: var(--text);
+}
+
+.prose :global(.term) {
+  font-style: normal;
+  border-bottom: 1px dotted var(--accent-2);
+}
+
+.prose table {
+  border-collapse: collapse;
+  margin: var(--space-3) 0;
+  font-size: 14px;
+}
+
+.prose th,
+.prose td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  text-align: left;
+}

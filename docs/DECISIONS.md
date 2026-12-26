@@ -33,3 +33,13 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Terminal Tab completes, except on an empty line, after Escape, or with Shift+Tab, where it moves focus: Tab completion must not become a keyboard trap.
 - Fault buttons (kill/restore node) go through `SimSession.mutate`, which clones the state, so React sees a new snapshot. The diagram shows a killed node as "powered off" straight away, while its Ready badge follows the API (NotReady only after the node-monitor grace period).
 - Dev-only browser checks live in `e2e-dev/` (`pnpm e2e:dev`, against the running dev server). The DevTools MCP disconnected mid-way through M4, so the M4 gate's scenario, console, keyboard and long-task checks are automated there; they also stay useful as a regression harness.
+- Lesson files: `lesson.mdx` is one top-level `<Story>` plus 2–4 `<Step id title>` blocks. The shell splits them by calling the MDX component without a wrapper (it then returns the top-level fragment), so authors write one file and a test checks there is no stray content.
+- Puzzle goals and rules are plain predicates on `{state, history}`. Shared helpers (`src/lessons/goals.ts`: `readyPodsWith`, `deploymentReady`, `noManualPodDeletes`, `useAManifest`, …) keep puzzles short and readable.
+- Reference solutions are terminal lines, plus `@write <path>` to put a solution file in the workspace, so a manifest-based solution is tested the same way a learner would do it.
+- Quiz pass mark: "about 80%", rounded to the nearest question (2/3, 3/4, 4/5). Rounding up would demand a perfect score on 3- and 4-question quizzes.
+- Quiz scoring counts the first submission of each question. The first attempt keeps the authored order; every retry shuffles questions and options.
+- The puzzle clock starts playing at 1× (`autoplay`, default on), so the cluster reacts to commands without the learner first finding the play button.
+- Progress is schema version 1, with a tested migration runner (`migrateDoc`) for future versions. Unreadable stored progress is kept under `kubegame.progress.unreadable` before starting fresh.
+- Lesson phases are in the URL (`?phase=explain&step=1`). Phases the learner hasn't reached redirect back, and a lesson whose prerequisites aren't complete shows a locked page.
+- `.mdx?raw` imports skip the MDX compiler (a wrapper in `vite.config.ts`), so lesson tests can read lesson source through Vite as the golden tests do, with no Node APIs.
+- Lesson gate playthroughs run as Playwright specs with screenshots, because the DevTools MCP is disconnected in this session. They are also the lesson's e2e test (definition of done, step 6).

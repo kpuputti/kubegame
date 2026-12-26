@@ -1,0 +1,356 @@
+.workspace {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(400px, 5fr) 7fr;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.left,
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------- brief, goals, hints */
+
+.briefPanel {
+  flex: none;
+  max-height: 52%;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.briefHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.puzzleTitle {
+  margin: 0;
+  font-size: 16px;
+}
+
+.reset {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.reset:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.brief {
+  margin: var(--space-2) 0 var(--space-3);
+  line-height: 1.5;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.suggestions button {
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-s);
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.suggestions button:hover {
+  border-style: solid;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.suggestions code {
+  font-family: var(--font-mono);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.count {
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+}
+
+.goals {
+  margin-bottom: var(--space-3);
+}
+
+.goalList,
+.ruleList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.goalList li,
+.ruleList li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  line-height: 1.4;
+}
+
+.check {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-faint);
+}
+
+.checkDone {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+
+.goalDone {
+  color: var(--text-dim);
+}
+
+.ruleList {
+  margin-top: var(--space-3);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.ruleMark {
+  flex: none;
+  width: 16px;
+  text-align: center;
+}
+
+.ruleBroken {
+  color: var(--err);
+}
+
+.ruleWhy {
+  display: block;
+  margin-top: 2px;
+  color: var(--err);
+}
+
+.hints {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.hint,
+.answer {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--bg-2);
+  line-height: 1.5;
+}
+
+.answer {
+  border-left: 3px solid var(--warn);
+}
+
+.hintLabel {
+  font-weight: 650;
+  color: var(--warn);
+}
+
+.hintButton {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-2);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.hintButton:hover {
+  color: var(--text);
+  border-color: var(--warn);
+}
+
+.terminal {
+  flex: 1;
+  min-height: 160px;
+}
+
+/* ---------------------------------------------------------- right column */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.diagram {
+  flex: 1;
+  min-height: 200px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.bottom,
+.bottomFull {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bottom {
+  flex: none;
+  height: 38%;
+}
+
+.bottomFull {
+  flex: 1;
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.tabs button {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: var(--bg-1);
+  color: var(--text-faint);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--bg-2);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The class's display would otherwise override the hidden attribute. */
+.panel[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------- celebration */
+
+.celebrateBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgb(5 8 12 / 55%);
+}
+
+.celebrate {
+  position: relative;
+  width: min(420px, 90%);
+  padding: var(--space-5) var(--space-6);
+  text-align: center;
+  background: var(--bg-2);
+  border: 1px solid var(--ok);
+  border-radius: var(--radius-l, 12px);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 50%);
+}
+
+.celebrate h2 {
+  margin: 0 0 var(--space-2);
+  color: var(--ok);
+}
+
+.celebrate p {
+  margin: 0 0 var(--space-4);
+  color: var(--text-dim);
+}
+
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.celebrateActions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.primary,
+.secondary {
+  height: 34px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg-0);
+}
+
+.secondary {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-3);
+  color: var(--text);
+}

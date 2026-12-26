@@ -2,7 +2,6 @@ import { createHashRouter } from 'react-router';
 import { Layout } from './Layout';
 import { CheatSheetPage } from './routes/CheatSheetPage';
 import { CourseMapPage } from './routes/CourseMapPage';
-import { LessonPage } from './routes/LessonPage';
 import { NotFoundPage } from './routes/NotFoundPage';
 
 // Hash routing keeps the build a plain static site that works from any
@@ -13,7 +12,11 @@ export function createAppRouter() {
       element: <Layout />,
       children: [
         { index: true, element: <CourseMapPage /> },
-        { path: 'lesson/:lessonId', element: <LessonPage /> },
+        // Lessons pull in the simulator, CodeMirror and Motion: load them on demand.
+        {
+          path: 'lesson/:lessonId',
+          lazy: async () => ({ Component: (await import('./routes/LessonPage')).LessonPage }),
+        },
         { path: 'cheatsheet', element: <CheatSheetPage /> },
         // Dev-only sandbox; the production build leaves it out (see docs/DECISIONS.md).
         ...(import.meta.env.DEV
