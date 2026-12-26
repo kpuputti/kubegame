@@ -89,6 +89,67 @@ const REMINDERS_PROGRAM: ProgramSpec = {
 
 export const REMINDERS_IMAGE = `${REGISTRY}/sprout-reminders:1.0`;
 
+// ---------------------------------------------------------------- sprout-api and sprout-web on the registry
+
+/** sprout-api as pushed to the team registry in lesson 2. */
+export const API_IMAGE = `${REGISTRY}/sprout-api:1.1`;
+
+/** The web front end. The browser loads its page and then calls sprout-api at API_URL. */
+export const WEB_IMAGE = `${REGISTRY}/sprout-web:1.0`;
+
+/** Where people in the office reach sprout-api on Pebble (the browser calls it, not the web container). */
+export const PEBBLE_API_URL = 'http://pebble:8080';
+
+export const SPROUT_WEB_SERVER = `const express = require('express');
+
+const apiUrl = process.env.API_URL;
+if (!apiUrl) {
+  console.error('error: API_URL is not set. Set it to the address of sprout-api.');
+  process.exit(1);
+}
+
+const app = express();
+app.get('/', (req, res) => {
+  res.send('<!doctype html><title>Sproutwise</title><h1>Your plants</h1><script src="/config.js"></script>');
+});
+app.get('/config.js', (req, res) => {
+  res.type('js').send(\`window.API_URL = \${JSON.stringify(apiUrl)};\`);
+});
+
+console.log('sprout-web 1.0 starting');
+console.log(\`using API at \${apiUrl}\`);
+app.listen(3000, () => console.log('listening on port 3000'));
+`;
+
+const SPROUT_WEB_PROGRAM: ProgramSpec = {
+  requiresEnv: [
+    { name: 'API_URL', logs: ['error: API_URL is not set. Set it to the address of sprout-api.'] },
+  ],
+  startupLogs: ['sprout-web 1.0 starting', 'using API at ${API_URL}', 'listening on port 3000'],
+  listen: [3000],
+  requires: ['express'],
+  response: '<!doctype html><title>Sproutwise</title><h1>Your plants</h1><script src="/config.js"></script>',
+};
+
+const nodeApp = (version: string, script: string, content: string, port: number): RegistryImageInput => ({
+  ref: version,
+  base: 'node:24-alpine',
+  layers: [
+    { createdBy: 'WORKDIR /app', sizeBytes: 8192 },
+    { createdBy: 'COPY package.json . # buildkit', sizeBytes: 12288 },
+    { createdBy: 'RUN /bin/sh -c npm install --omit=dev # buildkit', sizeBytes: 5_042_176 },
+    { createdBy: `COPY ${script} . # buildkit`, sizeBytes: 12288 },
+    { createdBy: `EXPOSE ${port}/tcp`, sizeBytes: 0 },
+    { createdBy: `CMD ["node" "${script}"]`, sizeBytes: 0 },
+  ],
+  config: { workdir: '/app', cmd: ['node', script], exposedPorts: [`${port}/tcp`] },
+  fs: {
+    '/app/': { content: '' },
+    '/app/node_modules/express/package.json': { content: '{"name":"express"}\n' },
+    [`/app/${script}`]: { content, source: script },
+  },
+});
+
 // ---------------------------------------------------------------- the world
 
 /** Files in the learner's working directory, by name. */
@@ -117,21 +178,37 @@ function teamImages(): RegistryImageInput[] {
   ];
 }
 
+/** sprout-api and sprout-web, as on the registry from lesson 3 on (lesson 2 pushes sprout-api itself). */
+function appImages(): RegistryImageInput[] {
+  return [
+    nodeApp(`${REGISTRY}/sprout-api:1.0`, 'server.js', SPROUT_API_SERVER, 8080),
+    nodeApp(API_IMAGE, 'server.js', SPROUT_API_SERVER.replace("VERSION = '1.0'", "VERSION = '1.1'"), 8080),
+    nodeApp(WEB_IMAGE, 'web.js', SPROUT_WEB_SERVER, 3000),
+  ];
+}
+
 export interface WorldOptions {
   /** Images already on the machine (e.g. ["node:24-alpine"]). */
   pulled?: string[];
   /** Extra programs, keyed like DockerOptions.programs. */
   programs?: Record<string, ProgramSpec>;
   registryImages?: RegistryImageInput[];
+  /** Put sprout-api (1.0, 1.1) and sprout-web (1.0) on the team registry. */
+  apps?: boolean;
 }
 
 /** Docker options for the course: base images plus Sproutwise's team registry. */
 export function courseDocker(options: WorldOptions = {}): DockerOptions {
   return {
-    registryImages: [...teamImages(), ...(options.registryImages ?? [])],
+    registryImages: [
+      ...teamImages(),
+      ...(options.apps ? appImages() : []),
+      ...(options.registryImages ?? []),
+    ],
     programs: {
       'server.js': SPROUT_API_PROGRAM,
       '/app/remind.js': REMINDERS_PROGRAM,
+      'web.js': SPROUT_WEB_PROGRAM,
       ...options.programs,
     },
     teamRegistries: [REGISTRY],

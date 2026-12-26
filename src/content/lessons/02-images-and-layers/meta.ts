@@ -47,7 +47,7 @@ export const meta: LessonMeta = {
     },
     {
       command: 'docker history <image>',
-      description: "List an image's layers, newest first, with their sizes.",
+      description: 'List the steps that built an image, newest first, with the size each added.',
     },
     { command: 'docker tag <image> <new-name>', description: 'Give an image another name (same image ID).' },
     {
@@ -80,5 +80,9 @@ export const meta: LessonMeta = {
     { title: 'docker image tag', url: 'https://docs.docker.com/reference/cli/docker/image/tag/' },
     { title: 'docker image push', url: 'https://docs.docker.com/reference/cli/docker/image/push/' },
     { title: 'docker login', url: 'https://docs.docker.com/reference/cli/docker/login/' },
+    {
+      title: 'Image reference grammar (distribution/reference)',
+      url: 'https://pkg.go.dev/github.com/distribution/reference',
+    },
   ],
 };

@@ -113,10 +113,17 @@ with). *Noticeable* marks items a learner could see.
   varies between pulls, plus one or two `Download complete` lines for other
   blobs (`fixtures/real/docker/pull-fresh.txt`). Sim: the same lines in a
   fixed order (all starts, all downloads, then unpacks) with one extra blob
-  line. *Not noticeable.*
+  line. Layers the machine already has (image deleted, layers kept) print
+  `Pulling fs layer` then `Already exists`; when the same image is still
+  there under another name, no layer lines at all
+  (`fixtures/real/docker/pull-existing.txt`, `pull.txt`). Real Docker then
+  also prints a stray `Pull complete` for some existing layers; the sim
+  doesn't. *Not noticeable.*
 - **Terminal (TTY) output.** The sim prints Docker output in the form Docker
   uses when it is not attached to an interactive terminal (how the fixtures
-  were captured). In a real interactive terminal, Docker 29 also prints a
+  were captured), except `docker build`, which shows BuildKit's final
+  terminal frame (`[+] Building … FINISHED`; see Builds). In a real
+  interactive terminal, Docker 29 also prints a
   right-aligned legend line (`i Info →   U  In Use`) above the `docker images`
   table when an image is in use (checked under a pseudo-terminal on Docker
   29.10.2), and redraws pull/push progress in place, ending with one line per
@@ -139,8 +146,13 @@ with). *Noticeable* marks items a learner could see.
   real Docker 29's unauthenticated answer, "push access denied, repository
   does not exist or may require authorization: server message:
   insufficient_scope: authorization failed", after one `Waiting` line per
-  blob (real Docker repeats them while it retries;
-  `fixtures/real/docker/push-repos.txt`). *Noticeable*, by design.
+  blob (real Docker shows `Waiting` for a subset of the blobs, repeated
+  while it retries; `fixtures/real/docker/push-repos.txt`). *Noticeable*, by
+  design.
+- **Team registry login.** Real: most private registries need `docker
+  login` before a push (a bare `registry:2` doesn't). Sim: the course's team
+  registry (`registry.sproutwise.example`) accepts pushes and pulls without
+  login. Lesson 2 says so in a Simplified callout.
 - **Local registry storage.** Real: a `registry:2` container keeps data in
   an anonymous volume that survives `docker rm` (as a dangling volume) but
   a new container gets a new empty volume. Sim: removing the registry

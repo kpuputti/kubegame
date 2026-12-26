@@ -22,13 +22,18 @@ const codeLayer = (img: DockerImage) => ownLayers(img).findIndex((l) => l.copied
 /** npm install ran with package.json in place (so express got installed), before server.js was copied. */
 export function installsBeforeCode(img: DockerImage | undefined): boolean {
   const npm = img && npmLayer(img);
-  if (!img || !npm || !isDir(img.fs, '/app/node_modules/express')) return false;
+  // npm installs into the working directory, wherever WORKDIR put it.
+  const workdir = (img?.config.workdir || '/').replace(/\/$/, '');
+  if (!img || !npm || !isDir(img.fs, `${workdir}/node_modules/express`)) return false;
   const code = codeLayer(img);
   return code >= 0 && ownLayers(img).indexOf(npm) < code;
 }
 
-const hasVersion = (img: DockerImage | { fs: DockerImage['fs'] } | undefined) =>
-  img?.fs['/app/server.js']?.content.includes("VERSION = '1.1'") ?? false;
+/** server.js (copied from the workspace, wherever it went in the image) has VERSION 1.1. */
+const hasVersion = (img: { fs: DockerImage['fs'] } | undefined) =>
+  Object.values(img?.fs ?? {}).some((f) => f.source === 'server.js' && f.content.includes("VERSION = '1.1'"));
+
+const layerIds = (img: { layers: { id: string }[] }) => img.layers.map((l) => l.id).join(',');
 
 export const puzzle: PuzzleDef = {
   title: 'Stop reinstalling everything',
@@ -70,8 +75,12 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'pushed',
-      label: `${PUSHED} is on the team registry`,
-      check: ({ state }) => hasVersion(state.docker?.registry[PUSHED]),
+      label: `This sprout-api:1.1 is on the team registry as ${PUSHED}`,
+      check: ({ state }) => {
+        const pushed = state.docker?.registry[PUSHED];
+        const local = image(state, 'sprout-api:1.1');
+        return !!pushed && !!local && hasVersion(pushed) && layerIds(pushed) === layerIds(local);
+      },
     },
   ],
   hints: [

@@ -29,7 +29,7 @@ CMD ["node", "server.js"]
 async function answer(page: Page, prompt: string, correct: boolean) {
   if (prompt.includes('Which Dockerfile instruction')) {
     await answerChoice(page, correct ? 'CMD' : 'RUN');
-  } else if (prompt.includes('version number in package.json')) {
+  } else if (prompt.includes('to "1.1.0" in package.json')) {
     await answerPredict(page, correct ? 'and every step after it' : 'Only COPY server.js .');
   } else if (prompt.includes("Theo's Dockerfile has COPY . .")) {
     await answerPredict(page, correct ? 'and then npm install too' : 'None');

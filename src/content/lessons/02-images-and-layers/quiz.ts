@@ -65,7 +65,7 @@ export const quiz: QuizDef = {
       id: 'rebuild-package',
       kind: 'predict',
       prompt:
-        "sprout-api's Dockerfile copies `package.json`, runs `npm install`, then copies `server.js`. You built `sprout-api:1.0`, then changed the version number in `package.json`. Which is the first step `docker build -t sprout-api:1.1 .` runs again instead of taking from the cache?",
+        'sprout-api\'s Dockerfile copies `package.json`, runs `npm install`, then copies `server.js`. You built `sprout-api:1.0`, then changed `"version": "1.0.0"` to `"1.1.0"` in `package.json`. Which steps does `docker build -t sprout-api:1.1 .` run again instead of taking them from the cache?',
       stepRef: 'cache',
       setup: () => package11(built(21)),
       run: ['docker build -t sprout-api:1.1 .'],
@@ -97,7 +97,7 @@ export const quiz: QuizDef = {
       id: 'rebuild-theo',
       kind: 'predict',
       prompt:
-        "Theo's Dockerfile has `COPY . .` and then `RUN npm install --omit=dev`. He built once, changed one line in `server.js` and builds again. Which is the first step that runs again?",
+        "Theo's Dockerfile has `COPY . .` and then `RUN npm install --omit=dev`. He built once, changed one line in `server.js` and builds again. Which steps run again instead of coming from the cache?",
       stepRef: 'cache',
       setup: () => v11(built(22, THEOS_DOCKERFILE)),
       run: ['docker build -t sprout-api:1.1 .'],

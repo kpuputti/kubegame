@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import { playLines, startState, type StartSpec } from '../../../lessons/transcript';
+import { playLines, startState, type DockerSpec, type StartSpec } from '../../../lessons/transcript';
 import { DockerDiagram } from '../../docker/DockerDiagram';
 import styles from './ClusterView.module.css';
 
 export interface DockerViewProps {
   /** Lines run before showing (commands, `@wait N`, `@edit <file> <old> -> <new>`). */
   commands?: string[];
-  docker?: boolean | { pulled?: string[] };
+  docker?: boolean | DockerSpec;
   /** Course workspace in the working directory (e.g. "sprout-api"). */
   workspace?: string;
   /** Machine name shown on the host box. */

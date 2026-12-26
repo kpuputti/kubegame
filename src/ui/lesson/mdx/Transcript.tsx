@@ -4,6 +4,7 @@ import {
   editLabel,
   startState,
   waitLabel,
+  type DockerSpec,
   type StartSpec,
 } from '../../../lessons/transcript';
 import styles from './Transcript.module.css';
@@ -15,8 +16,8 @@ export interface TranscriptProps {
   files?: Record<string, string>;
   seed?: number;
   nodes?: number;
-  /** Run on a Docker machine with the course's images; `{ pulled: [...] }` to have some already pulled. */
-  docker?: boolean | { pulled?: string[] };
+  /** Run on a Docker machine with the course's images; `{ pulled: [...] }` to have some already pulled, `{ apps: true }` for sprout-api/sprout-web on the registry. */
+  docker?: boolean | DockerSpec;
   /** A course workspace (e.g. "sprout-api") whose files are in the working directory. Implies `docker`. */
   workspace?: string;
   /** Workspace files to show above the session (as they are at the start). */

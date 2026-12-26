@@ -23,13 +23,18 @@ export interface TranscriptOptions {
   state?: SimState;
 }
 
+export interface DockerSpec {
+  pulled?: string[];
+  apps?: boolean;
+}
+
 /** What a lesson's <Transcript> / <DockerView> asks for, as plain data. */
 export interface StartSpec {
   seed?: number;
   nodes?: number;
   files?: Record<string, string>;
-  /** A Docker machine with the course's images (true), optionally with some already pulled. */
-  docker?: boolean | { pulled?: string[] };
+  /** A Docker machine with the course's images (true); `pulled` images already on it, `apps` puts sprout-api/sprout-web on the registry. */
+  docker?: boolean | DockerSpec;
   /** Course workspace whose files are in the working directory (implies docker). */
   workspace?: string;
 }
@@ -38,8 +43,11 @@ export interface StartSpec {
 export function startState(spec: StartSpec): SimState {
   const { seed = 1, nodes = 3, files = {}, docker, workspace } = spec;
   if (docker || workspace) {
-    const pulled = typeof docker === 'object' ? docker.pulled : undefined;
-    const state = dockerMachine(seed, workspace, pulled ? { pulled } : {});
+    const opts = typeof docker === 'object' ? docker : {};
+    const state = dockerMachine(seed, workspace, {
+      ...(opts.pulled ? { pulled: opts.pulled } : {}),
+      ...(opts.apps ? { apps: true } : {}),
+    });
     return { ...state, files: { ...state.files, ...files } };
   }
   return createState({

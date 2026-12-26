@@ -38,6 +38,8 @@ export interface PullSuccess {
   upToDate: boolean;
   /** Layer digests that had to be downloaded. */
   newLayers: string[];
+  /** Layer digests the machine already had (real Docker prints "Already exists" for them). */
+  existingLayers: string[];
   digest: string;
 }
 
@@ -65,13 +67,19 @@ export function pullImage(state: SimState, input: string): Outcome<PullSuccess> 
   }
   const local = findLocalImage(docker, ref.ref);
   if (local && local.id === reg.digest) {
-    return { ok: true, value: { ref, image: local, upToDate: true, newLayers: [], digest: reg.digest } };
+    return {
+      ok: true,
+      value: { ref, image: local, upToDate: true, newLayers: [], existingLayers: [], digest: reg.digest },
+    };
   }
-  const newLayers = reg.layers
-    .filter((l) => !l.empty && !docker.contentStore.includes(l.id))
-    .map((l) => l.id);
+  // The same image still here under another name: real Docker prints no layer lines
+  // (fixtures/real/docker/pull.txt); otherwise layers it has say "Already exists".
+  const sameImage = docker.images.some((i) => i.id === reg.digest);
+  const filled = sameImage ? [] : reg.layers.filter((l) => !l.empty);
+  const newLayers = filled.filter((l) => !docker.contentStore.includes(l.id)).map((l) => l.id);
+  const existingLayers = filled.filter((l) => docker.contentStore.includes(l.id)).map((l) => l.id);
   const image = addImage(docker, localFromRegistry(reg, ref.ref, state.time));
-  return { ok: true, value: { ref, image, upToDate: false, newLayers, digest: reg.digest } };
+  return { ok: true, value: { ref, image, upToDate: false, newLayers, existingLayers, digest: reg.digest } };
 }
 
 export interface PushSuccess {

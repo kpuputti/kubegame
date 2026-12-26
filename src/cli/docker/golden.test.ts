@@ -246,4 +246,34 @@ describe('docker golden scenarios (fixtures/real/docker)', () => {
     );
     expect(h.exitCode).toBe(hub!.exitCode);
   });
+  it('a pull whose layers are already on the machine says "Already exists" (fixtures/real/docker/pull-existing.txt)', () => {
+    const s = new Session();
+    const [real] = parseFixture(realFixture('docker/pull-existing'));
+    s.setFiles({
+      Dockerfile: 'FROM node:24-alpine\nWORKDIR /app\nCOPY a.js .\nCMD ["node", "a.js"]\n',
+      'a.js': 'console.log("a")\n',
+    });
+    expect(s.sh('docker run -d -p 15056:5000 --name kgfx-registry2 registry:2').exitCode).toBe(0);
+    s.wait(2);
+    s.sh('docker build -q -t localhost:15056/kgfx-a:1.0 .');
+    s.sh('docker push localhost:15056/kgfx-a:1.0');
+    s.untag('localhost:15056/kgfx-a:1.0');
+    const sim = s.sh(real!.command).output;
+    const ids = (out: string, status: string) =>
+      out
+        .split('\n')
+        .filter((l) => l.endsWith(`: ${status}`))
+        .map((l) => l.slice(0, 12))
+        .sort();
+    for (const out of [sim, real!.output]) {
+      expect(ids(out, 'Already exists')).toEqual(ids(out, 'Pulling fs layer'));
+    }
+    expect(ids(sim, 'Already exists').length).toBe(ids(real!.output, 'Already exists').length);
+    const tail = (out: string) =>
+      out
+        .split('\n')
+        .filter((l) => /^(Digest|Status):/.test(l))
+        .map((l) => normalize(l));
+    expect(tail(sim)).toEqual(tail(real!.output));
+  });
 });

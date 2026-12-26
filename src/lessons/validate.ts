@@ -19,7 +19,9 @@ export function validateMeta(meta: LessonMeta, all: readonly LessonMeta[]): stri
     if (
       !/^https:\/\/(kubernetes\.io|docs\.docker\.com|github\.com\/opencontainers|specs\.opencontainers\.org)\//.test(
         s.url,
-      )
+      ) &&
+      // docs.docker.com names this the canonical definition of image references.
+      s.url !== 'https://pkg.go.dev/github.com/distribution/reference'
     ) {
       errors.push(`source ${s.url} is not an official Kubernetes, Docker or OCI page`);
     }

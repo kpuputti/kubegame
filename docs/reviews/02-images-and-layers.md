@@ -55,3 +55,42 @@ Also found while checking screenshots: the monospace font's ligatures drew
 BuildKit's `=>` (and `=>` in code) as an arrow. Ligatures are now off
 (`font-variant-ligatures: no-contextual`), with a regression check in
 `e2e/lesson-02.spec.ts`.
+
+## Round 2
+
+### Technical reviewer: 0 critical, 0 major, 9 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | Not every pull ID is a layer (busybox has one layer plus a non-layer blob). | "the ID with `Pull complete` was its one layer (the other line was a small piece that isn't a layer)". |
+| 2 | minor | Login callout too absolute; no SIMPLIFICATIONS entry. | "Most private registries need you to log in…"; new SIMPLIFICATIONS "Team registry login". |
+| 3 | minor | "same as last time": the cache keeps entries from many builds. | "the same as in an earlier build"; Kit says "layers from earlier builds". |
+| 4 | minor | `pushed` goal passes when the registry holds an older 1.1. | Goal requires the registry 1.1 to have the local 1.1's layers; regression test. |
+| 5 | minor | Goals assume `/app`. | Paths come from the image's WORKDIR, server.js is found by its source file; regression test with `WORKDIR /usr/src/app`. |
+| 6 | minor | TTY entry contradicts the build output form. | Notes that `docker build` shows BuildKit's terminal frame. |
+| 7 | minor | Hub `Waiting` description wrong. | "a subset of the blobs, repeated while it retries". |
+| 8 | minor | Cheat sheet says history lists layers. | "List the steps that built an image, newest first, with the size each added." |
+| 9 | minor | The second extra push blob is shared, maybe not the build record; "then" implies order. Registry-host rule has no source. | "the image's settings and a bit of build metadata", no "then". Source added: the distribution reference that the `docker image tag` page names as canonical (validator allows it; DECISIONS). |
+
+### Learner reviewer: 0 critical, 2 major, 13 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | Kit's line states the cache rule loosely (the misconception the lesson corrects). | "Docker reuses layers from earlier builds, up to the first step that changed, and Theo's Dockerfile puts the slow step after one that changes all the time." |
+| 2 | major | Whose Dockerfile is whose; Theo's is never shown. | Step 1: "how Kit would write the Dockerfile"; step 3 shows Theo's Dockerfile and explains `COPY . .`. |
+| 3 | minor | API, port, EXPOSE jargon. | "Sproutwise's API (the server the web app asks for data)"; EXPOSE "listens for connections … documentation only (lesson 3 covers ports)". |
+| 4 | minor | npm, working directory undefined. | Both defined. |
+| 5 | minor | `.` means three things. | `COPY . .` spelled out in step 3. |
+| 6 | minor | CMD not linked to lesson 1. | "unless you give a command after the image name in `docker run`, as in lesson 1". |
+| 7 | minor | History paragraph overloaded. | Three-item list with "you can ignore" for `<missing>` and `/bin/sh -c`. |
+| 8 | minor | `-q` only shortens transcripts. | "The first line just builds the image quietly". |
+| 9 | minor | Diagram base looks like one layer. | Caption: "the base image's layers drawn as one block". |
+| 10 | minor | Step 4 opening dense. | Split into "How Docker reads a name" bullets. |
+| 11 | minor | "Layer already exists" claimed, never shown. | The registry transcript now pushes 1.0, then 1.1, with `Layer already exists` highlighted. |
+| 12 | minor | Pebble's line about builds, but builds are on Theo's laptop. | "waiting for sprout-api 1.1" (Pebble runs it in lesson 3). |
+| 13 | minor | Predict prompts ask "first step" but options are sets. | "Which steps run again instead of coming from the cache?" |
+| 14 | minor | "version number in package.json" ambiguous. | Quotes the exact `"version"` change. |
+| 15 | minor | Brief is one long paragraph. | Not changed: briefs render as one paragraph, and the goal checklist under it already lists the four outcomes in order. |
+
+No critical or major findings remain. Lesson 2 meets the definition of done after round 2.
+

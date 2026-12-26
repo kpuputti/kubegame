@@ -8,14 +8,18 @@ import { argCountError, daemonError, parse, type Dctx } from '../context';
 /** The progress lines `docker pull` (and `docker run` for a missing image) prints. */
 export function pullLines(p: PullSuccess): string[] {
   const lines = [`${p.ref.tag}: Pulling from ${p.ref.path}`];
-  if (!p.upToDate && p.newLayers.length > 0) {
-    // Docker 29 (containerd store, no TTY): every layer starts, then downloads,
-    // then unpacks; the config blob's download is reported among the unpacks.
+  if (!p.upToDate && p.newLayers.length + p.existingLayers.length > 0) {
+    // Docker 29 (containerd store, no TTY): every layer starts; layers the
+    // machine already has say "Already exists"; the rest download, then
+    // unpack, with the config blob's download reported among the unpacks.
     // Real pulls interleave these in varying order; ours is fixed.
     const ids = p.newLayers.map(shortId);
-    lines.push(...ids.map((id) => `${id}: Pulling fs layer`));
+    const have = p.existingLayers.map(shortId);
+    lines.push(...[...have, ...ids].map((id) => `${id}: Pulling fs layer`));
+    lines.push(...have.map((id) => `${id}: Already exists`));
     lines.push(...ids.map((id) => `${id}: Download complete`));
-    lines.push(`${ids[0]}: Pull complete`, `${shortId(p.image.configDigest)}: Download complete`);
+    if (ids.length) lines.push(`${ids[0]}: Pull complete`);
+    lines.push(`${shortId(p.image.configDigest)}: Download complete`);
     lines.push(...ids.slice(1).map((id) => `${id}: Pull complete`));
   }
   lines.push(`Digest: sha256:${p.digest}`);
