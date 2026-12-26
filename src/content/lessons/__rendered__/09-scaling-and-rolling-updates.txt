@@ -62,6 +62,14 @@ $ kubectl get rs
 NAME                    DESIRED   CURRENT   READY   AGE
 sprout-api-6dc6fb7d4c   3         3         3       13s
 sprout-api-869c5749bf   0         0         0       33s
+$ kubectl get pods
+NAME                          READY   STATUS        RESTARTS   AGE
+sprout-api-6dc6fb7d4c-2mbkj   1/1     Running       0          13s
+sprout-api-6dc6fb7d4c-hghk6   1/1     Running       0          8s
+sprout-api-6dc6fb7d4c-k942j   1/1     Running       0          4s
+sprout-api-869c5749bf-jm6br   1/1     Terminating   0          33s
+sprout-api-869c5749bf-nnb7n   1/1     Terminating   0          33s
+sprout-api-869c5749bf-qcdmd   1/1     Terminating   0          33s
 
 ## Transcript 4
 

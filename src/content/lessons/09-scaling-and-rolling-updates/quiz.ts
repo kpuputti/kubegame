@@ -53,7 +53,7 @@ export const quiz: QuizDef = {
           id: 'five',
           text: "Five: the file didn't change, so apply leaves the Deployment alone",
           explanation:
-            "Apply compares the file with what's in the cluster, not with the last version of the file. The cluster says 5 and the file says 3, so apply sets it to 3.",
+            'Apply sets every field in the file to the file’s value wherever the cluster differs. The cluster says 5 and the file says 3, so apply sets it to 3. Whether the file changed since last time doesn’t matter.',
         },
         {
           id: 'eight',
@@ -71,7 +71,7 @@ export const quiz: QuizDef = {
       id: 'surge-math',
       kind: 'choice',
       prompt:
-        'A Deployment has `replicas: 4` and the default strategy (`maxSurge` and `maxUnavailable` both 25%). During a rolling update, what is the most Pods it can have, and the fewest available?',
+        'A Deployment has `replicas: 4` and the default strategy (`maxSurge` and `maxUnavailable` both 25%). During a rolling update, not counting Pods that are already Terminating, what is the most Pods it can have, and the fewest available?',
       stepRef: 'strategy',
       options: [
         {
@@ -91,7 +91,7 @@ export const quiz: QuizDef = {
           id: 'four-four',
           text: 'At most 4 Pods, and at least 4 available',
           explanation:
-            'That would need both settings to be 0, and then the rollout could never start (the API server refuses it). 25% of 4 is 1 for each.',
+            'That would need both to work out to 0, and then the rollout could never make progress, so Kubernetes doesn’t allow it. 25% of 4 is 1 for each.',
         },
         {
           id: 'eight-zero',
@@ -116,19 +116,19 @@ export const quiz: QuizDef = {
           text: 'The three 1.1 Pods still running, plus one new Pod that can’t pull its image',
           correct: true,
           explanation:
-            'Right. With 3 replicas, maxUnavailable rounds down to 0, so no old Pod is removed until a new one is ready, and the new one never is. The rollout is stuck, but the old Pods keep serving.',
+            'Right. With 3 replicas, maxUnavailable rounds down to 0, so no old Pod is removed until a new one is available, and the new one never is. The rollout is stuck, but the old Pods keep serving.',
         },
         {
           id: 'replaced',
           text: 'Three new Pods, all failing to pull the image',
           explanation:
-            'The Deployment only removes an old Pod once a new one is ready. The first new Pod never gets ready, so the rollout stops there.',
+            'With 3 replicas, maxUnavailable is 0, so the Deployment only removes an old Pod once a new one is available. The first new Pod never gets ready, so the rollout stops there.',
         },
         {
           id: 'down',
           text: 'Only one new Pod, failing: the old Pods were deleted first',
           explanation:
-            'That is what `type: Recreate` would do. A rolling update with the default settings keeps all old Pods until new ones are ready.',
+            'Deleting the old Pods first is what `type: Recreate` does, but it would then start three new Pods, not one. With 3 replicas the default rolling update can’t remove any old Pod first (maxUnavailable rounds down to 0), so all three keep running.',
         },
       ],
       outcome: (state) => {

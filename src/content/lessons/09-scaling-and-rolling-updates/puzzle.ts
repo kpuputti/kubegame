@@ -1,9 +1,10 @@
-import { deploymentReady, ran } from '../../../lessons/goals';
+import { deploymentReady } from '../../../lessons/goals';
 import { advanceBy, runLines } from '../../../lessons/scenario';
 import type { PuzzleDef, Rule } from '../../../lessons/types';
 import { normaliseImageRef } from '../../../sim/images';
 import { createState } from '../../../sim/state';
-import { getObject } from '../../../sim/store';
+import { getObject, listObjects } from '../../../sim/store';
+import type { SimState } from '../../../sim/types';
 import { SPROUT_API, sproutwiseImages } from '../../images';
 import { sproutApiDeployment } from '../../manifests';
 
@@ -11,6 +12,18 @@ const FILE = 'sprout-api.yaml';
 const GOOD = `${SPROUT_API}:2.0`;
 /** Theo's typo: the registry's tags have no `v`. */
 const TYPO = `${SPROUT_API}:v2.0`;
+
+/** The highest revision number of sprout-api's ReplicaSets running `image` (undefined when none). */
+function revisionOf(state: SimState, image: string): number | undefined {
+  const revisions = listObjects(state, 'ReplicaSet')
+    .filter(
+      (rs) =>
+        rs.metadata.ownerReferences?.some((r) => r.kind === 'Deployment' && r.name === 'sprout-api') &&
+        normaliseImageRef(rs.spec.template.spec.containers[0]?.image ?? '') === normaliseImageRef(image),
+    )
+    .map((rs) => Number(rs.metadata.annotations?.['deployment.kubernetes.io/revision'] ?? 0));
+  return revisions.length ? Math.max(...revisions) : undefined;
+}
 
 /** Let the Deployment replace Pods: no deleting its Pods or the Deployment itself. */
 const keepServing: Rule = {
@@ -36,8 +49,8 @@ const keepServing: Rule = {
 export const puzzle: PuzzleDef = {
   title: 'Newsletter day',
   brief:
-    'The newsletter traffic is here, and Theo started the 2.0 release a minute ago. Its new Pod never got going. ' +
-    'Roll back his stuck release, scale sprout-api to 5 replicas, then ship 2.0 properly and watch the rollout finish. ' +
+    'The newsletter traffic is here, and Theo started the 2.0 release a minute ago with `kubectl set image`. Its new Pod never got going. ' +
+    'Kit wants a known-good state first: roll his stuck release back to 1.1. Then scale sprout-api to 5 replicas, ship 2.0 properly and watch the rollout finish. ' +
     'The registry has the tags `1.1` and `2.0`.',
   setup: () => {
     const start = createState({
@@ -55,8 +68,14 @@ export const puzzle: PuzzleDef = {
   goals: [
     {
       id: 'undo',
-      label: "Roll back Theo's stuck release (kubectl rollout undo)",
-      check: (ctx) => ran(ctx, /^kubectl\s+rollout\s+undo\b/),
+      label: "Theo's stuck release was rolled back to 1.1 (kubectl rollout undo)",
+      check: ({ state }) => {
+        // Judged by the revision history, so any way back counts (undo, or applying the 1.1 file):
+        // the 1.1 template came back after the broken v2.0 one.
+        const typo = revisionOf(state, TYPO);
+        const good = revisionOf(state, `${SPROUT_API}:1.1`);
+        return typo !== undefined && good !== undefined && good > typo;
+      },
     },
     {
       id: 'scale',
@@ -89,8 +108,8 @@ export const puzzle: PuzzleDef = {
   ],
   rules: [keepServing],
   hints: [
-    'Start with `kubectl get pods` and `kubectl rollout history deployment/sprout-api`. Which image is the new Pod trying to pull? `kubectl describe pod` on it shows the error.',
-    'Three separate changes: `kubectl rollout undo` takes sprout-api back to 1.1, `kubectl scale` sets the number of Pods, and `kubectl set image` ships 2.0 (the container is called `sprout-api`). Then `kubectl rollout status` waits for the rollout.',
+    'Start with `kubectl get pods` and `kubectl rollout history deployment/sprout-api`. Which image is the new Pod trying to pull? `kubectl describe pod` on it shows the error. (On a stuck rollout, `kubectl rollout status` waits 10 minutes unless you add `--timeout=30s`.)',
+    'Three separate changes, in this order: `kubectl rollout undo` takes sprout-api back to the previous revision, 1.1 (undo always goes one revision back, so do it first). `kubectl scale` sets the number of Pods, and `kubectl set image` ships 2.0 (the container is called `sprout-api`). Then `kubectl rollout status` waits for the rollout.',
     'Run `kubectl rollout undo deployment/sprout-api`, then `kubectl scale deployment sprout-api --replicas=5`, then ' +
       `\`kubectl set image deployment/sprout-api sprout-api=${GOOD}\`, and finally \`kubectl rollout status deployment/sprout-api\`.`,
   ],
@@ -99,7 +118,7 @@ export const puzzle: PuzzleDef = {
     { who: 'theo', text: "I'm writing the registry's tags on a sticky note. No more v." },
     {
       who: 'kit',
-      text: 'Undo is one command away when a release goes wrong. Just remember to fix the manifest, too.',
+      text: 'Undo is one command away when a release goes wrong. Now sprout-api.yaml still says 3 replicas and 1.1: update it before anyone applies it.',
     },
   ],
   suggestions: [

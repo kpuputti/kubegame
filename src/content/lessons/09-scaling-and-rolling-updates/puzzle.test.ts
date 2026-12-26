@@ -27,6 +27,26 @@ it('shipping 2.0 straight over the stuck release reaches the end state, but the 
   expect(done).toEqual({ undo: false, scale: true, ship: true, status: true });
 });
 
+it('applying the 1.1 file with 5 replicas counts as the rollback, and the puzzle can be finished from there', () => {
+  const file = (puzzle.editor && !Array.isArray(puzzle.editor) ? puzzle.editor.content : '').replace(
+    'replicas: 3',
+    'replicas: 5',
+  );
+  const run = runLines(
+    puzzle.setup(),
+    [
+      '@write sprout-api.yaml',
+      'kubectl apply -f sprout-api.yaml',
+      'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0',
+      'kubectl rollout status deployment/sprout-api',
+      '@wait 5',
+    ],
+    { files: { 'sprout-api.yaml': file } },
+  );
+  const s = evaluatePuzzle(puzzle, run);
+  expect(s.solved).toBe(true);
+});
+
 it('undo after shipping 2.0 goes back to the broken release', () => {
   const s = status([
     'kubectl scale deployment sprout-api --replicas=5',
