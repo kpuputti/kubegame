@@ -1,0 +1,72 @@
+# scenario: pod-bad-repo (captured by hand for lesson 6, not by scripts/capture-fixtures.sh)
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T14:20:40Z
+#
+# A typo in the repository name (ngnix) on Docker Hub: the registry answers
+# "pull access denied", not "not found" (that is for an unknown tag of a
+# repository that exists, see describe-pod-badimage.txt).
+
+$ kubectl run t2 --image=ngnix:1.27
+pod/t2 created
+[exit 0]
+
+$ kubectl get pod t2
+NAME   READY   STATUS             RESTARTS   AGE
+t2     0/1     ImagePullBackOff   0          51s
+[exit 0]
+
+$ kubectl describe pod t2
+Name:             t2
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-control-plane/172.19.0.2
+Start Time:       Sat, 26 Dec 2026 16:16:31 +0200
+Labels:           run=t2
+Annotations:      <none>
+Status:           Pending
+IP:               10.244.0.9
+IPs:
+  IP:  10.244.0.9
+Containers:
+  t2:
+    Container ID:   
+    Image:          ngnix:1.27
+    Image ID:       
+    Port:           <none>
+    Host Port:      <none>
+    State:          Waiting
+      Reason:       ImagePullBackOff
+    Ready:          False
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-7xjmg (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-7xjmg:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age                From               Message
+  ----     ------     ----               ----               -------
+  Normal   Scheduled  51s                default-scheduler  Successfully assigned default/t2 to kubegame-control-plane
+  Normal   BackOff    21s (x2 over 49s)  kubelet            spec.containers{t2}: Back-off pulling image "ngnix:1.27"
+  Warning  Failed     21s (x2 over 49s)  kubelet            spec.containers{t2}: Error: ImagePullBackOff
+  Normal   Pulling    10s (x3 over 51s)  kubelet            spec.containers{t2}: Pulling image "ngnix:1.27"
+  Warning  Failed     9s (x3 over 49s)   kubelet            spec.containers{t2}: Failed to pull image "ngnix:1.27": failed to pull and unpack image "docker.io/library/ngnix:1.27": failed to resolve reference "docker.io/library/ngnix:1.27": pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed
+  Warning  Failed     9s (x3 over 49s)   kubelet            spec.containers{t2}: Error: ErrImagePull
+[exit 0]

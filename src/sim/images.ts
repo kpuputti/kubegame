@@ -69,6 +69,14 @@ const NGINX_VERSIONS: Record<string, string> = {
   '1.29': '1.29.1',
 };
 
+/** Image sizes the kubelet reported on the capture cluster (fixtures/real/k8s/pod-image-change.txt). */
+const NGINX_SIZES: Record<string, number> = { '1.27': 68_857_691, '1.28': 61_257_743 };
+/** Their repo digests, as `describe pod` shows in Image ID. */
+const NGINX_DIGESTS: Record<string, string> = {
+  '1.27': 'sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d',
+  '1.28': 'sha256:146adea4768b83c607d0bdfa4188464e3da6e0a3ad4475db1d1d8f64f27c29cc',
+};
+
 function digestFor(ref: string): string {
   const h = (n: number) => hashString(`${ref}#${n}`).toString(16).padStart(8, '0');
   return `sha256:${h(1)}${h(2)}${h(3)}${h(4)}${h(5)}${h(6)}${h(7)}${h(8)}`;
@@ -81,14 +89,15 @@ export function makeImage(ref: string, sizeBytes: number, behaviour: ContainerBe
 export function defaultImages(): ImageInfo[] {
   const images: ImageInfo[] = [];
   for (const [tag, full] of Object.entries(NGINX_VERSIONS)) {
-    images.push(
-      makeImage(`nginx:${tag}`, 68_857_691 + Number(tag.split('.')[1]) * 1000, {
+    images.push({
+      ...makeImage(`nginx:${tag}`, NGINX_SIZES[tag] ?? 68_857_691 + Number(tag.split('.')[1]) * 1000, {
         startupLogs: nginxStartupLogs(full, LOG_STAMP),
         listensOn: [80],
         response: NGINX_WELCOME,
         servesPaths: NGINX_PATHS,
       }),
-    );
+      ...(NGINX_DIGESTS[tag] ? { digest: NGINX_DIGESTS[tag] } : {}),
+    });
   }
   images.push(
     makeImage('nginx:latest', 68_870_000, {

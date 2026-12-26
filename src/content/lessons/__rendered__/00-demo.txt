@@ -1,0 +1,35 @@
+# What the learner sees (simulator output)
+
+## Puzzle start state
+
+$ kubectl get pods
+No resources found in default namespace.
+
+--- editor: web.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+
+## Quiz outcomes
+
+delete-pod: the simulation ends with option "3"
+fix-labels: the starting yaml prints:
+The Deployment "shop" is invalid: spec.template.metadata.labels: Invalid value: {"app":"shopp"}: `selector` does not match template `labels`
+fix-scale: the starting command prints:
+error: unknown flag: --replica
+See 'kubectl scale --help' for usage.

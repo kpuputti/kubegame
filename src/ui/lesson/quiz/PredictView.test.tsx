@@ -27,15 +27,10 @@ const question: PredictQuestion = {
 };
 
 /** Like QuizView: records the answer in parent state, which re-renders PredictView. */
-function Host() {
+function Host({ q = question }: { q?: PredictQuestion }) {
   const [answered, setAnswered] = useState<string | undefined>();
   return (
-    <PredictView
-      question={question}
-      order={['2', '0']}
-      answered={answered}
-      onAnswer={(id) => setAnswered(id)}
-    />
+    <PredictView question={q} order={['2', '0']} answered={answered} onAnswer={(id) => setAnswered(id)} />
   );
 }
 
@@ -47,5 +42,14 @@ test('plays the scenario out to the end after the answer is recorded', () => {
   act(() => screen.getByRole('button', { name: 'Lock in and play it out' }).click());
   expect(screen.getByRole('status').textContent).toMatch(/Playing it out/);
   act(() => vi.advanceTimersByTime(5000));
+  expect(screen.getByRole('status').textContent).toMatch(/The simulation ended with: Two/);
+});
+
+test('a long scenario plays out in a few seconds, not one frame per sim second', () => {
+  render(<Host q={{ ...question, seconds: 300 }} />);
+  expect(screen.getByText(/and 5 minutes pass/)).toBeTruthy();
+  act(() => screen.getByRole('radio', { name: /Two/ }).click());
+  act(() => screen.getByRole('button', { name: 'Lock in and play it out' }).click());
+  act(() => vi.advanceTimersByTime(6500));
   expect(screen.getByRole('status').textContent).toMatch(/The simulation ended with: Two/);
 });

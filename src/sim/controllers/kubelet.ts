@@ -100,6 +100,24 @@ export function runKubelets(state: SimState): void {
   }
 }
 
+/**
+ * A kubelet sees a newly bound pod within milliseconds and reports its
+ * containers as ContainerCreating, so `kubectl get pods` right after
+ * `kubectl run` shows that rather than Pending (fixtures/real/k8s/crashloop-timeline.txt).
+ * Called when controllers settle after a write; the real work waits for the next tick.
+ */
+export function acknowledgeNewPods(state: SimState): void {
+  for (const node of listObjects(state, 'Node')) {
+    if (!state.nodeRuntime[node.metadata.name]?.up) continue;
+    for (const pod of podsOnNode(state, node.metadata.name)) {
+      if (pod.status.containerStatuses || pod.metadata.deletionTimestamp !== undefined) continue;
+      if (unmountableVolume(pod)) continue;
+      pod.status.containerStatuses = pod.spec.containers.map(initialStatus);
+      putObject(state, pod);
+    }
+  }
+}
+
 function syncPod(state: SimState, node: Node, pod: Pod): void {
   const before = JSON.stringify(pod.status);
   const rt: PodRuntime = (state.podRuntime[pod.metadata.uid] ??= { containers: {} });
@@ -204,6 +222,8 @@ function syncContainer(
   crt: ContainerRuntime,
 ): void {
   const now = state.time;
+  if (crt.specImage !== undefined && crt.specImage !== c.image) imageChanged(state, pod, c, cs, crt);
+  crt.specImage = c.image;
   const behaviour = crt.behaviour ?? behaviourFor(state, c);
 
   if (cs.state.running) {
@@ -283,6 +303,61 @@ function syncContainer(
   if (ready) startContainer(state, node, pod, c, cs, crt, false);
 }
 
+/**
+ * The Pod's image was changed in place (the one container field a Pod update
+ * may change). Back-offs are kept per image, so the new image is tried at
+ * once. A running container is killed and started again with the new image
+ * (fixtures/real/k8s/pod-image-change.txt).
+ */
+function imageChanged(
+  state: SimState,
+  pod: Pod,
+  c: Container,
+  cs: ContainerStatus,
+  crt: ContainerRuntime,
+): void {
+  delete crt.pullingUntil;
+  delete crt.backoffUntil;
+  delete crt.backoffSeconds;
+  delete crt.pullFailures;
+  delete crt.behaviour;
+  const now = state.time;
+  if (cs.state.running) {
+    emit(
+      state,
+      pod,
+      c,
+      'Killing',
+      `Container ${c.name} definition changed, will be restarted`,
+      'Normal',
+      `kubelet on ${pod.spec.nodeName}: the image of ${pod.metadata.name}/${c.name} changed, restarting it with ${c.image}`,
+    );
+    cs.state = {
+      terminated: {
+        exitCode: 0,
+        reason: 'Completed',
+        startedAt: cs.state.running.startedAt,
+        finishedAt: now,
+        ...(cs.containerID ? { containerID: cs.containerID } : {}),
+      },
+    };
+  } else if (cs.state.waiting?.reason === 'CrashLoopBackOff' && cs.lastState.terminated) {
+    cs.state = { terminated: cs.lastState.terminated };
+  }
+  if (cs.state.terminated) {
+    cs.lastState = { terminated: cs.state.terminated };
+    crt.previousLogs = crt.logs;
+    crt.logs = [];
+    // RESTARTS counts the new container once it starts; a failing pull leaves it as it was.
+    crt.restartOnStart = true;
+  }
+  // Container ID and Image ID keep showing the old container until the new one starts.
+  cs.state = { waiting: { reason: 'ContainerCreating' } };
+  cs.image = c.image;
+  cs.ready = false;
+  cs.started = false;
+}
+
 function pullSeconds(state: SimState, sizeBytes: number): number {
   return Math.max(1, Math.round(state.config.imagePullSeconds * Math.min(2, sizeBytes / 60_000_000)));
 }
@@ -299,6 +374,22 @@ function millisDuration(ms: number): string {
   const m = Math.max(1, Math.round(ms));
   if (m < 1000) return `${m}ms`;
   return `${(m / 1000).toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}s`;
+}
+
+/**
+ * containerd's error for an image the registry doesn't have. Docker Hub
+ * answers an unknown repository with "pull access denied"; an unknown tag of
+ * a known repository, or anything on another registry (a plain registry
+ * returns 404), is "not found" (fixtures/real/k8s/pod-bad-repo.txt).
+ */
+function pullFailure(state: SimState, image: string): string {
+  const full = fullyQualified(image);
+  const repo = full.replace(/[:@][^:/@]+$/, '');
+  const known = Object.keys(state.images).some((ref) => fullyQualified(ref).startsWith(`${repo}:`));
+  if (repo.startsWith('docker.io/') && !known) {
+    return `failed to pull and unpack image "${full}": failed to resolve reference "${full}": pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed`;
+  }
+  return `rpc error: code = NotFound desc = failed to pull and unpack image "${full}": failed to resolve reference "${full}": ${full}: not found`;
 }
 
 /** Returns true when the image is on the node and the container can start now. */
@@ -360,8 +451,7 @@ function ensureImage(
   delete crt.pullingUntil;
   const info = findImage(state, c.image);
   if (!info) {
-    const full = fullyQualified(c.image);
-    const message = `Failed to pull image "${c.image}": rpc error: code = NotFound desc = failed to pull and unpack image "${full}": failed to resolve reference "${full}": ${full}: not found`;
+    const message = `Failed to pull image "${c.image}": ${pullFailure(state, c.image)}`;
     emit(
       state,
       pod,
@@ -409,6 +499,10 @@ function startContainer(
   restart: boolean,
 ): void {
   const now = state.time;
+  if (crt.restartOnStart) {
+    delete crt.restartOnStart;
+    cs.restartCount += 1;
+  }
   if (restart) {
     if (cs.state.terminated) cs.lastState = { terminated: cs.state.terminated };
     cs.restartCount += 1;

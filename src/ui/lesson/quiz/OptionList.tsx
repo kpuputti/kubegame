@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { RichText } from '../RichText';
 import type { ChoiceOption } from '../../../lessons/types';
 import styles from './Quiz.module.css';
 
@@ -54,11 +55,11 @@ export function OptionList({
                 onChange={() => setPicked(o.id)}
               />
               <span className={styles.optionText}>
-                {o.text}
+                <RichText text={o.text} />
                 {done && (o.correct || o.id === answered) && (
                   <span className={styles.explanation}>
                     <strong>{o.correct ? 'Correct. ' : 'Not quite. '}</strong>
-                    {o.explanation}
+                    <RichText text={o.explanation} />
                   </span>
                 )}
               </span>

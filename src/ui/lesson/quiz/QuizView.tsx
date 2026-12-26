@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { RichText } from '../RichText';
 import { Link } from 'react-router';
 import { passed, requiredCorrect } from '../../../lessons/quiz';
 import type { LessonMeta, QuizDef } from '../../../lessons/types';
@@ -62,7 +63,7 @@ export function QuizView({
             <ul>
               {missed.map((q) => (
                 <li key={q.id}>
-                  {q.prompt}
+                  <RichText text={q.prompt} />
                   {q.stepRef && stepTitles[q.stepRef] && (
                     <button type="button" className={styles.reviewLink} onClick={() => onReview(q.stepRef!)}>
                       Review: {stepTitles[q.stepRef]}
@@ -132,7 +133,7 @@ export function QuizView({
         Question {run.index + 1} of {total} · {KIND_LABEL[item.kind]}
       </p>
       <h2 ref={headingRef} tabIndex={-1} className={styles.prompt}>
-        {item.prompt}
+        <RichText text={item.prompt} />
       </h2>
 
       {item.kind === 'choice' && (

@@ -19,7 +19,7 @@ export interface Run {
   failures: string[];
 }
 
-/** Run terminal lines (and `@write <path>` lines) against a state. */
+/** Run terminal lines against a state. `@write <path>` puts a solution file in place; `@wait <seconds>` lets time pass. */
 export function runLines(
   start: SimState,
   lines: readonly string[],
@@ -29,6 +29,11 @@ export function runLines(
   const history: CommandRecord[] = [];
   const failures: string[] = [];
   for (const line of lines) {
+    const wait = /^@wait\s+(\d+)$/.exec(line);
+    if (wait) {
+      state = advanceBy(state, Number(wait[1]));
+      continue;
+    }
     const write = /^@write\s+(\S+)$/.exec(line);
     if (write) {
       const content = options.files?.[write[1]!];

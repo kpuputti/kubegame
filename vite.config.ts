@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import mdx from '@mdx-js/rollup';
+import remarkGfm from 'remark-gfm';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -10,7 +11,7 @@ const base = process.env.BASE_PATH ?? '/';
 
 // MDX, except `?raw` imports of .mdx files (lesson tests read the source text).
 function mdxPlugin(): Plugin {
-  const plugin = mdx({ providerImportSource: undefined }) as Plugin;
+  const plugin = mdx({ providerImportSource: undefined, remarkPlugins: [remarkGfm] }) as Plugin;
   const transform = plugin.transform as (this: unknown, code: string, id: string) => unknown;
   return {
     ...plugin,

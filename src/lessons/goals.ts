@@ -41,13 +41,16 @@ export const noManualPodDeletes: Rule = {
       : undefined,
 };
 
+/** Objects must be created and changed with `kubectl apply -f`. Reading, deleting and failed commands are fine. */
 export const useAManifest: Rule = {
   id: 'use-manifest',
-  label: 'Make the change with a manifest (kubectl apply -f)',
+  label: 'Create and change objects with a manifest (kubectl apply -f)',
   broken: ({ history }) => {
     const imperative = history.find(
       (h) =>
-        h.calls.some((c) => c.verb !== 'get' && c.verb !== 'list') && !/^kubectl\s+apply\b/.test(h.command),
+        h.exitCode === 0 &&
+        h.calls.some((c) => c.verb !== 'get' && c.verb !== 'list' && c.verb !== 'delete') &&
+        !/^kubectl\s+apply\b/.test(h.command),
     );
     return imperative
       ? `\`${imperative.command}\` changed the cluster without a manifest. Press Reset and use kubectl apply -f.`

@@ -59,6 +59,9 @@ export function validateLesson(lesson: Lesson, mdxSource: string, all: readonly 
   const steps = stepIds(mdxSource);
   const errors = validateMeta(lesson.meta, all);
   if (!/<Story[\s>]/.test(mdxSource)) errors.push('lesson.mdx has no <Story>');
+  // The story panel prints "pebble:" before Pebble's status lines itself.
+  if (/<Line who="pebble">\s*pebble:/.test(mdxSource))
+    errors.push('a Pebble line repeats the "pebble:" prefix');
   if (steps.length < 2 || steps.length > 4)
     errors.push(`lesson.mdx should have 2–4 explainer steps, has ${steps.length}`);
   if (new Set(steps).size !== steps.length) errors.push('duplicate step ids');

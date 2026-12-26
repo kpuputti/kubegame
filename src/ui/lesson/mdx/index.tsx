@@ -6,6 +6,7 @@ import { Callout } from './Callout';
 import { ClusterView } from './ClusterView';
 import { Command } from './Command';
 import { Line, Story } from './Story';
+import { Transcript } from './Transcript';
 
 /** An explainer step. The lesson shell shows one step at a time. */
 export function Step({ children }: StepProps) {
@@ -17,4 +18,4 @@ function Term({ children }: { children?: ReactNode }) {
   return <dfn className="term">{children}</dfn>;
 }
 
-export const lessonComponents = { Story, Line, Step, Callout, Command, ClusterView, Term };
+export const lessonComponents = { Story, Line, Step, Callout, Command, ClusterView, Transcript, Term };

@@ -13,6 +13,7 @@ import {
   startIsSolved,
 } from '../../lessons/testing';
 import type { LessonMeta, PuzzleDef, QuizDef } from '../../lessons/types';
+import { renderForReview } from '../../lessons/review';
 import { validateLesson } from '../../lessons/validate';
 import { lessonComponents } from '../../ui/lesson/mdx';
 import { splitLesson } from '../../ui/lesson/split';
@@ -94,6 +95,10 @@ describe.each(ids)('lesson %s', (id) => {
       expect(good.ok, `${q.id} reference\n${good.output}`).toBe(true);
       expect(applyFix(q, q.initial).ok, `${q.id} initial`).toBe(false);
     }
+  });
+
+  it('matches its rendered snapshot (what the learner sees; read by reviewers)', async () => {
+    await expect(renderForReview(source, puzzle!, quiz!)).toMatchFileSnapshot(`./__rendered__/${id}.txt`);
   });
 
   it('every command shown in the lesson runs in the sim', () => {

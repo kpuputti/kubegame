@@ -60,6 +60,13 @@ export function extractCommands(text: string): string[] {
       if (COMMAND_START.test(line)) found.push(line);
     }
   }
+  // Command lists in component props: <Transcript lines={[...]} />, <ClusterView commands={[...]} />.
+  for (const list of text.matchAll(/\b(?:lines|commands)=\{\[([\s\S]*?)\]\}/g)) {
+    for (const m of list[1]!.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)) {
+      const code = (m[1] ?? m[2]!).replace(/\\(.)/g, '$1').trim();
+      if (COMMAND_START.test(code)) found.push(code);
+    }
+  }
   for (const m of text.matchAll(/`([^`\n]+)`/g)) {
     const code = m[1]!.trim();
     if (COMMAND_START.test(code)) found.push(code);

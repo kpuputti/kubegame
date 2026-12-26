@@ -225,7 +225,8 @@
   background: var(--bg-3);
 }
 
-.prose pre {
+/* Markdown code blocks only; components style their own <pre>. */
+.prose pre:not([class]) {
   margin: var(--space-3) 0;
   padding: var(--space-3);
   background: var(--bg-0);

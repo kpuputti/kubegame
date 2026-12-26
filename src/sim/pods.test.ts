@@ -164,6 +164,63 @@ describe('pod lifecycle', () => {
     expect(reasons).toContain('Failed:Error: ImagePullBackOff');
   });
 
+  test('fixing the image of a pod in pull back-off starts it at once (back-off is per image)', () => {
+    let { state } = applyManifest(fresh(), podManifest('fixme', { image: 'nginx:1.27-typo' }));
+    state = advance(state, 78).state;
+    expect(pod(state, 'fixme').status.containerStatuses![0]!.state.waiting?.reason).toMatch(
+      /ErrImagePull|ImagePullBackOff/,
+    );
+    state = applyManifest(state, podManifest('fixme', { image: 'nginx:1.27' })).state;
+    state = advance(state, 1).state;
+    expect(pod(state, 'fixme').status.containerStatuses![0]!.image).toMatch(/nginx:1\.27$/);
+    state = advance(state, 7).state;
+    const cs = pod(state, 'fixme').status.containerStatuses![0]!;
+    expect(cs.state.running).toBeDefined();
+    expect(cs.restartCount).toBe(0);
+  });
+
+  test('changing the image of a running pod restarts the container with the new image', () => {
+    let { state } = applyManifest(fresh(), podManifest('running', { image: 'nginx:1.27' }));
+    state = advance(state, 20).state;
+    const firstLogs = state.podRuntime[pod(state, 'running').metadata.uid]!.containers.app!.logs;
+    state = applyManifest(state, podManifest('running', { image: 'nginx:1.28' })).state;
+    state = advance(state, 1).state;
+    const killing = eventsFor(state, { kind: 'Pod', name: 'running' }).filter((e) => e.reason === 'Killing');
+    expect(killing.map((e) => e.message)).toEqual(['Container app definition changed, will be restarted']);
+    state = advance(state, 10).state;
+    const p = pod(state, 'running');
+    const cs = p.status.containerStatuses![0]!;
+    expect(cs.state.running).toBeDefined();
+    expect(cs.image).toBe('docker.io/library/nginx:1.28');
+    expect(cs.restartCount).toBe(1);
+    expect(cs.lastState.terminated).toMatchObject({ reason: 'Completed', exitCode: 0 });
+    expect(state.podRuntime[p.metadata.uid]!.containers.app!.previousLogs).toEqual(firstLogs);
+  });
+
+  test('a running pod switched to a missing image stays Running while the pull fails', () => {
+    let { state } = applyManifest(fresh(), podManifest('p', { image: 'nginx:1.27' }));
+    state = advance(state, 20).state;
+    const oldId = pod(state, 'p').status.containerStatuses![0]!.containerID;
+    state = applyManifest(state, podManifest('p', { image: 'nginx:1.27-typo' })).state;
+    state = advance(state, 40).state;
+    const p = pod(state, 'p');
+    const cs = p.status.containerStatuses![0]!;
+    expect(p.status.phase).toBe('Running');
+    expect(cs.state.waiting?.reason).toMatch(/ErrImagePull|ImagePullBackOff/);
+    expect(cs.restartCount).toBe(0);
+    expect(cs.containerID).toBe(oldId);
+    expect(cs.lastState.terminated).toMatchObject({ reason: 'Completed', exitCode: 0 });
+  });
+
+  test('an unknown Docker Hub repository fails with "pull access denied"', () => {
+    let { state } = applyManifest(fresh(), podManifest('t2', { image: 'ngnix:1.27' }));
+    state = advance(state, 10).state;
+    const failed = eventsFor(state, { kind: 'Pod', name: 't2' }).find((e) => e.reason === 'Failed')!;
+    expect(failed.message).toBe(
+      'Failed to pull image "ngnix:1.27": failed to pull and unpack image "docker.io/library/ngnix:1.27": failed to resolve reference "docker.io/library/ngnix:1.27": pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed',
+    );
+  });
+
   test('a pod no node can take stays Pending with the real FailedScheduling message', () => {
     let { state } = applyManifest(
       createState({ nodes: [{ name: 'cp', controlPlane: true }, { name: 'w1' }, { name: 'w2' }] }),

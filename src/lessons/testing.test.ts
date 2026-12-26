@@ -24,6 +24,21 @@ it('extracts commands from Command tags, sh blocks and inline code', () => {
   ]);
 });
 
+it('extracts commands from Transcript and ClusterView props', () => {
+  const text = [
+    "<Transcript lines={['kubectl run hello --image=nginx:1.27', '@wait 30', 'kubectl get pods']} />",
+    '<ClusterView',
+    '  commands={["kubectl create deployment web --image=nginx:1.27"]}',
+    '  caption="kubectl in a caption is not a command"',
+    '/>',
+  ].join('\n');
+  expect(extractCommands(text)).toEqual([
+    'kubectl run hello --image=nginx:1.27',
+    'kubectl get pods',
+    'kubectl create deployment web --image=nginx:1.27',
+  ]);
+});
+
 it('flags commands the sim does not understand, but not ordinary errors', () => {
   const state = createState();
   expect(commandProblem('kubectl get pods', state)).toBeUndefined();

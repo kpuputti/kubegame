@@ -393,6 +393,28 @@ function playStory(s: Story): void {
   s.kc('crashloop-timeline', "get pod crashloop -o 'jsonpath={.status.containerStatuses[0].state}'");
   s.k('delete pod crashloop --grace-period=0 --force');
 
+  // changing a Pod's image in place (captured by hand for lesson 6)
+  s.kc('pod-image-change', 'apply -f fixme-bad.yaml');
+  s.sleep(78);
+  s.kc('pod-image-change', 'get pod fixme');
+  s.kc('pod-image-change', 'apply -f fixme-good.yaml');
+  s.sleep(3);
+  s.kc('pod-image-change', 'get pod fixme');
+  s.sleep(5);
+  s.kc('pod-image-change', 'describe pod fixme');
+  s.kc('pod-image-change', 'run running --image=nginx:1.27');
+  s.sleep(28);
+  s.kc('pod-image-change', 'set image pod/running running=nginx:1.28');
+  s.sleep(8);
+  s.kc('pod-image-change', 'get pod running');
+  s.kc('pod-image-change', 'describe pod running');
+  s.k('delete pod fixme running --grace-period=0 --force');
+  s.kc('pod-bad-repo', 'run t2 --image=ngnix:1.27');
+  s.sleep(51);
+  s.kc('pod-bad-repo', 'get pod t2');
+  s.kc('pod-bad-repo', 'describe pod t2');
+  s.k('delete pod t2 --grace-period=0 --force');
+
   // node failure
   s.k('create deployment spread --image=nginx:1.27 --replicas=6');
   s.rolloutStatus('spread');

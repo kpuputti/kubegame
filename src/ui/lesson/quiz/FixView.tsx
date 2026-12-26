@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RichText } from '../RichText';
 import { applyFix } from '../../../lessons/scenario';
 import type { FixQuestion } from '../../../lessons/types';
 import { YamlEditor } from '../../editor/YamlEditor';
@@ -72,7 +73,7 @@ export function FixView({
           {result.output && <pre className={styles.fixOutput}>{result.output}</pre>}
           <p>
             <strong>{result.ok ? 'That works. ' : 'Not quite. '}</strong>
-            {question.explanation}
+            <RichText text={question.explanation} />
           </p>
           {!result.ok && (
             <>

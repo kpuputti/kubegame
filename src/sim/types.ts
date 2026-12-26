@@ -462,6 +462,10 @@ export interface ContainerRuntime {
   /** Image pull in progress: finishes at this time. */
   pullingUntil?: number;
   pullFailures?: number;
+  /** The spec image the kubelet last synced; a change restarts the container with the new image. */
+  specImage?: string;
+  /** The image changed under a running container: count a restart when the new one starts. */
+  restartOnStart?: boolean;
   /** Set when a crash is injected by a puzzle. */
   injectedCrash?: { exitCode: number; message?: string };
   /** SIGTERM sent at this time (termination in progress). */

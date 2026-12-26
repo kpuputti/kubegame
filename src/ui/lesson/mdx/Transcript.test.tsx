@@ -1,0 +1,27 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, expect, test } from 'vitest';
+import { Transcript } from './Transcript';
+
+afterEach(cleanup);
+
+test('shows commands with simulator output, waits, files and highlighted lines', () => {
+  render(
+    <Transcript
+      files={{
+        'hello.yaml':
+          'apiVersion: v1\nkind: Pod\nmetadata:\n  name: hello\nspec:\n  containers:\n    - name: hello\n      image: nginx:1.27\n',
+      }}
+      lines={['kubectl apply -f hello.yaml', '@wait 20', 'kubectl get pods']}
+      highlight={['Running']}
+      caption="Applying a manifest"
+    />,
+  );
+  const session = screen.getByRole('group', { name: 'Applying a manifest' });
+  expect(session.textContent).toContain('pod/hello created');
+  expect(session.textContent).toContain('20 seconds later');
+  expect(screen.getByLabelText('File hello.yaml').textContent).toContain('image: nginx:1.27');
+  const marks = session.querySelectorAll('mark');
+  expect(marks).toHaveLength(1);
+  expect(marks[0]!.textContent).toMatch(/^hello\s+1\/1\s+Running/);
+});

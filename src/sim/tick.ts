@@ -4,7 +4,7 @@
 import { runDeploymentController } from './controllers/deployment';
 import { runEndpointsController } from './controllers/endpoints';
 import { runGarbageCollector } from './controllers/garbageCollector';
-import { runKubelets } from './controllers/kubelet';
+import { acknowledgeNewPods, runKubelets } from './controllers/kubelet';
 import { runNodeLifecycle } from './controllers/nodeLifecycle';
 import { runReplicaSetController } from './controllers/replicaset';
 import { runScheduler } from './controllers/scheduler';
@@ -44,7 +44,8 @@ export function tick(prev: SimState): TickResult {
  * Let the API-side controllers react to a write without advancing the clock.
  * Real controllers (Deployment, ReplicaSet, garbage collector, scheduler,
  * endpoints) react within milliseconds, before a learner's next command;
- * kubelets take real seconds, so they only act on ticks. Mutates `state`
+ * kubelets take real seconds, so they only report new pods as
+ * ContainerCreating here and do the real work on ticks. Mutates `state`
  * (call it on a draft). Returns the reasoning-log entries it produced.
  */
 export function settleControllers(state: SimState): SimEvent[] {
@@ -54,6 +55,7 @@ export function settleControllers(state: SimState): SimEvent[] {
   runReplicaSetController(state);
   runGarbageCollector(state);
   runScheduler(state);
+  acknowledgeNewPods(state);
   runEndpointsController(state);
   runReplicaSetController(state);
   runDeploymentController(state);

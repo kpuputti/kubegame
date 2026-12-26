@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { RichText } from '../RichText';
 import { predictCommands } from '../../../lessons/scenario';
+import { formatDuration } from '../../../lessons/transcript';
 import type { PredictQuestion } from '../../../lessons/types';
 import { ClusterDiagram } from '../../diagram/ClusterDiagram';
 import { SimSession } from '../../sim/session';
@@ -7,7 +9,9 @@ import { useSessionSnapshot } from '../../sim/useSession';
 import { OptionList } from './OptionList';
 import styles from './Quiz.module.css';
 
-const PLAY_MS_PER_SECOND = 120;
+const FRAME_MS = 120;
+/** Long scenarios play several sim seconds per frame, so no play-out takes more than about 6 seconds. */
+const MAX_FRAMES = 50;
 
 /** Predict the outcome: answer first, then watch the sim play the scenario out. */
 export function PredictView({
@@ -45,14 +49,14 @@ export function PredictView({
     for (const c of commands) session.run(c);
     setPhase('playing');
     let left = question.seconds;
+    const perFrame = Math.max(1, Math.ceil(question.seconds / MAX_FRAMES));
     timer.current = setInterval(() => {
-      session.step();
-      left--;
+      for (let i = 0; i < perFrame && left > 0; i++, left--) session.step();
       if (left <= 0) {
         clearInterval(timer.current);
         setPhase('after');
       }
-    }, PLAY_MS_PER_SECOND);
+    }, FRAME_MS);
   };
 
   return (
@@ -60,7 +64,9 @@ export function PredictView({
       <div className={styles.scenario}>
         <ClusterDiagram state={state} className={styles.miniDiagram} />
         <div className={styles.scenarioCommands}>
-          <span className={styles.scenarioLabel}>Then this runs, and {question.seconds}s pass:</span>
+          <span className={styles.scenarioLabel}>
+            Then this runs, and {formatDuration(question.seconds)} pass:
+          </span>
           {commands.map((c) => (
             <code key={c}>$ {c}</code>
           ))}
@@ -77,7 +83,10 @@ export function PredictView({
         {phase === 'playing' && 'Playing it out…'}
         {phase === 'after' && outcome && (
           <>
-            The simulation ended with: <strong>{outcome.text}</strong>
+            The simulation ended with:{' '}
+            <strong>
+              <RichText text={outcome.text} />
+            </strong>
           </>
         )}
       </p>

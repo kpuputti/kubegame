@@ -48,6 +48,30 @@ const PULL_PLACEMENT: KnownDifference = {
 
 export const KNOWN_DIFFERENCES: Record<string, Record<string, KnownDifference>> = {
   dns: { all: ATTACH_RACE },
+  // Captured by hand on a one-node kind cluster where nginx:1.28 was not yet pulled.
+  'pod-bad-repo': {
+    'describe pod t2': {
+      reason: 'One-node capture cluster (Node, Scheduled) and back-off timing (order of the BackOff lines).',
+      ignore: [/^Node:/, /Scheduled/, /Back-off pulling/, /Error: ImagePullBackOff/],
+    },
+  },
+  'pod-image-change': {
+    '#1': {
+      reason:
+        'Pull back-off timing: at 78s the real pod was in ImagePullBackOff, the simulated one is between ' +
+        'retries in ErrImagePull (both alternate; see SIMPLIFICATIONS "Image pull back-off").',
+    },
+    'describe pod fixme': {
+      reason: 'One-node capture cluster (Node, Scheduled) and back-off timing (order of the BackOff lines).',
+      ignore: [/^Node:/, /Scheduled/, /Back-off pulling/, /Error: ImagePullBackOff/],
+    },
+    'describe pod running': {
+      reason:
+        'One-node capture cluster and image presence: the real node had to pull both images, so its ' +
+        'Pulling/Pulled lines and event order differ. Killing, states and restart count must match.',
+      ignore: [/^Node:/, /Scheduled/, ...PULL_LINES, /Container (created|started)$/],
+    },
+  },
   'crashloop-timeline': {
     'get pod crashloop': {
       reason:
