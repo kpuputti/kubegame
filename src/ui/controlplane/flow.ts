@@ -89,7 +89,7 @@ const replyStep = (c: ApiCall): FlowStep =>
     ? step(
         'apiserver',
         'kubectl',
-        'kubectl waits until the object is gone (its default), then prints that it was deleted.',
+        'kubectl prints that it was deleted, then (by default) waits until the object is really gone.',
       )
     : step(
         'apiserver',
@@ -138,6 +138,11 @@ function watcherSteps(c: ApiCall): FlowStep[] {
         return [
           step(
             'apiserver',
+            'controllers',
+            'If a ReplicaSet owns the Pod, the ReplicaSet controller sees it marked for deletion, stops counting it, and creates a replacement at once.',
+          ),
+          step(
+            'apiserver',
             'node',
             'The kubelet on the Pod’s node sees it is terminating. It sends SIGTERM to the containers and waits up to the grace period.',
           ),
@@ -145,11 +150,6 @@ function watcherSteps(c: ApiCall): FlowStep[] {
             'node',
             'apiserver',
             'When the containers have stopped, the kubelet tells the API server, which removes the Pod object.',
-          ),
-          step(
-            'apiserver',
-            'controllers',
-            'If a ReplicaSet owned the Pod, the ReplicaSet controller now sees one Pod too few and creates a replacement.',
           ),
         ];
       case 'Deployment':

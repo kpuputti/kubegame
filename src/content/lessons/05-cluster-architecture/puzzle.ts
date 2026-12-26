@@ -12,8 +12,8 @@ export const FILE = 'sprout-api.yaml';
 export const DOWN_NODE = 'node-3';
 const POWER_ON = `@node-up ${DOWN_NODE}`;
 
-/** How long node-3 has been unplugged when the puzzle opens: the Pod there is replaced about 30 s later. */
-export const DOWN_FOR = 320;
+/** How long node-3 has been unplugged when the puzzle opens: the Pod there is replaced about 80 s later. */
+export const DOWN_FOR = 270;
 
 /** Kit's cluster: three sprout-api 1.1 Pods, one per node, and then node-3 unplugged. */
 export function drill(seed: number, downFor: number): SimState {
@@ -31,6 +31,16 @@ export function drill(seed: number, downFor: number): SimState {
 const sproutPods = (state: SimState) =>
   listObjects(state, 'Pod').filter((p) => p.metadata.labels?.['app'] === 'sprout-api');
 
+let startPods: Set<string> | undefined;
+
+/** sprout-api Pods that weren't there when the puzzle opened: the control plane's replacements. */
+function replacements(state: SimState): string[] {
+  startPods ??= new Set(sproutPods(drill(5, DOWN_FOR)).map((p) => p.metadata.name));
+  return sproutPods(state)
+    .map((p) => p.metadata.name)
+    .filter((n) => !startPods!.has(n));
+}
+
 /** Three ready sprout-api Pods, none of them on node-3. */
 function movedOff(state: SimState): boolean {
   const ready = readyPodsWith(state, { app: 'sprout-api' });
@@ -40,13 +50,21 @@ function movedOff(state: SimState): boolean {
 export const puzzle: PuzzleDef = {
   title: 'Fire drill',
   brief:
-    `Kit unplugged \`${DOWN_NODE}\` a little over five minutes ago, on purpose. ` +
-    `Ask the cluster what it knows about \`${DOWN_NODE}\`, and wait for the control plane to replace the sprout-api Pod that ran there. ` +
-    `Then plug \`${DOWN_NODE}\` back in and check that the cluster tidies up after itself. Tick "Control plane" above the diagram to watch each command travel.`,
+    `Kit unplugged \`${DOWN_NODE}\` four and a half minutes ago, on purpose. ` +
+    `Ask the cluster what it knows about \`${DOWN_NODE}\`, wait for the control plane to replace the test sprout-api Pod that ran there, and find out from the new Pod's events which parts placed and started it. ` +
+    `Then plug \`${DOWN_NODE}\` back in (the button unlocks once the replacement is running) and check that the cluster tidies up after itself. Tick "Control plane" above the diagram to watch each command travel.`,
   setup: () => drill(5, DOWN_FOR),
   enabled: { kubectl: true, docker: false },
   controlPlane: true,
-  actions: [{ label: `Plug ${DOWN_NODE} back in`, line: POWER_ON }],
+  actions: [
+    {
+      label: `Plug ${DOWN_NODE} back in`,
+      line: POWER_ON,
+      // Plugged in before the eviction, node-3 keeps its Pod and the "moved" goal could never be met.
+      availableWhen: movedOff,
+      waitLabel: `Available once the control plane has replaced ${DOWN_NODE}'s Pod`,
+    },
+  ],
   goals: [
     {
       id: 'conditions',
@@ -59,6 +77,19 @@ export const puzzle: PuzzleDef = {
       check: ({ state }) => movedOff(state),
     },
     {
+      id: 'trail',
+      label: "You read the replacement Pod's events: who scheduled it, and who started it",
+      check: ({ state, history }) => {
+        const names = replacements(state);
+        return history.some(
+          (h) =>
+            h.exitCode === 0 &&
+            /^kubectl\s+(get\s+(events?|ev)\b|describe\s+(pods?|po)\b)/.test(h.command) &&
+            names.some((n) => h.command.includes(n)),
+        );
+      },
+    },
+    {
       id: 'back',
       label: `${DOWN_NODE} is Ready again, and no sprout-api Pod is left Terminating`,
       check: ({ state }) => nodeReady(state, DOWN_NODE) && !sproutPods(state).some(isTerminating),
@@ -67,27 +98,28 @@ export const puzzle: PuzzleDef = {
   rules: [noManualPodDeletes],
   hints: [
     `\`kubectl get nodes\` gives one word about each node. \`kubectl describe node\` followed by a node's name gives the details: look at Conditions and Taints.`,
-    `Run \`kubectl get pods -o wide\` every so often. Once a new Pod runs on another node and the old one on ${DOWN_NODE} says Terminating, press the "Plug ${DOWN_NODE} back in" button.`,
-    `Run \`kubectl describe node ${DOWN_NODE}\`. Wait about half a minute until \`kubectl get pods -o wide\` shows a replacement Pod on another node, then press "Plug ${DOWN_NODE} back in" and wait until the Terminating Pod is gone. ` +
-      'If you plugged it in before the replacement appeared, press Reset and try again.',
+    `Run \`kubectl get pods -o wide\` every so often. When a new Pod runs on another node, look up its events by name, as in the lesson. Then the "Plug ${DOWN_NODE} back in" button unlocks.`,
+    `Run \`kubectl describe node ${DOWN_NODE}\`. Wait about a minute and a half, until \`kubectl get pods -o wide\` shows a new Pod on another node. ` +
+      `Run \`kubectl get events --field-selector involvedObject.name=\` followed by that Pod's name. Then press "Plug ${DOWN_NODE} back in" and wait until the Terminating Pod is gone.`,
   ],
   suggestions: ['kubectl get nodes', `kubectl describe node ${DOWN_NODE}`, 'kubectl get pods -o wide'],
   win: [
     {
       who: 'theo',
-      text: 'So the scheduler picks, the kubelet runs, and the API server is the only one anybody talks to.',
+      text: 'So the scheduler picked a node, the kubelet started the Pod, and every step went through the API server.',
     },
     {
       who: 'rosa',
-      text: 'And a dead machine is a five-minute wobble, not a four-hour outage. I can work with that.',
+      text: "A dead machine is a six-minute wobble now, not a four-hour outage. I'm telling everyone!",
     },
-    { who: 'kit', text: "Then the cluster's ready. Tomorrow sprout-api moves in." },
+    { who: 'kit', text: "Then the cluster's ready. Tomorrow the real sprout-api moves in." },
   ],
   solution: [
     'kubectl get nodes',
     `kubectl describe node ${DOWN_NODE}`,
-    '@wait 40',
+    '@wait 90',
     'kubectl get pods -o wide',
+    'kubectl get events --field-selector involvedObject.name=sprout-api-869c5749bf-l75nq',
     POWER_ON,
     '@wait 40',
     'kubectl get pods -o wide',

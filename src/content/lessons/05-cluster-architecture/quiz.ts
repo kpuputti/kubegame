@@ -133,7 +133,7 @@ export const quiz: QuizDef = {
       options: [
         {
           id: 'keep',
-          text: 'They keep running and serving, but nothing can be started, changed or replaced until the control plane is back',
+          text: 'They keep running and serving, but nothing new can be created, changed or replaced until the control plane is back',
           correct: true,
           explanation:
             'Right. Each kubelet keeps running the Pods it already has, and even restarts crashed containers. But kubectl can’t reach the cluster, and if a node fails now, nothing replaces its Pods. That’s why production clusters run the control plane on several machines.',
@@ -148,7 +148,7 @@ export const quiz: QuizDef = {
           id: 'elect',
           text: 'The kubelets choose one worker node to take over as the new control plane',
           explanation:
-            'Kubelets don’t do that. A cluster survives losing a control-plane machine only if it was set up with more than one.',
+            'Kubelets don’t do that. A cluster survives losing a control-plane machine only if it was set up with several (usually three).',
         },
       ],
     },

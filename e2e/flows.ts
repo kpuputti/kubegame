@@ -253,12 +253,23 @@ export const LESSON_05: LessonFlow = {
     await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
     await typeCommand(page, 'kubectl describe node node-3');
     await expect(terminalOutput(page)).toContainText('Kubelet stopped posting node status.');
+    // Disabled until the control plane has replaced node-3's Pod.
+    const plugIn = page.getByRole('button', { name: 'Plug node-3 back in' });
+    await expect(plugIn).toBeDisabled();
     await expect(page.getByRole('listitem').filter({ hasText: 'none of them on node-3 (done)' })).toBeVisible(
       {
         timeout: 30_000,
       },
     );
-    await page.getByRole('button', { name: 'Plug node-3 back in' }).click();
+    // The replacement's name is fixed by the puzzle's seed.
+    await typeCommand(
+      page,
+      'kubectl get events --field-selector involvedObject.name=sprout-api-869c5749bf-l75nq',
+    );
+    await expect(terminalOutput(page)).toContainText(
+      'Successfully assigned default/sprout-api-869c5749bf-l75nq',
+    );
+    await plugIn.click();
   },
   quizTotal: 5,
   answer: async (page, prompt, correct) => {

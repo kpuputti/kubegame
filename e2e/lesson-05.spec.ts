@@ -53,7 +53,7 @@ test('lesson 5: story → steps → fire drill with the control plane layer → 
   await LESSON_05.solve(page);
   const solved = page.getByRole('dialog', { name: 'Puzzle solved' });
   await expect(solved).toBeVisible({ timeout: 30_000 });
-  await expect(solved).toContainText('Tomorrow sprout-api moves in.');
+  await expect(solved).toContainText('Tomorrow the real sprout-api moves in.');
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOTS}/4-solved.png` });
   await page.getByRole('button', { name: 'Keep exploring' }).click();

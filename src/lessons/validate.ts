@@ -81,6 +81,10 @@ export function validateLesson(lesson: Lesson, mdxSource: string, all: readonly 
   for (const action of puzzle.actions ?? []) {
     if (!/^@node-(up|down)\s+\S+$/.test(action.line.trim()))
       errors.push(`puzzle action "${action.label}" must run @node-up or @node-down, not "${action.line}"`);
+    if (action.availableWhen && !action.waitLabel?.trim())
+      errors.push(
+        `puzzle action "${action.label}" has availableWhen but no waitLabel to say what to wait for`,
+      );
   }
   // A solution may only use the world-changing directives the learner has buttons for.
   for (const line of puzzle.solution) {

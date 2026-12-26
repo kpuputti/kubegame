@@ -62,7 +62,7 @@ export const meta: LessonMeta = {
     },
     {
       command: 'kubectl get events',
-      description: 'List recent events: what the cluster did and noticed, newest last.',
+      description: 'List recent events: what the cluster did and noticed.',
     },
     {
       command: 'kubectl get events --field-selector involvedObject.name=<name>',
@@ -106,6 +106,11 @@ export const meta: LessonMeta = {
       url: 'https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/',
     },
     { title: 'Install tools: kind', url: 'https://kubernetes.io/docs/tasks/tools/' },
+    {
+      title: 'Namespaces',
+      url: 'https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/',
+    },
+    { title: 'OCI image specification', url: 'https://github.com/opencontainers/image-spec' },
     {
       title: 'Taints and tolerations: taint based evictions',
       url: 'https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions',

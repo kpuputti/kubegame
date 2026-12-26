@@ -27,12 +27,16 @@ it('checks puzzle actions, and that a solution only uses node faults the learner
     ...lesson,
     puzzle: {
       ...puzzle,
-      actions: [{ label: 'Explode', line: 'kubectl delete pod x' }],
+      actions: [
+        { label: 'Explode', line: 'kubectl delete pod x' },
+        { label: 'Later', line: '@node-down node-2', availableWhen: () => true },
+      ],
       solution: [...puzzle.solution, '@node-up node-3'],
     },
   };
   expect(validateLesson(withActions, mdx, [lesson.meta])).toEqual([
     'puzzle action "Explode" must run @node-up or @node-down, not "kubectl delete pod x"',
+    'puzzle action "Later" has availableWhen but no waitLabel to say what to wait for',
     'solution runs "@node-up node-3" but no puzzle action offers it',
   ]);
 });

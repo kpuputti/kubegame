@@ -105,8 +105,27 @@
   cursor: pointer;
 }
 
-.actions button:hover {
+.actions button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--warn) 22%, transparent);
+}
+
+.actions button:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.actionWait {
+  font-size: 12px;
+  color: var(--text-dim);
 }
 
 .sectionTitle {

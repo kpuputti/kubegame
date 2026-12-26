@@ -75,6 +75,13 @@ export interface PuzzleAction {
   label: string;
   /** The directive it runs: `@node-up <node>` or `@node-down <node>`. */
   line: string;
+  /**
+   * When set, the button stays disabled until this returns true, so a learner
+   * can't press it at a moment that would leave the puzzle unsolvable.
+   */
+  availableWhen?: (state: SimState) => boolean;
+  /** Shown beside the disabled button: what to wait for. Required with `availableWhen`. */
+  waitLabel?: string;
 }
 
 export interface PuzzleDef {

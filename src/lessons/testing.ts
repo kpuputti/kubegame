@@ -22,6 +22,7 @@ export function runSolution(puzzle: PuzzleDef): SolutionResult {
   const run = runLines(puzzle.setup(), puzzle.solution, {
     ...(puzzle.enabled ? { enabled: puzzle.enabled } : {}),
     ...(puzzle.solutionFiles ? { files: puzzle.solutionFiles } : {}),
+    ...(puzzle.actions ? { actions: puzzle.actions } : {}),
   });
   let state = run.state;
   const limit = puzzle.settleSeconds ?? 120;

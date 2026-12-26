@@ -334,6 +334,19 @@ describe('services', () => {
 });
 
 describe('node failure', () => {
+  test('a healthy kubelet posts node status every 5 minutes; a dead one stops', () => {
+    const heartbeat = (s: SimState, node: string) =>
+      getObject(s, 'Node', node)!.status.conditions.find((c) => c.type === 'Ready')!.lastHeartbeatTime;
+    let state = advance(fresh(), 1).state;
+    const first = heartbeat(state, 'node-1');
+    expect(state.time - first).toBeLessThan(300);
+    state = structuredClone(state);
+    killNode(state, 'node-2');
+    state = advance(state, 300).state;
+    expect(heartbeat(state, 'node-1')).toBeGreaterThan(first);
+    expect(heartbeat(state, 'node-2')).toBeLessThanOrEqual(first);
+  });
+
   test('pods on a dead node are evicted after 300s and replaced elsewhere', () => {
     let state = settle(applyManifest(fresh(), deploymentManifest('web', { replicas: 6 })).state, 'web', 6);
     const onNode1 = pods(state, 'web')

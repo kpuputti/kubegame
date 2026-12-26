@@ -62,10 +62,10 @@ Lease:
 Conditions:
   Type            Status   LastHeartbeatTime                LastTransitionTime               Reason             Message
   ----            ------   -----------------                ------------------               ------             -------
-  MemoryPressure  Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  DiskPressure    Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  PIDPressure     Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  Ready           Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  MemoryPressure  Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  DiskPressure    Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  PIDPressure     Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  Ready           Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
 Addresses:
   InternalIP:  172.18.0.4
   Hostname:    node-3
@@ -118,10 +118,10 @@ Events:
 ## Puzzle start state
 
 $ kubectl get nodes
-NAME     STATUS     ROLES    AGE   VERSION
-node-1   Ready      <none>   10m   v1.38.0
-node-2   Ready      <none>   10m   v1.38.0
-node-3   NotReady   <none>   10m   v1.38.0
+NAME     STATUS     ROLES    AGE     VERSION
+node-1   Ready      <none>   9m50s   v1.38.0
+node-2   Ready      <none>   9m50s   v1.38.0
+node-3   NotReady   <none>   9m50s   v1.38.0
 $ kubectl describe node node-3
 Name:               node-3
 Roles:              <none>
@@ -143,10 +143,10 @@ Lease:
 Conditions:
   Type            Status   LastHeartbeatTime                LastTransitionTime               Reason             Message
   ----            ------   -----------------                ------------------               ------             -------
-  MemoryPressure  Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  DiskPressure    Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  PIDPressure     Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  Ready           Unknown  Mon, 02 Mar 2026 08:55:00 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  MemoryPressure  Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  DiskPressure    Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  PIDPressure     Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  Ready           Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
 Addresses:
   InternalIP:  172.18.0.4
   Hostname:    node-3
@@ -179,7 +179,7 @@ PodCIDRs:                     10.244.2.0/24
 Non-terminated Pods:          (1 in total)
   Namespace                   Name                         CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
   ---------                   ----                         ------------  ----------  ---------------  -------------  ---
-  default                     sprout-api-869c5749bf-qx6lk  0 (0%)        0 (0%)      0 (0%)           0 (0%)         5m40s
+  default                     sprout-api-869c5749bf-qx6lk  0 (0%)        0 (0%)      0 (0%)           0 (0%)         4m50s
 Allocated resources:
   (Total limits may be over 100 percent, i.e., overcommitted.)
   Resource           Requests  Limits
@@ -192,14 +192,14 @@ Allocated resources:
 Events:
   Type    Reason          Age    From             Message
   ----    ------          ----   ----             -------
-  Normal  RegisteredNode  10m    node-controller  Node node-3 event: Registered Node node-3 in Controller
-  Normal  NodeReady       10m    kubelet          Node node-3 status is now: NodeReady
-  Normal  NodeNotReady    4m29s  node-controller  Node node-3 status is now: NodeNotReady
+  Normal  RegisteredNode  9m23s  node-controller  Node node-3 event: Registered Node node-3 in Controller
+  Normal  NodeReady       9m13s  kubelet          Node node-3 status is now: NodeReady
+  Normal  NodeNotReady    3m39s  node-controller  Node node-3 status is now: NodeNotReady
 $ kubectl get pods -o wide
 NAME                          READY   STATUS    RESTARTS   AGE     IP           NODE     NOMINATED NODE   READINESS GATES
-sprout-api-869c5749bf-qjfn9   1/1     Running   0          5m40s   10.244.1.2   node-2   <none>           <none>
-sprout-api-869c5749bf-qx6lk   1/1     Running   0          5m40s   10.244.2.2   node-3   <none>           <none>
-sprout-api-869c5749bf-s72jz   1/1     Running   0          5m40s   10.244.0.2   node-1   <none>           <none>
+sprout-api-869c5749bf-qjfn9   1/1     Running   0          4m50s   10.244.1.2   node-2   <none>           <none>
+sprout-api-869c5749bf-qx6lk   1/1     Running   0          4m50s   10.244.2.2   node-3   <none>           <none>
+sprout-api-869c5749bf-s72jz   1/1     Running   0          4m50s   10.244.0.2   node-1   <none>           <none>
 
 ## Quiz outcomes
 

@@ -7,7 +7,7 @@ import { tick } from '../sim/tick';
 import type { SimState } from '../sim/types';
 import type { CommandRecord } from '../ui/sim/session';
 import { applyNodeFault, parseDirective } from './directives';
-import type { FixQuestion, PredictQuestion } from './types';
+import type { FixQuestion, PredictQuestion, PuzzleAction } from './types';
 
 export function withFile(state: SimState, path: string, content: string): SimState {
   return { ...state, files: { ...state.files, [path]: content } };
@@ -27,7 +27,12 @@ export interface Run {
 export function runLines(
   start: SimState,
   lines: readonly string[],
-  options: { enabled?: CommandContext['enabled']; files?: Record<string, string> } = {},
+  options: {
+    enabled?: CommandContext['enabled'];
+    files?: Record<string, string>;
+    /** A puzzle's buttons: a line that presses one fails while the button is disabled. */
+    actions?: readonly PuzzleAction[];
+  } = {},
 ): Run {
   let state = start;
   const history: CommandRecord[] = [];
@@ -45,6 +50,11 @@ export function runLines(
       continue;
     }
     if (d?.kind === 'node-down' || d?.kind === 'node-up') {
+      const button = options.actions?.find((a) => a.line.trim() === line.trim());
+      if (button?.availableWhen && !button.availableWhen(state)) {
+        failures.push(`${line}: the "${button.label}" button is still disabled here`);
+        continue;
+      }
       state = applyNodeFault(state, d);
       continue;
     }

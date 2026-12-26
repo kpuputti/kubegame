@@ -15,6 +15,7 @@ import { RichText } from '../RichText';
 import { Celebration } from './Celebration';
 import { GoalsChecklist } from './GoalsChecklist';
 import { HintPanel } from './HintPanel';
+import { PuzzleActions } from './PuzzleActions';
 import styles from './Puzzle.module.css';
 
 function initialState(puzzle: PuzzleDef): SimState {
@@ -97,13 +98,11 @@ export function PuzzleWorkspace({ puzzle, onSolved, onContinue }: PuzzleWorkspac
             </div>
           )}
           {puzzle.actions && puzzle.actions.length > 0 && (
-            <div className={styles.actions} role="group" aria-label="Actions">
-              {puzzle.actions.map((a) => (
-                <button key={a.line} type="button" onClick={() => runInSession(session, a.line)}>
-                  {a.label}
-                </button>
-              ))}
-            </div>
+            <PuzzleActions
+              actions={puzzle.actions}
+              state={snap.state}
+              onRun={(line) => runInSession(session, line)}
+            />
           )}
           <GoalsChecklist status={status} />
           <HintPanel key={resets} hints={puzzle.hints} onCommand={type} />

@@ -48,3 +48,19 @@ it('applyFix keeps each output chunk on its own line', () => {
   );
   expect(output).toMatch(/locally\ndocker: Error response from daemon/);
 });
+
+it('a line that presses a disabled puzzle button fails', () => {
+  const actions = [
+    {
+      label: 'Unplug node-2',
+      line: '@node-down node-2',
+      availableWhen: (s: { tick: number }) => s.tick >= 5,
+      waitLabel: 'wait',
+    },
+  ];
+  const early = runLines(createState({ seed: 1 }), ['@node-down node-2'], { actions });
+  expect(early.failures).toEqual(['@node-down node-2: the "Unplug node-2" button is still disabled here']);
+  const late = runLines(createState({ seed: 1 }), ['@wait 5', '@node-down node-2'], { actions });
+  expect(late.failures).toEqual([]);
+  expect(late.state.nodeRuntime['node-2']!.up).toBe(false);
+});

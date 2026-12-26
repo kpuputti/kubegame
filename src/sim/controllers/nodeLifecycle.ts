@@ -20,6 +20,13 @@ const READY_TEXT: Record<NodeCondition['type'], [string, string]> = {
   Ready: ['KubeletReady', 'kubelet is posting ready status'],
 };
 
+/** The kubelet's nodeStatusReportFrequency default: how often it posts node status when nothing changes. (Its Lease heartbeat is separate, every 10 s.) */
+const NODE_STATUS_REPORT_SECONDS = 300;
+
+function readyHeartbeat(node: Node): number {
+  return node.status.conditions.find((c) => c.type === 'Ready')?.lastHeartbeatTime ?? 0;
+}
+
 export function nodeReadyStatus(node: Node): NodeCondition['status'] {
   return node.status.conditions.find((c) => c.type === 'Ready')?.status ?? 'Unknown';
 }
@@ -52,6 +59,10 @@ export function runNodeLifecycle(state: SimState): void {
           explain: `kubelet on ${name} is back and posting status again: node Ready`,
           host: name,
         });
+      } else if (state.time - readyHeartbeat(node) >= NODE_STATUS_REPORT_SECONDS) {
+        // With nothing changed, the kubelet still posts its node status every 5 minutes.
+        for (const c of node.status.conditions) c.lastHeartbeatTime = state.time;
+        putObject(state, node);
       }
       continue;
     }
