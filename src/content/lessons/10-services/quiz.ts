@@ -132,7 +132,7 @@ export const quiz: QuizDef = {
       kind: 'fix',
       mode: 'yaml',
       prompt:
-        'Rosa tries the demo link and `curl` says it could not connect. The website’s Pods listen on port 3000. Fix this Service so the website answers on its node port.',
+        'Rosa’s demo link doesn’t load, and your `curl` to the node port says it could not connect. The website’s Pods listen on port 3000. Fix this Service so the website answers on its node port.',
       stepRef: 'nodeport',
       setup: apiWith(104, sproutApiService(), {
         'sprout-web.yaml': sproutWebDeployment(2, '1.1', 'http://sprout-api'),

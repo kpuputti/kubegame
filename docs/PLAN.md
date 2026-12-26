@@ -138,7 +138,7 @@ Applies to every lesson in M6–M10.
 
 ## M10: Networking and finale
 
-- [ ] Lesson 10: Services (definition of done).
+- [x] Lesson 10: Services (definition of done).
 - [ ] Lesson 11: Finale incident (definition of done; combines concepts from all lessons).
 - [ ] **Gate**: playthrough of lessons 9→11 in sequence.
 

@@ -94,3 +94,41 @@ critical, 1 major, 13 minor.
 | 14 | Minor | "two lines about attaching" is off. | Same fix as technical #3. |
 
 One major, so round 3 runs.
+
+## Round 3 (2026-12-26)
+
+Technical: 0 critical, 0 major, 8 minor. Learner: 0 critical, 0 major, 14 minor.
+
+### Technical
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Minor | The DNS server is Pods behind a Service; `get` hides it because it lists one namespace. | "runs as Pods in the `kube-system` namespace, behind a Service at 10.96.0.10; `kubectl get` lists one namespace (here `default`) unless you pass `-n`". |
+| 2 | Minor | kube-proxy sets up rules; it doesn't forward traffic itself in the default mode. | "the rules kube-proxy set up on that node forward the connection". |
+| 3 | Minor | Port names are required when a Service has several ports. | "a name is optional with one port, and required when a Service has several". |
+| 4 | Minor | Pod IPs are reachable from outside on some clusters. | "Cluster IPs aren't reachable from outside the cluster, and on kind neither are Pod IPs". |
+| 5 | Minor | A chosen nodePort must also be free. | "and not used by another Service". |
+| 6 | Minor | `cluster.local` is only the default domain. | "(`cluster.local` is the default cluster domain, which kind uses)". |
+| 7 | Minor | Only controller-made replacements are new Pods by design. | "A replacement from a Deployment is a new Pod". |
+| 8 | Minor | SIMPLIFICATIONS nslookup row's callout column is stale. | "No (lesson 10 only looks up a full name, which matches real output)". |
+
+### Learner
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Minor | Where Theo sees the error is unclear. | "the new website 1.1 shows an error when I load it from a test Pod". |
+| 2 | Minor | `sprout-web:1.0` and `API_URL` (raised again). | Kept, see round 2 learner #12. |
+| 3 | Minor | The learner never sees the website's configured address. | Transcript 1 adds `kubectl logs deployment/sprout-web` ("using API at …"), caption updated. |
+| 4 | Minor | "network policy", HTTP status and "default mode" unexplained. | Glossed: "a rule limits traffic, which is beyond this course"; "200 means OK, and 5xx means the server failed"; "with the default settings". |
+| 5 | Minor | `svc/` unexplained. | "(`svc` is short for Service)". |
+| 6 | Minor | What the dots stand for. | "a sample request from a client in the cluster". |
+| 7 | Minor | Why the lesson uses the full name with `nslookup`. | Sentence on busybox reporting every name it tried. |
+| 8 | Minor | Namespace scoping of `get`. | Same fix as technical #1. |
+| 9 | Minor | The `kubernetes` slice has no suffix. | "(the `kubernetes` slice is kept by the API server itself, so it has none)". |
+| 10 | Minor | `describe service` has many lines not explained. | "You can ignore the other lines for now." |
+| 11 | Minor | `#` in YAML unexplained. | "a line starting with `#` is a comment, which YAML ignores". |
+| 12 | Minor | "give its Service `type: NodePort`" reads as changing the existing Service. | "give the website a Service with `type: NodePort`". |
+| 13 | Minor | EXTERNAL-IP `<none>` unexplained. | One clause in the NodePort step. |
+| 14 | Minor | The NodePort fix question doesn't say who ran `curl`. | "Rosa's demo link doesn't load, and your `curl` to the node port says it could not connect." |
+
+No critical or major findings, and three rounds are done: lesson 10 is finished.

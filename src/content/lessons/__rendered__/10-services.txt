@@ -13,6 +13,10 @@ sprout-api-6dc6fb7d4c-5fs28   1/1     Running   0          20s   10.244.0.2   no
 sprout-api-6dc6fb7d4c-6ckkq   1/1     Running   0          20s   10.244.2.2   node-3   <none>           <none>
 sprout-api-6dc6fb7d4c-khm2l   1/1     Running   0          20s   10.244.1.2   node-2   <none>           <none>
 sprout-web-7c945f44b9-w8bl7   1/1     Running   0          20s   10.244.0.3   node-1   <none>           <none>
+$ kubectl logs deployment/sprout-web
+sprout-web 1.1 starting
+using API at http://10.244.0.2:8080
+listening on port 3000
 $ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://10.244.0.3:3000
 All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
 If you don't see a command prompt, try pressing enter.
