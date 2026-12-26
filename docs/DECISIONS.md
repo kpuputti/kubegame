@@ -26,3 +26,5 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - busybox `nslookup`/`wget` answers are fixed when the container starts: keeps container behaviour a pure function of start-time state; commands that sleep first are rare in lessons.
 - The crash-loop timeline is checked by a tolerance test (restarts ±1, allowed statuses, both Error and CrashLoopBackOff seen), not exact matching: real kubelet sync timing is not deterministic.
 - `-o jsonpath` stays out of scope (DESIGN lists `wide|yaml|json`); the golden fixture's jsonpath block is a documented known difference.
+- The terminal's working directory is `/workspace` (lesson files live there); builtins are `help`, `clear`, `echo`, `pwd`, `ls`, `cat`, `curl`: enough to inspect lesson files and hit published Docker ports, nothing a learner might mistake for a full shell.
+- Unknown commands print `kubegame: X: command not found. Type \`help\`…` (not `bash:`), and pipes, redirection, `;`, `&&` and `$(…)` get a kubegame "not supported" message: the prompt is a simulator, so say so instead of pretending to be bash.

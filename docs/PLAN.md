@@ -65,15 +65,15 @@ Applies to every lesson in M6–M10.
 
 ## M2: Simulator engine (`src/sim/`)
 
-- [ ] State model, store, `resourceVersion`/`uid`/`ownerReferences`, seeded RNG, sim clock, tick loop, structured events with reasons.
-- [ ] Scheduler (fit by simple capacity, spread, ties via RNG), node health and failure.
-- [ ] Kubelet: image pull, ContainerCreating, Running, exits, restart policy, exponential backoff → CrashLoopBackOff, termination grace, logs.
-- [ ] Controllers: ReplicaSet, Deployment (rolling update with maxSurge/maxUnavailable, revision history, rollback), EndpointSlice/Endpoints for Services.
-- [ ] Services: ClusterIP, NodePort, DNS names, request routing model for the diagram (which pod serves a request).
-- [ ] API actions with validation and real-like errors: create, apply (incl. last-applied semantics), patch, delete (incl. cascading), scale. Fault injection for puzzles.
-- [ ] Docker sim: Dockerfile interpreter, layers and build cache, images, tags, registry, containers, ports, logs, exit codes.
-- [ ] Unit tests for every component; behaviour tests that mirror the M1 scenarios; determinism test (same seed + same actions → identical state).
-- [ ] `docs/SIMPLIFICATIONS.md` started; every known deviation listed.
+- [x] State model, store, `resourceVersion`/`uid`/`ownerReferences`, seeded RNG, sim clock, tick loop, structured events with reasons.
+- [x] Scheduler (fit by simple capacity, spread, ties via RNG), node health and failure.
+- [x] Kubelet: image pull, ContainerCreating, Running, exits, restart policy, exponential backoff → CrashLoopBackOff, termination grace, logs.
+- [x] Controllers: ReplicaSet, Deployment (rolling update with maxSurge/maxUnavailable, revision history, rollback), EndpointSlice/Endpoints for Services.
+- [x] Services: ClusterIP, NodePort, DNS names, request routing model for the diagram (which pod serves a request).
+- [x] API actions with validation and real-like errors: create, apply (incl. last-applied semantics), patch, delete (incl. cascading), scale. Fault injection for puzzles.
+- [x] Docker sim: Dockerfile interpreter, layers and build cache, images, tags, registry, containers, ports, logs, exit codes.
+- [x] Unit tests for every component; behaviour tests that mirror the M1 scenarios; determinism test (same seed + same actions → identical state).
+- [x] `docs/SIMPLIFICATIONS.md` started; every known deviation listed.
 - [ ] **Gate**: `pnpm verify` green; coverage of `src/sim/` ≥ 90% lines; a fresh subagent reviews `src/sim/` against Kubernetes docs for behavioural errors and its findings are fixed.
 
 ## M3: CLIs (`src/cli/`)
