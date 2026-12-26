@@ -190,6 +190,99 @@ describe('deployments', () => {
     settle(state);
   });
 
+  const condition = (state: SimState, type: string) =>
+    deploy(state).status.conditions!.find((c) => c.type === type)!;
+
+  test('a Recreate rollout is not Available while no pods run (MaxUnavailable is 0)', () => {
+    let state = settle(
+      applyManifest(fresh(), deploymentManifest('web', { extra: { strategy: { type: 'Recreate' } } })).state,
+    );
+    state = setImage(state, 'nginx:1.28');
+    let sawUnavailable = false;
+    for (let i = 0; i < 30; i++) {
+      state = advance(state, 1).state;
+      const avail = condition(state, 'Available');
+      if ((deploy(state).status.availableReplicas ?? 0) < 3) {
+        expect(avail.status).toBe('False');
+        sawUnavailable = true;
+      }
+    }
+    expect(sawUnavailable).toBe(true);
+  });
+
+  test('a finished rollout keeps NewReplicaSetAvailable when pods go away later', () => {
+    let state = settle(applyManifest(fresh(), deploymentManifest('web')).state);
+    state = structuredClone(state);
+    deleteObject(state, 'Pod', pods(state, 'web')[0]!.metadata.name, 'default', { gracePeriodSeconds: 0 });
+    killNode(state, pods(state, 'web').find((p) => !p.metadata.deletionTimestamp)!.spec.nodeName!);
+    for (let i = 0; i < 700; i += 50) {
+      state = advance(state, 50).state;
+      expect([condition(state, 'Progressing').status, condition(state, 'Progressing').reason]).toEqual([
+        'True',
+        'NewReplicaSetAvailable',
+      ]);
+    }
+  });
+
+  test('scaling during a stuck rollout is proportional (kubernetes.io Deployment docs example)', () => {
+    let state = settle(
+      applyManifest(
+        fresh(),
+        deploymentManifest('web', {
+          replicas: 10,
+          extra: { strategy: { type: 'RollingUpdate', rollingUpdate: { maxSurge: 3, maxUnavailable: 2 } } },
+        }),
+      ).state,
+      'web',
+      10,
+    );
+    state = setImage(state, 'nginx:9.99-does-not-exist');
+    state = advance(state, 30).state;
+    const sizes = () =>
+      ownedReplicaSets(state, deploy(state))
+        .map((rs) => [revisionOf(rs), rs.spec.replicas] as const)
+        .sort((a, b) => a[0] - b[0]);
+    // The docs: old ReplicaSet scaled down to 8, new one scaled up to 5 (it can't become available).
+    expect(sizes()).toEqual([
+      [1, 8],
+      [2, 5],
+    ]);
+    state = structuredClone(state);
+    patchObject(state, 'Deployment', 'web', 'default', (o) => {
+      if (o.kind === 'Deployment') o.spec.replicas = 15;
+    });
+    state = advance(state, 1).state;
+    // 5 more replicas: 3 to the old ReplicaSet and 2 to the new one, as in the docs.
+    expect(sizes()).toEqual([
+      [1, 11],
+      [2, 7],
+    ]);
+  });
+
+  test('pausing and resuming set the paused conditions', () => {
+    let state = settle(applyManifest(fresh(), deploymentManifest('web')).state);
+    state = structuredClone(state);
+    patchObject(state, 'Deployment', 'web', 'default', (o) => {
+      if (o.kind === 'Deployment') o.spec.paused = true;
+    });
+    state = advance(state, 1).state;
+    expect([condition(state, 'Progressing').status, condition(state, 'Progressing').reason]).toEqual([
+      'Unknown',
+      'DeploymentPaused',
+    ]);
+    // Changes made while paused start no rollout.
+    state = setImage(state, 'nginx:1.28');
+    state = advance(state, 5).state;
+    expect(ownedReplicaSets(state, deploy(state))).toHaveLength(1);
+    state = structuredClone(state);
+    patchObject(state, 'Deployment', 'web', 'default', (o) => {
+      if (o.kind === 'Deployment') o.spec.paused = false;
+    });
+    state = settle(state);
+    expect(ownedReplicaSets(state, deploy(state))).toHaveLength(2);
+    expect(condition(state, 'Progressing').reason).toBe('NewReplicaSetAvailable');
+  });
+
   test('deleting a deployment cascades to ReplicaSets and pods', () => {
     let state = settle(applyManifest(fresh(), deploymentManifest('web')).state);
     state = structuredClone(state);

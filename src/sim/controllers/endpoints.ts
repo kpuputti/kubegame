@@ -76,22 +76,12 @@ export function runEndpointsController(state: SimState): void {
   for (const svc of services) {
     if (!svc.spec.selector || svc.metadata.name === 'kubernetes') continue;
     const ns = svc.metadata.namespace ?? 'default';
-    const pods = selectedPods(state, svc).filter((p) => !isTerminating(p));
-    const ready = pods.filter(isPodReady).sort(byIp);
-    const notReady = pods.filter((p) => !isPodReady(p)).sort(byIp);
-    const subsets: EndpointSubset[] = [];
-    if (ready.length || notReady.length) {
-      const ports = svc.spec.ports.map((sp) => ({
-        ...(sp.name ? { name: sp.name } : {}),
-        port: resolveTargetPort(sp, (ready[0] ?? notReady[0])!) ?? Number(sp.targetPort ?? sp.port),
-        protocol: sp.protocol ?? 'TCP',
-      }));
-      subsets.push({
-        ...(ready.length ? { addresses: ready.map(address) } : {}),
-        ...(notReady.length ? { notReadyAddresses: notReady.map(address) } : {}),
-        ports,
-      });
-    }
+    const selected = selectedPods(state, svc);
+    // Endpoints leave out terminating pods; EndpointSlices keep them, marked terminating.
+    const pods = selected.filter((p) => !isTerminating(p));
+    const subsets = endpointSubsets(svc, pods);
+    const ready = subsets.flatMap((ss) => ss.addresses ?? []);
+    const notReady = subsets.flatMap((ss) => ss.notReadyAddresses ?? []);
 
     let ep = getObject(state, 'Endpoints', svc.metadata.name, ns);
     const prevReady = ep?.subsets?.[0]?.addresses?.length ?? 0;
@@ -117,7 +107,7 @@ export function runEndpointsController(state: SimState): void {
       ep.metadata.annotations = { ...ep.metadata.annotations, [TRIGGER_TIME]: toRfc3339(state.time) };
       putObject(state, ep);
     } else {
-      syncSlice(state, svc, pods);
+      syncSlice(state, svc, selected);
       continue;
     }
     if (prevReady !== ready.length || subsets.length === 0) {
@@ -128,8 +118,35 @@ export function runEndpointsController(state: SimState): void {
         message: `Endpoints ${svc.metadata.name}: ${ready.length} ready pod${ready.length === 1 ? '' : 's'}${notReady.length ? `, ${notReady.length} not ready` : ''}${ready.length === 0 ? ' (requests to this Service will fail)' : ''}`,
       });
     }
-    syncSlice(state, svc, pods);
+    syncSlice(state, svc, selected);
   }
+}
+
+/** A pod's ports for a Service; a port whose targetPort the pod can't resolve is skipped (FindPort). */
+function podPorts(svc: Service, pod: Pod): { name?: string; port: number; protocol: string }[] {
+  return svc.spec.ports.flatMap((sp) => {
+    const port = resolveTargetPort(sp, pod);
+    if (port === undefined) return [];
+    return [{ ...(sp.name ? { name: sp.name } : {}), port, protocol: sp.protocol ?? 'TCP' }];
+  });
+}
+
+/** Endpoints subsets: pods grouped by their resolved port set (endpoints.RepackSubsets). */
+function endpointSubsets(svc: Service, pods: Pod[]): EndpointSubset[] {
+  const groups = new Map<string, { ports: ReturnType<typeof podPorts>; ready: Pod[]; notReady: Pod[] }>();
+  for (const pod of [...pods].sort(byIp)) {
+    const ports = podPorts(svc, pod);
+    if (!ports.length) continue;
+    const key = canonicalJson(ports);
+    const g = groups.get(key) ?? { ports, ready: [], notReady: [] };
+    (isPodReady(pod) ? g.ready : g.notReady).push(pod);
+    groups.set(key, g);
+  }
+  return [...groups.values()].map((g) => ({
+    ...(g.ready.length ? { addresses: g.ready.map(address) } : {}),
+    ...(g.notReady.length ? { notReadyAddresses: g.notReady.map(address) } : {}),
+    ports: g.ports,
+  }));
 }
 
 function byIp(a: Pod, b: Pod): number {
@@ -146,19 +163,27 @@ function syncSlice(state: SimState, svc: Service, pods: Pod[]): void {
   const existing = listObjects(state, 'EndpointSlice', ns).find(
     (s) => s.metadata.labels?.[SERVICE_NAME_LABEL] === svc.metadata.name,
   );
-  const endpoints: EndpointSliceEndpoint[] = pods.sort(byIp).map((p) => ({
-    addresses: [p.status.podIP!],
-    conditions: { ready: isPodReady(p), serving: isPodReady(p), terminating: false },
-    ...(p.spec.nodeName ? { nodeName: p.spec.nodeName } : {}),
-    targetRef: { kind: 'Pod', name: p.metadata.name, namespace: ns, uid: p.metadata.uid },
-  }));
-  const ports = svc.spec.ports.map((sp) => ({
-    name: sp.name ?? '',
-    port: pods[0]
-      ? (resolveTargetPort(sp, pods[0]) ?? Number(sp.targetPort ?? sp.port))
-      : Number(sp.targetPort ?? sp.port),
-    protocol: sp.protocol ?? 'TCP',
-  }));
+  const sorted = [...pods].sort(byIp);
+  const endpoints: EndpointSliceEndpoint[] = sorted.map((p) => {
+    const terminating = isTerminating(p);
+    return {
+      addresses: [p.status.podIP!],
+      conditions: { ready: isPodReady(p) && !terminating, serving: isPodReady(p), terminating },
+      ...(p.spec.nodeName ? { nodeName: p.spec.nodeName } : {}),
+      targetRef: { kind: 'Pod', name: p.metadata.name, namespace: ns, uid: p.metadata.uid },
+    };
+  });
+  // Ports come from the first pod (all pods of one template resolve the same ports); unresolvable
+  // targetPorts are left out, so a typo gives a slice with no ports.
+  const ports = sorted[0]
+    ? podPorts(svc, sorted[0]).map((p) => ({ name: p.name ?? '', port: p.port, protocol: p.protocol }))
+    : svc.spec.ports.flatMap((sp) => {
+        const port =
+          typeof sp.targetPort === 'string' && !/^\d+$/.test(sp.targetPort)
+            ? undefined
+            : Number(sp.targetPort ?? sp.port);
+        return port === undefined ? [] : [{ name: sp.name ?? '', port, protocol: sp.protocol ?? 'TCP' }];
+      });
   if (existing) {
     if (
       canonicalJson(existing.endpoints) !== canonicalJson(endpoints) ||

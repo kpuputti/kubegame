@@ -1,7 +1,7 @@
 // ReplicaSet controller: keeps the number of matching pods equal to
 // spec.replicas, adopting orphans and creating/deleting pods as needed.
 
-import { recordEvent, refOf } from '../events';
+import { logSim, recordEvent, refOf } from '../events';
 import { defaultPodSpec, isPodActive, isPodAvailable, isPodReady, isTerminating } from '../kinds/pod';
 import { randomSuffix, randomUid } from '../names';
 import { matchesSelector } from '../selectors';
@@ -54,9 +54,44 @@ export function podFromTemplate(state: SimState, rs: ReplicaSet): Pod {
   };
 }
 
-/** Rank pods for deletion: earlier in the list = deleted first (like the real controller). */
-export function deletionRank(pods: Pod[], now: number): Pod[] {
+const DELETION_COST = 'controller.kubernetes.io/pod-deletion-cost';
+
+/** When the pod's Ready condition last became True (undefined if not ready). */
+function readyTime(p: Pod): number | undefined {
+  const c = p.status.conditions?.find((x) => x.type === 'Ready' && x.status === 'True');
+  return c?.lastTransitionTime;
+}
+
+/**
+ * logarithmicRankDiff: compare how long ago two times were in powers of two (of
+ * nanoseconds, like Go's time.Duration), so pods of similar age count as equal.
+ */
+function logRankDiff(t1: number, t2: number, now: number): number {
+  const rank = (t: number) => {
+    const d = (now - t) * 1e9;
+    return d > 0 ? Math.floor(Math.log2(d)) : -1;
+  };
+  return rank(t1) - rank(t2);
+}
+
+/**
+ * Rank pods for deletion, earliest = deleted first: ActivePodsWithRanks.Less in
+ * pkg/controller/controller_utils.go (with LogarithmicScaleDown, on by default).
+ * `related` are all pods of the same owner (all ReplicaSets of a Deployment); a pod
+ * sharing its node with more of them goes first.
+ */
+export function deletionRank(pods: Pod[], now: number, related: Pod[] = pods): Pod[] {
   const phaseRank = (p: Pod) => (p.status.phase === 'Pending' ? 0 : p.status.phase === 'Unknown' ? 1 : 2);
+  const onNode = new Map<string, number>();
+  for (const p of related) {
+    if (p.spec.nodeName && isPodActive(p))
+      onNode.set(p.spec.nodeName, (onNode.get(p.spec.nodeName) ?? 0) + 1);
+  }
+  const doubledUp = (p: Pod) => (p.spec.nodeName ? (onNode.get(p.spec.nodeName) ?? 0) : 0);
+  const cost = (p: Pod) => Number(p.metadata.annotations?.[DELETION_COST] ?? 0) || 0;
+  const restarts = (p: Pod) => Math.max(0, ...(p.status.containerStatuses ?? []).map((c) => c.restartCount));
+  const byUid = (a: Pod, b: Pod) =>
+    a.metadata.uid < b.metadata.uid ? -1 : a.metadata.uid > b.metadata.uid ? 1 : 0;
   return [...pods].sort((a, b) => {
     // 1. Unassigned before assigned.
     const ua = a.spec.nodeName ? 1 : 0;
@@ -68,16 +103,27 @@ export function deletionRank(pods: Pod[], now: number): Pod[] {
     const ra = isPodReady(a) ? 1 : 0;
     const rb = isPodReady(b) ? 1 : 0;
     if (ra !== rb) return ra - rb;
-    // 4. More restarts first.
-    const restarts = (p: Pod) =>
-      Math.max(0, ...(p.status.containerStatuses ?? []).map((c) => c.restartCount));
-    if (restarts(a) !== restarts(b)) return restarts(b) - restarts(a);
-    // 5. Newer before older.
-    if (a.metadata.creationTimestamp !== b.metadata.creationTimestamp) {
-      return b.metadata.creationTimestamp - a.metadata.creationTimestamp;
+    // 4. Lower pod-deletion-cost first.
+    if (cost(a) !== cost(b)) return cost(a) - cost(b);
+    // 5. Doubled up: more pods of the same owner on the node first.
+    if (doubledUp(a) !== doubledUp(b)) return doubledUp(b) - doubledUp(a);
+    // 6. Both ready: ready more recently first (in log2 buckets; ties by UID).
+    const ta = readyTime(a);
+    const tb = readyTime(b);
+    if (ra && rb && ta !== undefined && tb !== undefined && ta !== tb) {
+      const diff = logRankDiff(ta, tb, now);
+      return diff !== 0 ? diff : byUid(a, b);
     }
-    void now;
-    return a.metadata.name < b.metadata.name ? -1 : 1;
+    // 7. More restarts first.
+    if (restarts(a) !== restarts(b)) return restarts(b) - restarts(a);
+    // 8. Newer before older (in log2 buckets; ties by UID).
+    const ca = a.metadata.creationTimestamp;
+    const cb = b.metadata.creationTimestamp;
+    if (ca !== cb) {
+      const diff = logRankDiff(ca, cb, now);
+      return diff !== 0 ? diff : byUid(a, b);
+    }
+    return 0;
   });
 }
 
@@ -97,12 +143,12 @@ export function claimPods(state: SimState, rs: ReplicaSet): Pod[] {
           );
           if (pod.metadata.ownerReferences.length === 0) delete pod.metadata.ownerReferences;
           putObject(state, pod);
-          recordEvent(state, {
+          // The real controller only logs this (no Event), so it goes to the reasoning log.
+          logSim(state, {
             component: 'replicaset-controller',
             object: refOf(rs),
             reason: 'Released',
-            message: `Released pod ${pod.metadata.name}: its labels no longer match the selector`,
-            explain: `ReplicaSet ${rs.metadata.name}: pod ${pod.metadata.name} no longer matches selector, releasing it`,
+            message: `ReplicaSet ${rs.metadata.name}: pod ${pod.metadata.name} no longer matches selector, releasing it`,
           });
         }
       }
@@ -116,12 +162,11 @@ export function claimPods(state: SimState, rs: ReplicaSet): Pod[] {
       pod.metadata.ownerReferences = [...(pod.metadata.ownerReferences ?? []), controllerRef(rs)];
       putObject(state, pod);
       owned.push(pod);
-      recordEvent(state, {
+      logSim(state, {
         component: 'replicaset-controller',
         object: refOf(rs),
         reason: 'Adopted',
-        message: `Adopted pod ${pod.metadata.name}`,
-        explain: `ReplicaSet ${rs.metadata.name}: orphan pod ${pod.metadata.name} matches my selector, adopting it`,
+        message: `ReplicaSet ${rs.metadata.name}: orphan pod ${pod.metadata.name} matches my selector, adopting it`,
       });
     }
   }
@@ -152,7 +197,7 @@ export function runReplicaSetController(state: SimState): void {
         });
       }
     } else if (diff < 0) {
-      const victims = deletionRank(active, state.time).slice(0, -diff);
+      const victims = deletionRank(active, state.time, relatedPods(state, rs)).slice(0, -diff);
       victims.forEach((pod, i) => {
         markPodForDeletion(state, pod);
         recordEvent(state, {
@@ -200,4 +245,21 @@ export function markPodForDeletion(state: SimState, pod: Pod, gracePeriodSeconds
   pod.metadata.deletionTimestamp = state.time + grace;
   pod.metadata.deletionGracePeriodSeconds = grace;
   putObject(state, pod);
+}
+
+/** Pods of every ReplicaSet with the same controller as `rs` (the whole Deployment), or just its own. */
+function relatedPods(state: SimState, rs: ReplicaSet): Pod[] {
+  const owner = controllerOf(rs);
+  const ns = rs.metadata.namespace ?? 'default';
+  const siblings = owner
+    ? new Set(
+        listObjects(state, 'ReplicaSet', ns)
+          .filter((r) => controllerOf(r)?.uid === owner.uid)
+          .map((r) => r.metadata.uid),
+      )
+    : new Set([rs.metadata.uid]);
+  return listObjects(state, 'Pod', ns).filter((p) => {
+    const ref = controllerOf(p);
+    return ref !== undefined && siblings.has(ref.uid);
+  });
 }

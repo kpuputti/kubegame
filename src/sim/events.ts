@@ -68,6 +68,8 @@ export interface EventInput {
   host?: string;
   /** Optional friendlier line for the reasoning log; defaults to `message`. */
   explain?: string;
+  /** Event source component when it differs from the sim component's usual name. */
+  sourceComponent?: string;
 }
 
 /** client-go's EventAggregator: 10 distinct messages within 10 minutes get combined. */
@@ -84,7 +86,7 @@ const COMBINED_PREFIX = '(combined from similar events): ';
  */
 export function recordEvent(state: SimState, input: EventInput): void {
   const source = {
-    component: SOURCE_NAME[input.component] ?? input.component,
+    component: input.sourceComponent ?? SOURCE_NAME[input.component] ?? input.component,
     ...(input.host ? { host: input.host } : {}),
   };
   const type = input.type ?? 'Normal';

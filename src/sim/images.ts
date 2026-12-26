@@ -123,6 +123,21 @@ export function findImage(state: SimState, image: string): ImageInfo | undefined
   return state.images[normaliseImageRef(image)];
 }
 
+/**
+ * Kubernetes expands `$(VAR)` in command and args from the container's env
+ * before starting it; `$$` escapes a `$`, and unknown variables stay as typed.
+ */
+export function expandEnvRefs(arg: string, env: Container['env']): string {
+  const vars = new Map((env ?? []).map((e) => [e.name, e.value ?? '']));
+  return arg.replace(/\$\$|\$\(([A-Za-z_][A-Za-z0-9_]*)\)/g, (m, name: string | undefined) => {
+    if (m === '$$') return '$';
+    return vars.has(name!) ? vars.get(name!)! : m;
+  });
+}
+
+const NGINX_IMAGE = /^nginx(:|$)/;
+const NGINX_SERVER = /^(\/usr\/sbin\/)?nginx$|^\/docker-entrypoint\.sh$/;
+
 /** Images whose busybox userland has `nslookup` and `wget`. */
 const BUSYBOX_TOOLS = /^(busybox|alpine)(:|$)/;
 
@@ -134,8 +149,12 @@ const BUSYBOX_TOOLS = /^(busybox|alpine)(:|$)/;
 export function behaviourFor(state: SimState, container: Container, net?: NetResolver): ContainerBehaviour {
   const image = findImage(state, container.image);
   const base = image?.behaviour ?? { startupLogs: [] };
-  const argv = [...(container.command ?? []), ...(container.args ?? [])];
+  const argv = [...(container.command ?? []), ...(container.args ?? [])].map((a) =>
+    expandEnvRefs(a, container.env),
+  );
   if (argv.length > 0 && imageHasShell(container.image)) {
+    // nginx's entrypoint script execs its arguments; `nginx ...` itself is the default server.
+    if (NGINX_SERVER.test(argv[0]!) && NGINX_IMAGE.test(stripRegistry(container.image))) return base;
     const tools = BUSYBOX_TOOLS.test(stripRegistry(container.image)) ? net : undefined;
     return interpretCommand(argv, container.env, tools) ?? base;
   }

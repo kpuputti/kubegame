@@ -23,11 +23,17 @@ export interface NetResolver {
   wget(args: string[]): NetResult;
 }
 
-/** Images that have a shell and the usual utilities. */
-const SHELL_IMAGES = /^(busybox|alpine|ubuntu|debian)(:|$)/;
+/** Images that have /bin/sh and the usual utilities (nginx is Debian-based). */
+const SHELL_IMAGES = /^(busybox|alpine|ubuntu|debian|nginx)(:|$)/;
+/** Images whose default command is a shell (so `-it` with no command asks for a live shell). */
+const SHELL_DEFAULT_IMAGES = /^(busybox|alpine|ubuntu|debian)(:|$)/;
 
 export function imageHasShell(image: string): boolean {
   return SHELL_IMAGES.test(stripRegistry(image));
+}
+
+export function defaultCommandIsShell(image: string): boolean {
+  return SHELL_DEFAULT_IMAGES.test(stripRegistry(image));
 }
 
 export function stripRegistry(image: string): string {

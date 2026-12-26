@@ -11,7 +11,7 @@ import type { KubeEvent, Node, Pod, SimState, Taint, Toleration } from '../types
 /** podMaxInUnschedulablePodsDuration: unschedulable pods are retried at least this often. */
 const UNSCHEDULABLE_RETRY_SECONDS = 300;
 
-type FilterResult = { ok: true } | { ok: false; reason: string; preemptionHelps: boolean };
+type FilterResult = { ok: true } | { ok: false; reasons: string[]; preemptionHelps: boolean };
 
 function tolerates(tolerations: Toleration[] | undefined, taint: Taint): boolean {
   return (tolerations ?? []).some((t) => {
@@ -28,26 +28,26 @@ export function filterNode(
   podsByNode: Map<string, Pod[]>,
 ): FilterResult {
   if (node.spec.unschedulable) {
-    return { ok: false, reason: 'node(s) were unschedulable', preemptionHelps: false };
+    return { ok: false, reasons: ['node(s) were unschedulable'], preemptionHelps: false };
   }
   const blocking = (node.spec.taints ?? []).filter(
     (t) => (t.effect === 'NoSchedule' || t.effect === 'NoExecute') && !tolerates(pod.spec.tolerations, t),
   );
   if (blocking.length > 0)
-    return { ok: false, reason: 'node(s) had untolerated taint(s)', preemptionHelps: false };
+    return { ok: false, reasons: ['node(s) had untolerated taint(s)'], preemptionHelps: false };
   for (const [k, v] of Object.entries(pod.spec.nodeSelector ?? {})) {
     if (node.metadata.labels?.[k] !== v) {
       return {
         ok: false,
-        reason: "node(s) didn't match Pod's node affinity/selector",
+        reasons: ["node(s) didn't match Pod's node affinity/selector"],
         preemptionHelps: false,
       };
     }
   }
   const onNode = podsByNode.get(node.metadata.name) ?? [];
-  if (onNode.length + 1 > Number(node.status.allocatable.pods)) {
-    return { ok: false, reason: 'Too many pods', preemptionHelps: true };
-  }
+  // NodeResourcesFit keeps every failure reason ("Too many pods", "Insufficient cpu", ...).
+  const fit: string[] = [];
+  if (onNode.length + 1 > Number(node.status.allocatable.pods)) fit.push('Too many pods');
   const req = podRequests(pod);
   let usedCpu = 0;
   let usedMem = 0;
@@ -56,13 +56,11 @@ export function filterNode(
     usedCpu += r.cpu;
     usedMem += r.memory;
   }
-  if (req.cpu > 0 && usedCpu + req.cpu > parseCpu(node.status.allocatable.cpu)) {
-    return { ok: false, reason: 'Insufficient cpu', preemptionHelps: true };
-  }
+  if (req.cpu > 0 && usedCpu + req.cpu > parseCpu(node.status.allocatable.cpu)) fit.push('Insufficient cpu');
   if (req.memory > 0 && usedMem + req.memory > parseMemory(node.status.allocatable.memory)) {
-    return { ok: false, reason: 'Insufficient memory', preemptionHelps: true };
+    fit.push('Insufficient memory');
   }
-  return { ok: true };
+  return fit.length ? { ok: false, reasons: fit, preemptionHelps: true } : { ok: true };
 }
 
 /** Lower is better: spread replicas of the same owner, then prefer emptier nodes. */
@@ -84,7 +82,7 @@ function countReasons(reasons: string[]): string {
 /** The real FailedScheduling message (see fixtures/real/k8s/describe-pod-pending.txt). */
 export function failedSchedulingMessage(total: number, failures: FilterResult[]): string {
   const fails = failures.filter((f): f is Extract<FilterResult, { ok: false }> => !f.ok);
-  const nodesPart = `0/${total} nodes are available: ${countReasons(fails.map((f) => f.reason))}.`;
+  const nodesPart = `0/${total} nodes are available: ${countReasons(fails.flatMap((f) => f.reasons))}.`;
   const preemption = countReasons(
     fails.map((f) =>
       f.preemptionHelps

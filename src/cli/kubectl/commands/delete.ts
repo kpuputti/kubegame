@@ -49,6 +49,8 @@ export function runDelete(ctx: Kctx, words: string[]): number {
   let grace = int(flags, 'grace-period');
   if (bool(flags, 'now')) grace = 1;
   if (force && grace === undefined) grace = 0;
+  // kubectl turns --grace-period=0 into 1 unless --force is given (prevents accidental data loss).
+  if (grace === 0 && !force) grace = 1;
   if (grace !== undefined && grace < 0) grace = undefined;
 
   const targets: Target[] = [];

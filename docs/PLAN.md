@@ -74,7 +74,7 @@ Applies to every lesson in M6–M10.
 - [x] Docker sim: Dockerfile interpreter, layers and build cache, images, tags, registry, containers, ports, logs, exit codes.
 - [x] Unit tests for every component; behaviour tests that mirror the M1 scenarios; determinism test (same seed + same actions → identical state).
 - [x] `docs/SIMPLIFICATIONS.md` started; every known deviation listed.
-- [ ] **Gate**: `pnpm verify` green; coverage of `src/sim/` ≥ 90% lines; a fresh subagent reviews `src/sim/` against Kubernetes docs for behavioural errors and its findings are fixed.
+- [x] **Gate**: `pnpm verify` green; coverage of `src/sim/` ≥ 90% lines; a fresh subagent reviews `src/sim/` against Kubernetes docs for behavioural errors and its findings are fixed.
 
 ## M3: CLIs (`src/cli/`)
 
@@ -162,4 +162,5 @@ Applies to every lesson in M6–M10.
 
 - 2026-12-26 M0 passed: Vite 8 + React 19 + TS 6 shell, hash router, dark tokens, lint/format/unit/build/e2e in `pnpm verify`; DevTools check at 1280 and 1920 clean.
 - 2026-12-26 M1 passed: capture script re-ran cleanly end to end (docker + k8s, ~25 min) against kind `kubegame` (node v1.37.0, kubectl v1.38.0, Docker 29.10.2); 20 docker + 55 kubectl fixture files incl. crash-loop timeline and node failure; no kind cluster left; no host containers in fixtures.
+- 2026-12-26 M2 passed: `src/sim/` line coverage 95.3%; fresh-subagent review found 12 verified issues (deployment conditions, proportional scaling, nginx command override, named targetPort, ranking, …), all fixed with tests (docs/reviews/sim.md); `pnpm verify` green.
 - 2026-12-26 M3 passed: kubectl + docker CLIs, router with builtins and tab completion; 55 kubectl golden scenarios + crash-loop tolerance test and the docker golden suite pass, every known difference documented in SIMPLIFICATIONS; `pnpm verify` green.

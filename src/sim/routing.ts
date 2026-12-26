@@ -73,7 +73,10 @@ export function routeRequest(state: SimState, host: string, namespace = 'default
   const pod = getObject(state, 'Pod', ep.podName, target.service.metadata.namespace)!;
   const container = pod.spec.containers[0]!;
   const behaviour = behaviourFor(state, container);
-  if (behaviour.listensOn && !behaviour.listensOn.includes(ep.port)) {
+  const listens = behaviour.listensOn
+    ? behaviour.listensOn.includes(ep.port)
+    : behaviour.response !== undefined;
+  if (!listens) {
     return {
       ok: false,
       reason: 'connection-refused',

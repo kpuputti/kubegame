@@ -12,7 +12,7 @@ import { toYamlText, toJsonText, type JsonObject } from '../serialize';
 import { outputFormat } from './get';
 import { runCreateFromFiles } from './apply';
 import { runAttached } from './runAttach';
-import { imageHasShell } from '../../../sim/shell';
+import { defaultCommandIsShell } from '../../../sim/shell';
 
 type Manifest = JsonObject;
 
@@ -178,7 +178,7 @@ export function runRun(ctx: Kctx, words: string[]): number {
 
 /** `-it` with no command on a shell image, or with just `sh`/`bash`, asks for a live shell. */
 function isInteractiveShell(image: string, argv: string[]): boolean {
-  if (argv.length === 0) return imageHasShell(image);
+  if (argv.length === 0) return defaultCommandIsShell(image);
   return argv.length === 1 && /^(\/bin\/)?(sh|bash|ash)$/.test(argv[0]!);
 }
 

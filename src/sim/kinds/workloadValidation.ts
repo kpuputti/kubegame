@@ -65,6 +65,17 @@ function validateWorkload(
       });
     }
   }
+  if (
+    obj.kind === 'Deployment' &&
+    obj.spec.strategy?.type === 'Recreate' &&
+    obj.spec.strategy.rollingUpdate
+  ) {
+    errs.push({
+      type: 'Forbidden',
+      field: 'spec.strategy.rollingUpdate',
+      detail: "may not be specified when strategy `type` is 'Recreate'",
+    });
+  }
   if (old && (old.kind === 'Deployment' || old.kind === 'ReplicaSet') && !empty) {
     if (canonicalJson(old.spec.selector) !== canonicalJson(sel)) {
       // Selectors of apps/v1 workloads can't change after creation.
