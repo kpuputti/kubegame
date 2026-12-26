@@ -38,7 +38,7 @@ export const quiz: QuizDef = {
           id: 'runs',
           text: 'Three `docker run -d` commands, one for each copy',
           explanation:
-            'Each command is a step that runs once. If a copy dies later, nothing remembers that three were wanted.',
+            'Each command is a step that runs once. A restart policy can restart a copy on the same machine, but nothing remembers that three were wanted, or runs them elsewhere.',
         },
         {
           id: 'script',
@@ -80,7 +80,7 @@ export const quiz: QuizDef = {
       id: 'delete-one',
       kind: 'predict',
       prompt:
-        'A Deployment keeps 3 copies of sprout-api running. You delete one of its Pods with `kubectl delete pod`. How many sprout-api Pods are ready 20 seconds later?',
+        'A Deployment keeps 3 copies of sprout-api running. You delete one of its Pods with `kubectl delete pod`. How many sprout-api Pods are ready 20 seconds after the delete command finishes?',
       stepRef: 'heal',
       setup: () => running3(41),
       run: (state) => [`kubectl delete pod ${sproutPods(state)[0]!.metadata.name}`],
@@ -91,13 +91,13 @@ export const quiz: QuizDef = {
           text: 'Three: a new Pod replaced the deleted one',
           correct: true,
           explanation:
-            'Right. The Deployment wants three, sees two and creates one. The new Pod gets a new name.',
+            'Right. Three are wanted, two are left, so a controller creates one more. The new Pod gets a new name.',
         },
         {
           id: 'two',
           text: 'Two: you deleted one, and nothing brings it back',
           explanation:
-            'That’s what happens with a Pod created by hand (lesson 6). A Deployment’s controller notices the gap and fills it.',
+            'That’s what happens with a Pod created by hand (lesson 6). A Deployment’s Pods are watched by a controller that notices the gap and fills it.',
         },
         {
           id: 'four',

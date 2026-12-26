@@ -189,6 +189,61 @@ export const LESSON_03: LessonFlow = {
   },
 };
 
+const deployment = (replicas: number, version: string) => `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-api
+spec:
+  replicas: ${replicas}
+  selector:
+    matchLabels:
+      app: sprout-api
+  template:
+    metadata:
+      labels:
+        app: sprout-api
+    spec:
+      containers:
+        - name: sprout-api
+          image: registry.sproutwise.example/sprout-api:${version}
+`;
+
+export const LESSON_04: LessonFlow = {
+  link: /Lesson 4: Desired state/,
+  id: '04-desired-state',
+  title: 'Desired state',
+  steps: 4,
+  solve: async (page) => {
+    await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await replaceEditorText(page, deployment(3, '1.1'));
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'running and ready (done)' })).toBeVisible({
+      timeout: 30_000,
+    });
+    await typeCommand(page, 'kubectl get pods');
+    // Delete one of the 1.1 Pods (the 1.1 template hash comes first in the name).
+    const text = (await terminalOutput(page).textContent()) ?? '';
+    const name = /sprout-api-869c5749bf-[a-z0-9]{5}/.exec(text)?.[0];
+    expect(name).toBeTruthy();
+    await typeCommand(page, `kubectl delete pod ${name}`);
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('Which of these is declarative?')) {
+      await answerChoice(page, correct ? 'A file that says' : 'Three docker run');
+    } else if (prompt.includes('What does its controller do?')) {
+      await answerChoice(page, correct ? 'Nothing, but it keeps watching' : 'It stops for good');
+    } else if (prompt.includes('20 seconds after the delete')) {
+      await answerPredict(page, correct ? 'Three: a new Pod' : 'Two: you deleted one');
+    } else if (prompt.includes('One minute later')) {
+      await answerPredict(page, correct ? 'the last thing' : 'already deleting it');
+    } else if (prompt.includes('four copies')) {
+      if (correct) await replaceEditorText(page, deployment(4, '1.1'));
+      await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    } else unknown(prompt);
+  },
+};
+
 export const LESSON_06: LessonFlow = {
   link: /Lesson 6: Pods/,
   id: '06-pods',

@@ -45,3 +45,21 @@ test('shows an @edit as a note between commands', () => {
   expect(session.textContent).toContain('edit hello.yaml: nginx:1.27 → nginx:1.28');
   expect(session.textContent).toContain('pod/hello configured');
 });
+
+test('showFiles={false} hides the file card but still uses the file, and node faults show as notes', () => {
+  render(
+    <Transcript
+      files={{
+        'hello.yaml':
+          'apiVersion: v1\nkind: Pod\nmetadata:\n  name: hello\nspec:\n  containers:\n    - name: hello\n      image: nginx:1.27\n',
+      }}
+      showFiles={false}
+      lines={['kubectl apply -f hello.yaml', '@node-down node-2']}
+      caption="Hidden file"
+    />,
+  );
+  expect(screen.queryByLabelText('File hello.yaml')).toBeNull();
+  const session = screen.getByRole('group', { name: 'Hidden file' });
+  expect(session.textContent).toContain('pod/hello created');
+  expect(session.textContent).toContain('node-2 loses power');
+});

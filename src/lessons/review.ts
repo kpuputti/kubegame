@@ -21,17 +21,19 @@ export function renderForReview(source: string, puzzle: PuzzleDef, quiz: QuizDef
       lines,
       files,
       show = [],
+      showFiles = true,
       ...spec
     } = props as unknown as {
       lines: string[];
       files?: Record<string, string>;
       show?: string[];
+      showFiles?: boolean;
     } & StartSpec;
     const start = startState({ ...spec, ...(files ? { files } : {}) });
     out.push(`## Transcript ${n}`, '');
     const cards: [string, string][] = [
       ...show.map((f): [string, string] => [f, start.files[f] ?? '']),
-      ...Object.entries(files ?? {}),
+      ...(showFiles ? Object.entries(files ?? {}) : []),
     ];
     for (const [name, content] of cards) out.push(`--- ${name} ---`, content.trimEnd(), '---');
     for (const e of buildTranscript(lines, { state: start })) {

@@ -14,6 +14,8 @@ export interface TranscriptProps {
   lines: string[];
   /** Files in the working directory (shown above the session), e.g. a manifest to apply. */
   files?: Record<string, string>;
+  /** Show `files` above the session (default true). Turn off when the text already showed the same file. */
+  showFiles?: boolean;
   seed?: number;
   nodes?: number;
   /** Run on a Docker machine with the course's images; `{ pulled: [...] }` to have some already pulled, `{ apps: true }` for sprout-api/sprout-web on the registry. */
@@ -46,6 +48,7 @@ function OutputLines({ text, highlight }: { text: string; highlight: readonly st
 export function Transcript({
   lines,
   files,
+  showFiles = true,
   seed,
   nodes,
   docker,
@@ -63,7 +66,7 @@ export function Transcript({
   }, [key]);
   const cards: [string, string][] = [
     ...show.map((name): [string, string] => [name, startFiles[name] ?? '']),
-    ...Object.entries(files ?? {}),
+    ...(showFiles ? Object.entries(files ?? {}) : []),
   ];
   return (
     <figure className={styles.transcript}>

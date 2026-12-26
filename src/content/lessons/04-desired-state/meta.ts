@@ -27,12 +27,11 @@ export const meta: LessonMeta = {
     },
     {
       term: 'Desired state',
-      definition:
-        "What you've asked the cluster for, stored in each object's spec (for example, replicas: 3).",
+      definition: "What you've asked the cluster for, stored in an object's spec (for example, replicas: 3).",
     },
     {
       term: 'Current state',
-      definition: "What is really happening in the cluster right now, reported in each object's status.",
+      definition: "What is really happening in the cluster right now, reported in an object's status.",
     },
     {
       term: 'Controller',
@@ -60,6 +59,14 @@ export const meta: LessonMeta = {
       description: 'Show how many of the Pods you asked for are ready.',
     },
     { command: 'kubectl get nodes', description: "List the cluster's nodes and whether each one is Ready." },
+    {
+      command: 'kubectl get pods',
+      description: 'List the Pods. Add -o wide to see which node each one runs on.',
+    },
+    {
+      command: 'kubectl delete pod <name>',
+      description: 'Delete a Pod. A Deployment notices and has it replaced.',
+    },
   ],
   sources: [
     {
@@ -80,6 +87,12 @@ export const meta: LessonMeta = {
       title: 'Nodes: node status and heartbeats',
       url: 'https://kubernetes.io/docs/concepts/architecture/nodes/',
     },
+    { title: 'Node status', url: 'https://kubernetes.io/docs/reference/node/node-status/' },
+    {
+      title: 'Pods stuck Terminating on an unreachable node',
+      url: 'https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/',
+    },
+    { title: 'Pods', url: 'https://kubernetes.io/docs/concepts/workloads/pods/' },
     {
       title: 'Taints and tolerations: taint based evictions',
       url: 'https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions',

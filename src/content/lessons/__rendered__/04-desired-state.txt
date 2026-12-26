@@ -38,25 +38,6 @@ sprout-api   3/3     3            3           20s
 
 ## Transcript 2
 
---- sprout-api.yaml ---
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: sprout-api
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: sprout-api
-  template:
-    metadata:
-      labels:
-        app: sprout-api
-    spec:
-      containers:
-        - name: sprout-api
-          image: registry.sproutwise.example/sprout-api:1.1
----
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
 … 20 seconds later
@@ -73,25 +54,6 @@ sprout-api-869c5749bf-h6t7l   1/1     Running             0          20s
 
 ## Transcript 3
 
---- sprout-api.yaml ---
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: sprout-api
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: sprout-api
-  template:
-    metadata:
-      labels:
-        app: sprout-api
-    spec:
-      containers:
-        - name: sprout-api
-          image: registry.sproutwise.example/sprout-api:1.1
----
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
 … 20 seconds later
@@ -110,25 +72,6 @@ sprout-api-869c5749bf-h6t7l   1/1     Running   0          50s
 
 ## Transcript 4
 
---- sprout-api.yaml ---
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: sprout-api
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: sprout-api
-  template:
-    metadata:
-      labels:
-        app: sprout-api
-    spec:
-      containers:
-        - name: sprout-api
-          image: registry.sproutwise.example/sprout-api:1.1
----
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
 … 20 seconds later
@@ -161,7 +104,7 @@ sprout-api-869c5749bf-h6t7l   1/1     Running       0          6m20s   10.244.2.
 
 $ kubectl get pods
 NAME                          READY   STATUS    RESTARTS   AGE
-sprout-api-56cc499684-8zps2   1/1     Running   0          30s
+sprout-api-869c5749bf-8zps2   1/1     Running   0          30s
 $ kubectl get deployment sprout-api
 NAME         READY   UP-TO-DATE   AVAILABLE   AGE
 sprout-api   1/1     1            1           30s
@@ -183,7 +126,7 @@ spec:
     spec:
       containers:
         - name: sprout-api
-          image: registry.sproutwise.example/sprout-api:1.0
+          image: registry.sproutwise.example/sprout-api:1.1
 ---
 
 ## Quiz outcomes

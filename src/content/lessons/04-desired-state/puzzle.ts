@@ -29,7 +29,7 @@ spec:
           image: ${SPROUT_API}:${version}
 `;
 
-const START = manifest(1, '1.0');
+const START = manifest(1, '1.1');
 
 /** The Deployment asks for three copies of sprout-api 1.1. */
 function asksForThree(state: SimState): boolean {
@@ -54,8 +54,8 @@ function threeReady(state: SimState): boolean {
 export const puzzle: PuzzleDef = {
   title: 'Three copies, kept true',
   brief:
-    `Kit's practice cluster runs one copy of the old sprout-api 1.0, from the manifest open in the editor as \`${FILE}\`. ` +
-    'Change the description so it asks for three copies of sprout-api 1.1, and apply it. ' +
+    `Kit's practice cluster runs one copy of sprout-api 1.1, from the manifest open in the editor as \`${FILE}\`. ` +
+    'One copy is a single point of failure. Change the description so it asks for three copies, and apply it. ' +
     'Then test the loop: delete one of the Pods by hand and check that three are ready again.',
   setup: () => {
     const start = createState({ seed: 4, images: sproutwiseImages(), files: { [FILE]: START } });
@@ -66,7 +66,7 @@ export const puzzle: PuzzleDef = {
   goals: [
     {
       id: 'desired',
-      label: 'The sprout-api Deployment asks for 3 replicas of sprout-api:1.1',
+      label: 'The sprout-api Deployment asks for 3 replicas',
       check: ({ state }) => asksForThree(state),
     },
     {
@@ -78,7 +78,7 @@ export const puzzle: PuzzleDef = {
       id: 'heal',
       label: 'You deleted a sprout-api Pod, and three are ready again',
       check: ({ state, history }) => {
-        // The deletion must come after your first apply (the description change).
+        // The deletion must come after your first apply. Any sprout-api Pod you delete is the Deployment's, so it gets replaced.
         const applied = history.findIndex((h) => h.exitCode === 0 && /^kubectl\s+apply\b/.test(h.command));
         const deleted = history.some(
           (h, i) =>
@@ -93,9 +93,9 @@ export const puzzle: PuzzleDef = {
   ],
   rules: [useAManifest],
   hints: [
-    'Describe the result, not the steps. Which two lines in the manifest say how many copies and which version?',
-    'Set `replicas: 3` and change the image tag from `1.0` to `1.1`, then press Apply. When `kubectl get pods` shows three Pods Running, copy one of their names.',
-    `Edit the manifest to \`replicas: 3\` and \`image: ${WANT_IMAGE}\`, press Apply, wait for three Running Pods in \`kubectl get pods\`, ` +
+    'Describe the result, not the steps. Which line in the manifest says how many copies to run?',
+    'Set `replicas: 3` and press Apply. When `kubectl get pods` shows three Pods Running, delete one: type `kubectl delete pod sprout-api-` and press Tab to complete a name.',
+    'Change `replicas: 1` to `replicas: 3` in the editor, press Apply, wait for three Running Pods in `kubectl get pods`, ' +
       'then run `kubectl delete pod` followed by one of the names. A new Pod replaces it.',
   ],
   suggestions: ['kubectl get pods', 'kubectl get deployment sprout-api', `kubectl apply -f ${FILE}`],
@@ -111,7 +111,7 @@ export const puzzle: PuzzleDef = {
     `@write ${FILE}`,
     `kubectl apply -f ${FILE}`,
     '@wait 40',
-    'kubectl delete pod sprout-api-869c5749bf-5n7rp',
+    'kubectl delete pod sprout-api-869c5749bf-8zps2',
     '@wait 20',
   ],
   solutionFiles: { [FILE]: manifest(3, '1.1') },
