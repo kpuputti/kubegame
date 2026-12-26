@@ -20,7 +20,11 @@ const BOXES: Record<Component, { x: number; y: number; label: string; sub: strin
 
 const center = (c: Component) => ({ x: BOXES[c].x + BOX_W / 2, y: BOXES[c].y + BOX_H / 2 });
 
-const STEP_MS = 2600;
+/** How long a step stays up while playing: long enough to read its caption (about 4 words a second), at least 4 s. */
+export function stepMs(caption: string): number {
+  const words = caption.split(/\s+/).filter(Boolean).length;
+  return Math.max(4000, Math.round(words * 250) + 1500);
+}
 
 export interface ControlPlaneLayerProps {
   flow?: ApiFlow | undefined;
@@ -86,7 +90,8 @@ function Components({
 
 function FlowPlayer({ story, command }: { story: FlowStory; command: string }) {
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  // Starts paused on step 1: the learner steps through, or presses "Play steps".
+  const [playing, setPlaying] = useState(false);
   const [run, setRun] = useState(0);
   const reduce = useReducedMotion() ?? false;
   const last = story.steps.length - 1;
@@ -97,9 +102,9 @@ function FlowPlayer({ story, command }: { story: FlowStory; command: string }) {
     const t = setTimeout(() => {
       if (index >= last) setPlaying(false);
       else setIndex(index + 1);
-    }, STEP_MS);
+    }, stepMs(current.caption));
     return () => clearTimeout(t);
-  }, [playing, index, last]);
+  }, [playing, index, last, current.caption]);
 
   const from = center(current.from);
   const to = center(current.to);
@@ -178,7 +183,7 @@ function FlowPlayer({ story, command }: { story: FlowStory; command: string }) {
           onClick={() => setPlaying(!playing)}
           disabled={!playing && index === last}
         >
-          {playing ? 'Pause' : 'Play'}
+          {playing ? 'Pause steps' : 'Play steps'}
         </button>
       </div>
     </>

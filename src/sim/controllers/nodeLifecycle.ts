@@ -117,7 +117,7 @@ export function runNodeLifecycle(state: SimState): void {
           // pkg/controller/tainteviction records with its own controller name.
           sourceComponent: 'taint-eviction-controller',
           message: `Marking for deletion Pod ${pod.metadata.namespace ?? 'default'}/${pod.metadata.name}`,
-          explain: `Taint eviction: ${pod.metadata.name} tolerated ${UNREACHABLE} for ${after}s and time is up; deleting it so its controller can replace it`,
+          explain: `taint-eviction-controller: ${pod.metadata.name} tolerated ${UNREACHABLE} for ${after}s and time is up; deleting it so its controller can replace it`,
         });
       }
     }

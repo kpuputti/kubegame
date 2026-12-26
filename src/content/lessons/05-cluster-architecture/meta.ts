@@ -18,7 +18,7 @@ export const meta: LessonMeta = {
     {
       term: 'Control plane',
       definition:
-        'The parts of Kubernetes that store the desired state and make decisions about the cluster: the API server, etcd, the scheduler and the controller manager.',
+        'The parts of Kubernetes that store the desired state and make decisions about the cluster: the API server, etcd, the scheduler and the controller manager (plus a cloud controller manager on clusters run by a cloud provider).',
     },
     {
       term: 'Worker node',

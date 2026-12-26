@@ -60,12 +60,12 @@ Lease:
   AcquireTime:     <unset>
   RenewTime:       Mon, 02 Mar 2026 09:00:20 +0000
 Conditions:
-  Type            Status   LastHeartbeatTime                LastTransitionTime               Reason             Message
-  ----            ------   -----------------                ------------------               ------             -------
-  MemoryPressure  Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  DiskPressure    Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  PIDPressure     Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  Ready           Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  Type             Status    LastHeartbeatTime                 LastTransitionTime                Reason              Message
+  ----             ------    -----------------                 ------------------                ------              -------
+  MemoryPressure   Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  DiskPressure     Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  PIDPressure      Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  Ready            Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
 Addresses:
   InternalIP:  172.18.0.4
   Hostname:    node-3
@@ -141,12 +141,12 @@ Lease:
   AcquireTime:     <unset>
   RenewTime:       Mon, 02 Mar 2026 09:00:20 +0000
 Conditions:
-  Type            Status   LastHeartbeatTime                LastTransitionTime               Reason             Message
-  ----            ------   -----------------                ------------------               ------             -------
-  MemoryPressure  Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  DiskPressure    Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  PIDPressure     Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
-  Ready           Unknown  Mon, 02 Mar 2026 09:00:01 +0000  Mon, 02 Mar 2026 09:01:11 +0000  NodeStatusUnknown  Kubelet stopped posting node status.
+  Type             Status    LastHeartbeatTime                 LastTransitionTime                Reason              Message
+  ----             ------    -----------------                 ------------------                ------              -------
+  MemoryPressure   Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  DiskPressure     Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  PIDPressure      Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  Ready            Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
 Addresses:
   InternalIP:  172.18.0.4
   Hostname:    node-3

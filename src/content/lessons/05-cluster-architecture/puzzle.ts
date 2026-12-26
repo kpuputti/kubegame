@@ -51,8 +51,9 @@ export const puzzle: PuzzleDef = {
   title: 'Fire drill',
   brief:
     `Kit unplugged \`${DOWN_NODE}\` four and a half minutes ago, on purpose. ` +
-    `Ask the cluster what it knows about \`${DOWN_NODE}\`, wait for the control plane to replace the test sprout-api Pod that ran there, and find out from the new Pod's events (filtered by its name, as in the lesson) which parts placed and started it. ` +
-    `Then plug \`${DOWN_NODE}\` back in (the button unlocks once the replacement is running) and check that the cluster tidies up after itself. Tick "Control plane" above the diagram to watch each command travel.`,
+    `Ask the cluster what it knows about \`${DOWN_NODE}\`, wait for the control plane to replace the test sprout-api Pod that ran there, and find out from the new Pod's events which parts placed and started it. ` +
+    `Then plug \`${DOWN_NODE}\` back in (the button unlocks once the replacement is running) and check that the cluster tidies up after itself. ` +
+    'Tick "Control plane" above the diagram to watch each kubectl command travel; the Reasoning log shows what the controllers do on their own. The speed control above the diagram makes the waiting shorter.',
   setup: () => drill(5, DOWN_FOR),
   enabled: { kubectl: true, docker: false },
   controlPlane: true,
@@ -78,7 +79,8 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'trail',
-      label: "You read the replacement Pod's events: who scheduled it, and who started it",
+      label:
+        "You read the replacement Pod's events, by its name (kubectl describe pod, or get events filtered by name): who scheduled it, and who started it",
       check: ({ state, history }) => {
         const names = replacements(state);
         return history.some(
@@ -98,9 +100,9 @@ export const puzzle: PuzzleDef = {
   rules: [noManualPodDeletes],
   hints: [
     `\`kubectl get nodes\` gives one word about each node. \`kubectl describe node\` followed by a node's name gives the details: look at Conditions and Taints.`,
-    `Run \`kubectl get pods -o wide\` every so often. Once a new Pod is running on another node, the "Plug ${DOWN_NODE} back in" button unlocks. Look up that Pod's events by name, as in the lesson.`,
-    `Run \`kubectl describe node ${DOWN_NODE}\`. Wait about a minute and a half, until \`kubectl get pods -o wide\` shows a new Pod on another node. ` +
-      `Run \`kubectl get events --field-selector involvedObject.name=\` followed by that Pod's name. Then press "Plug ${DOWN_NODE} back in" and wait until the Terminating Pod is gone.`,
+    `Run \`kubectl get pods -o wide\` every so often. Once a new Pod is running on another node, the "Plug ${DOWN_NODE} back in" button unlocks. \`kubectl describe pod\` with that Pod's name shows its events, with who wrote each one in the From column. (If the node already had the image, there's no Pulling event.)`,
+    `Run \`kubectl describe node ${DOWN_NODE}\`. Wait about a minute and a half (or speed up time), until \`kubectl get pods -o wide\` shows a new Pod on another node. ` +
+      `Run \`kubectl describe pod\` followed by that Pod's name (copy it from the list). Then press "Plug ${DOWN_NODE} back in" and wait until the Terminating Pod is gone.`,
   ],
   suggestions: ['kubectl get nodes', `kubectl describe node ${DOWN_NODE}`, 'kubectl get pods -o wide'],
   win: [

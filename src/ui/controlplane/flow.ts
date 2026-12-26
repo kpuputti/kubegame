@@ -144,7 +144,7 @@ function watcherSteps(c: ApiCall): FlowStep[] {
           step(
             'apiserver',
             'node',
-            'The kubelet on the Pod’s node sees it is terminating. It sends SIGTERM to the containers and waits up to the grace period.',
+            'The kubelet on the Pod’s node sees it is terminating. It asks the containers to stop, and forces them after the grace period (30 seconds by default).',
           ),
           step(
             'node',
@@ -158,18 +158,22 @@ function watcherSteps(c: ApiCall): FlowStep[] {
           step(
             'apiserver',
             'controllers',
-            `The garbage collector (in kube-controller-manager) sees objects whose owner ${c.kind} is gone.`,
+            `The garbage collector (in kube-controller-manager) sees objects whose owner, the ${c.kind}, is gone.`,
           ),
           step(
             'controllers',
             'apiserver',
-            'It deletes the dependents through the API server (kubectl’s default is background cascading deletion).',
+            `It deletes the objects the ${c.kind} owned through the API server (kubectl returns without waiting for this).`,
           ),
           step('apiserver', 'node', 'Kubelets see their Pods terminating and stop the containers.'),
         ];
       case 'Service':
         return [
-          step('apiserver', 'controllers', 'The garbage collector removes the Service’s EndpointSlices.'),
+          step(
+            'apiserver',
+            'controllers',
+            'The garbage collector removes the Service’s EndpointSlices (its lists of Pod addresses).',
+          ),
           step('apiserver', 'node', 'kube-proxy on every node removes the forwarding rules for the Service.'),
         ];
       default:

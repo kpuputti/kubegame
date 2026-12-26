@@ -136,17 +136,17 @@ export const quiz: QuizDef = {
           text: 'They keep running and serving, but nothing new can be created, changed or replaced until the control plane is back',
           correct: true,
           explanation:
-            'Right. Each kubelet keeps running the Pods it already has, and even restarts crashed containers. But kubectl can’t reach the cluster, and if a node fails now, nothing replaces its Pods. That’s why production clusters run the control plane on several machines. (Apps that need the Kubernetes API itself are the exception.)',
+            'Right. Each kubelet keeps running the Pods it already has, and even restarts crashed containers. But kubectl can’t reach the cluster, and if a node fails now, nothing replaces its Pods. That’s why production clusters run the control plane on several machines. (Apps that need the Kubernetes API itself are the exception, and so are apps that rely on a cluster service that ran on that machine, such as the cluster’s DNS on some small clusters.)',
         },
         {
           id: 'stop',
-          text: 'They all stop, because the kubelets lose contact with the API server',
+          text: 'They all stop within a few minutes, because the kubelets lose contact with the API server and shut their containers down',
           explanation:
             'The containers run on the nodes, and the kubelets keep them going. Losing the control plane stops changes, not the apps that are already running.',
         },
         {
           id: 'elect',
-          text: 'The kubelets choose one worker node to take over as the new control plane',
+          text: 'The kubelets choose one worker node to take over as the new control plane, and the Pods carry on there',
           explanation:
             'Kubelets don’t do that. A cluster survives losing a control-plane machine only if it was set up with several (usually three).',
         },

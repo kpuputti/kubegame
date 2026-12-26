@@ -61,13 +61,14 @@ export function describeNode(state: SimState, node: Node): string {
   w.line(1, 'Type', 'Status', 'LastHeartbeatTime', 'LastTransitionTime', 'Reason', 'Message');
   w.line(1, '----', '------', '-----------------', '------------------', '------', '-------');
   for (const c of node.status.conditions) {
+    // kubectl's format is "%v \t%v \t%s \t%s \t%v \t%v": every data cell but the last ends in a space.
     w.line(
       1,
-      c.type,
-      c.status,
-      describeTime(c.lastHeartbeatTime),
-      describeTime(c.lastTransitionTime),
-      c.reason,
+      `${c.type} `,
+      `${c.status} `,
+      `${describeTime(c.lastHeartbeatTime)} `,
+      `${describeTime(c.lastTransitionTime)} `,
+      `${c.reason} `,
       c.message,
     );
   }

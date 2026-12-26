@@ -27,11 +27,16 @@ test('lesson 5: story → steps → fire drill with the control plane layer → 
   const steps = ['Two kinds of machine', 'Who does what', 'One command, step by step', 'When a part fails'];
   for (const [i, title] of steps.entries()) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    if (i === 0)
+    if (i === 1)
       await expect(page.getByText('kubegame-control-plane   Ready    control-plane')).toBeVisible();
     if (i === 2) {
       await page.getByRole('button', { name: 'Play simulation' }).first().click();
       await page.waitForTimeout(1500);
+      // The layer waits on step 1 until the learner moves it on.
+      const layer = page.getByRole('region', { name: 'Control plane' });
+      await expect(layer.getByText(/^Step 1 of/)).toBeVisible();
+      await layer.getByRole('button', { name: 'Next step →' }).click();
+      await expect(layer.getByText(/^Step 2 of/)).toBeVisible();
     }
     await page.screenshot({ path: `${SHOTS}/2-step${i + 1}.png`, fullPage: true });
     if (i < steps.length - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();

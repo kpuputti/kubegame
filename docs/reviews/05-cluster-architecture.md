@@ -94,3 +94,37 @@ next minute (`fixtures/real/notes/node-return.txt`).
 | 10 | minor | Simulated faults keep containers unreachable but the sim doesn't say so. | SIMPLIFICATIONS "Node power loss" row. |
 
 Majors were found, so round 3 runs.
+
+## Round 3 (2026-12-26)
+
+Fresh reviewers, same inputs and checklist as round 2.
+
+### Technical reviewer: 0 critical, 1 major, 8 minor
+
+| Sev | Finding | Resolution |
+| --- | --- | --- |
+| major | The "Kubelet" layer caption said SIGTERM-then-kill as if the kubelet signals processes itself, and the garbage-collector caption suggested kubectl waits for dependents. | Captions: "It asks the containers to stop, and forces them after the grace period (30 seconds by default)"; the garbage collector "deletes the objects the Deployment owned through the API server (kubectl returns without waiting for this)". |
+| minor | Eviction reasoning didn't name the controller that does it. | Reasoning log prefix `taint-eviction-controller:`. |
+| minor | `describe node` Conditions columns drifted from kind by one space. | Fixed, with a column test against `fixtures/real/k8s/describe-node.txt`. |
+| minor | The automatic 5-minute NoExecute toleration wasn't explained. | Taints bullet explains it and where it shows (Tolerations in `describe pod`). |
+| minor | Control plane term missed the cloud controller manager. | Added. |
+| minor | `api-down` explanation needed the cluster DNS caveat. | Added. |
+| minor | "Nothing moves back" not said in the failure step. | "When `node-3` comes back, nothing moves back to it: Kubernetes never moves a running Pod." |
+| minor | Pull-time rounding in SIMPLIFICATIONS imprecise. | "Pull time" row restated. |
+| minor | `kube-system` listing in the sim vs the static block. | Callout that the simulator prints a note instead of a list. |
+
+### Learner reviewer: 0 critical, 4 major, 13 minor
+
+| Sev | Finding | Resolution |
+| --- | --- | --- |
+| major | The control plane layer auto-advances faster than a caption can be read. | The layer starts paused on step 1; "Next step →" / "← Previous step" move by hand, "Play steps" gives each step `max(4 s, 250 ms per word + 1.5 s)`. Unit test `ControlPlaneLayer.test.tsx`; e2e checks it stays on step 1 until "Next step →". |
+| major | Step 1 mixes Sproutwise's nodes with kind's control-plane node and the kube-system list. | Step 1 shows only Sproutwise; the kind blocks moved to a new "A real control plane" section at the end of step 2. |
+| major | Captions use jargon (SIGTERM, EndpointSlice). | Plain-language captions ("its lists of Pod addresses"). |
+| major | The trail goal and hints didn't say how to find who scheduled and started the Pod. | Goal label names `kubectl describe pod` or name-filtered `get events`; hints point at the From column and the missing Pulling event when the image is present. |
+| minor | Several wording, gloss and continuity fixes (the `default/` namespace prefix in events, "test run of sprout-api", "Press Play above the diagram…", node controller gloss, brief mentions the Reasoning log and the speed control, longer `api-down` wrong options). | Fixed. |
+| minor | Tab completion isn't available for long Pod names. | Not fixed: the hint says to copy the name from the list. |
+| minor | Quiz option lengths give the answer away. | Partly fixed (`api-down` options evened out). |
+| minor | No question on the order of the chain. | Not fixed: the quiz is at its 5-question limit and the layer itself drills the order. |
+
+Round 3 is the last round (at most 3). Its majors are fixed and checked by
+tests and the e2e spec instead of a fourth review; recorded in DECISIONS.

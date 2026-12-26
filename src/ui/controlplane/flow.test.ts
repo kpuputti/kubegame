@@ -48,10 +48,10 @@ describe('buildFlowStory', () => {
     const story = buildFlowStory([{ verb: 'delete', kind: 'Pod', name: 'web-1' }])!;
     const text = story.steps.map((s) => s.caption).join(' ');
     expect(story.title).toBe('DELETE Pod "web-1"');
-    expect(text).toMatch(/SIGTERM/);
+    expect(text).toMatch(/grace period/);
     // A Pod marked for deletion stops counting at once, so the replacement comes before the kubelet stops it.
     const replace = story.steps.findIndex((s) => /replacement/.test(s.caption));
-    const sigterm = story.steps.findIndex((s) => /SIGTERM/.test(s.caption));
+    const sigterm = story.steps.findIndex((s) => /asks the containers to stop/.test(s.caption));
     expect(replace).toBeGreaterThan(-1);
     expect(replace).toBeLessThan(sigterm);
   });
