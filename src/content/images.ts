@@ -33,5 +33,5 @@ export function sproutWeb(version = '1.0'): ImageInfo {
 
 /** Every Sproutwise image, for lessons that want the whole registry. */
 export function sproutwiseImages(): ImageInfo[] {
-  return [sproutApi('1.0'), sproutApi('1.1'), sproutWeb('1.0')];
+  return [sproutApi('1.0'), sproutApi('1.1'), sproutApi('2.0'), sproutWeb('1.0')];
 }

@@ -1,0 +1,191 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl scale deployment sprout-api --replicas=5
+deployment.apps/sprout-api scaled
+$ kubectl get pods
+NAME                          READY   STATUS              RESTARTS   AGE
+sprout-api-869c5749bf-jm6br   1/1     Running             0          20s
+sprout-api-869c5749bf-lkqj2   0/1     ContainerCreating   0          0s
+sprout-api-869c5749bf-nnb7n   1/1     Running             0          20s
+sprout-api-869c5749bf-qcdmd   1/1     Running             0          20s
+sprout-api-869c5749bf-xxwqm   0/1     ContainerCreating   0          0s
+… 15 seconds later
+$ kubectl get deployment sprout-api
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sprout-api   5/5     5            5           35s
+
+## Transcript 2
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl scale deployment sprout-api --replicas=5
+deployment.apps/sprout-api scaled
+… 15 seconds later
+$ kubectl scale deployment sprout-api --replicas=3
+deployment.apps/sprout-api scaled
+$ kubectl get pods
+NAME                          READY   STATUS        RESTARTS   AGE
+sprout-api-869c5749bf-jm6br   1/1     Running       0          35s
+sprout-api-869c5749bf-lkqj2   1/1     Terminating   0          15s
+sprout-api-869c5749bf-nnb7n   1/1     Running       0          35s
+sprout-api-869c5749bf-qcdmd   1/1     Running       0          35s
+sprout-api-869c5749bf-xxwqm   1/1     Terminating   0          15s
+
+## Transcript 3
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0
+deployment.apps/sprout-api image updated
+$ kubectl get pods
+NAME                          READY   STATUS              RESTARTS   AGE
+sprout-api-6dc6fb7d4c-2mbkj   0/1     ContainerCreating   0          0s
+sprout-api-869c5749bf-jm6br   1/1     Running             0          20s
+sprout-api-869c5749bf-nnb7n   1/1     Running             0          20s
+sprout-api-869c5749bf-qcdmd   1/1     Running             0          20s
+$ kubectl rollout status deployment/sprout-api
+Waiting for deployment "sprout-api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "sprout-api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "sprout-api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "sprout-api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "sprout-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "sprout-api" rollout to finish: 1 old replicas are pending termination...
+deployment "sprout-api" successfully rolled out
+$ kubectl get rs
+NAME                    DESIRED   CURRENT   READY   AGE
+sprout-api-6dc6fb7d4c   3         3         3       13s
+sprout-api-869c5749bf   0         0         0       33s
+
+## Transcript 4
+
+--- sprout-api.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-api
+spec:
+  replicas: 3
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: sprout-api
+  template:
+    metadata:
+      labels:
+        app: sprout-api
+    spec:
+      containers:
+        - name: sprout-api
+          image: registry.sproutwise.example/sprout-api:1.1
+---
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0
+deployment.apps/sprout-api image updated
+… 3 seconds later
+$ kubectl get pods
+NAME                          READY   STATUS              RESTARTS   AGE
+sprout-api-6dc6fb7d4c-2mbkj   0/1     ContainerCreating   0          2s
+sprout-api-869c5749bf-jm6br   1/1     Terminating         0          23s
+sprout-api-869c5749bf-nnb7n   1/1     Running             0          23s
+sprout-api-869c5749bf-qcdmd   1/1     Running             0          23s
+
+## Transcript 5
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:v2.0
+deployment.apps/sprout-api image updated
+$ kubectl rollout status deployment/sprout-api --timeout=30s
+Waiting for deployment "sprout-api" rollout to finish: 1 out of 3 new replicas have been updated...
+error: timed out waiting for the condition
+$ kubectl get pods
+NAME                          READY   STATUS             RESTARTS   AGE
+sprout-api-5bff54fb95-2mbkj   0/1     ImagePullBackOff   0          30s
+sprout-api-869c5749bf-jm6br   1/1     Running            0          50s
+sprout-api-869c5749bf-nnb7n   1/1     Running            0          50s
+sprout-api-869c5749bf-qcdmd   1/1     Running            0          50s
+$ kubectl get deployment sprout-api
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sprout-api   3/3     1            3           50s
+
+## Transcript 6
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:v2.0
+deployment.apps/sprout-api image updated
+… 30 seconds later
+$ kubectl rollout history deployment/sprout-api
+deployment.apps/sprout-api 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+$ kubectl rollout undo deployment/sprout-api
+deployment.apps/sprout-api rolled back
+$ kubectl rollout status deployment/sprout-api
+deployment "sprout-api" successfully rolled out
+$ kubectl rollout history deployment/sprout-api
+deployment.apps/sprout-api 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+
+## Puzzle start state
+
+$ kubectl get pods
+NAME                          READY   STATUS             RESTARTS   AGE
+sprout-api-5bff54fb95-2mbkj   0/1     ImagePullBackOff   0          60s
+sprout-api-869c5749bf-jm6br   1/1     Running            0          90s
+sprout-api-869c5749bf-nnb7n   1/1     Running            0          90s
+sprout-api-869c5749bf-qcdmd   1/1     Running            0          90s
+$ kubectl get rs
+NAME                    DESIRED   CURRENT   READY   AGE
+sprout-api-5bff54fb95   1         1         0       60s
+sprout-api-869c5749bf   3         3         3       90s
+$ kubectl get deployment sprout-api
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sprout-api   3/3     1            3           90s
+
+--- editor: sprout-api.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sprout-api
+  template:
+    metadata:
+      labels:
+        app: sprout-api
+    spec:
+      containers:
+        - name: sprout-api
+          image: registry.sproutwise.example/sprout-api:1.1
+---
+
+## Quiz outcomes
+
+scale-then-apply: the simulation ends with option "three"
+stuck: the simulation ends with option "safe"
+undo-fix: the starting command prints:
+deployment.apps/sprout-api 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>

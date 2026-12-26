@@ -1,0 +1,190 @@
+<Story>
+  <Line who="rosa">A gardening newsletter just wrote about us! Signups are pouring in!</Line>
+  <Line who="theo">Three sprout-api Pods won't keep up with this. And 2.0, with plant photos, is ready to ship today.</Line>
+  <Line who="pebble">office playlist: paused. everyone is watching the signup counter</Line>
+  <Line who="kit">More copies first, then the new version, without taking the API down. And if a release goes wrong, we go back.</Line>
+</Story>
+
+<Step id="scale" title="More copies">
+
+<Term>Scaling</Term> a Deployment means changing its `replicas`. You did it in lesson 4 by editing the manifest and applying it again. `kubectl scale` does the same from the command line:
+
+<Transcript
+  seed={9}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl scale deployment sprout-api --replicas=5',
+    'kubectl get pods',
+    '@wait 15',
+    'kubectl get deployment sprout-api',
+  ]}
+  caption="Two new Pods start next to the three that were already running."
+/>
+
+`kubectl scale` changes one field, the Deployment's `replicas`. The Deployment passes the new number to its ReplicaSet, and the ReplicaSet creates two Pods from its template. The three running Pods aren't touched, and there's no new ReplicaSet: the Pod template didn't change, so the same one carries on.
+
+Scaling down works the same way. The ReplicaSet picks which Pods to delete: Pods that aren't ready yet go first, and among the rest it tends to pick the newest:
+
+<Transcript
+  seed={9}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl scale deployment sprout-api --replicas=5',
+    '@wait 15',
+    'kubectl scale deployment sprout-api --replicas=3',
+    'kubectl get pods',
+  ]}
+  caption="Back to three: the two newest Pods are stopping."
+/>
+
+### Keep the manifest in step
+
+`sprout-api.yaml` still says `replicas: 3`. The next time anyone runs `kubectl apply -f sprout-api.yaml`, the Deployment goes back to 3, because apply makes the cluster match the file. So after a quick `kubectl scale`, change the file too, or scale by editing the file in the first place. Most teams keep the file as the record of what should run.
+
+</Step>
+
+<Step id="rollout" title="Ship a new version">
+
+Scaling doesn't change the Pod template. Changing the image does, and that starts a <Term>rolling update</Term>. You can edit the image in the manifest and apply it, or use `kubectl set image`:
+
+<Transcript
+  seed={9}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0',
+    'kubectl get pods',
+    'kubectl rollout status deployment/sprout-api',
+    'kubectl get rs',
+  ]}
+  highlight={['sprout-api-6dc6fb7d4c']}
+  caption="A new ReplicaSet starts 2.0 Pods one at a time while the old one is scaled down to 0."
+/>
+
+In `sprout-api=registry.sproutwise.example/sprout-api:2.0`, the part before `=` is the container's name from the Pod template (`containers[].name`), and the part after it is the new image.
+
+Here's what the Deployment did:
+
+1. The new template gets a new hash, so the Deployment created a new ReplicaSet, `sprout-api-6dc6fb7d4c`, starting at 0 Pods.
+2. It scaled the new ReplicaSet up by one. Only once that new Pod was ready did it scale the old ReplicaSet down by one.
+3. It repeated that until the new ReplicaSet had 3 Pods and the old one 0.
+
+So there were always at least three ready Pods. For a while, some run 1.1 and some 2.0, both answering requests: a new version has to cope with that.
+
+`kubectl rollout status` waits while the rollout runs and prints its progress, then returns once every Pod is updated and available. The old Pods at the end show `Terminating` for up to 30 seconds: sprout-api ignores the stop signal, as in lesson 4.
+
+The old ReplicaSet isn't deleted. It stays at 0 replicas, keeping its Pod template, so you can go back to it (step 4).
+
+What counts as **ready**? Kubernetes can run a check of your own, a readiness probe, before it counts a Pod as ready. Probes are beyond this course. Without one, as here, a Pod counts as ready as soon as its container is running.
+
+</Step>
+
+<Step id="strategy" title="How fast: maxSurge and maxUnavailable">
+
+Two settings decide how many Pods a rolling update may add or take away at a time. Unless you say otherwise, every Deployment has these:
+
+```yaml
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+```
+
+- <Term>maxSurge</Term>: how many Pods **above** `replicas` may exist during the update. A percentage is rounded **up**.
+- <Term>maxUnavailable</Term>: how many Pods **below** `replicas` may be unavailable during the update. A percentage is rounded **down**.
+
+Both can also be plain numbers, like `maxSurge: 1`. For a few sizes, the defaults work out as:
+
+| replicas | maxSurge (25%, up) | maxUnavailable (25%, down) | during the update |
+| --- | --- | --- | --- |
+| 3 | 1 | 0 | at most 4 Pods, never fewer than 3 available |
+| 4 | 1 | 1 | at most 5 Pods, at least 3 available |
+| 10 | 3 | 2 | at most 13 Pods, at least 8 available |
+
+That's exactly what step 2 showed: with 3 replicas, one extra Pod at a time, and no old Pod removed until a new one was ready.
+
+Turn it around with `maxSurge: 0` and `maxUnavailable: 1`, and the Deployment removes an old Pod first, then starts its replacement:
+
+<Transcript
+  seed={9}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  strategy:\n    rollingUpdate:\n      maxSurge: 0\n      maxUnavailable: 1\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0',
+    '@wait 3',
+    'kubectl get pods',
+  ]}
+  caption="One old Pod is already stopping (Terminating) while its replacement is still being created: never more than 3 Pods, but only 2 available for a while."
+/>
+
+That's the trade-off: surge needs spare room in the cluster for extra Pods, while unavailability means fewer Pods serving during the update. Both can't be 0, or the rollout could never make progress, so the API server refuses that.
+
+The other strategy, `type: Recreate`, deletes all old Pods before creating any new ones. There's downtime, but never two versions running at once.
+
+</Step>
+
+<Step id="undo" title="Roll back">
+
+A release can go wrong. Here someone ships `sprout-api:v2.0`, but the registry's tags have no `v`: that image doesn't exist. `--timeout` makes `rollout status` give up instead of waiting:
+
+<Transcript
+  seed={9}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:v2.0',
+    'kubectl rollout status deployment/sprout-api --timeout=30s',
+    'kubectl get pods',
+    'kubectl get deployment sprout-api',
+  ]}
+  highlight={['ImagePullBackOff', 'timed out']}
+  caption="The rollout is stuck on its first new Pod. The three old Pods keep serving."
+/>
+
+The new Pod can't pull its image (lesson 6), so it never becomes ready. With `maxUnavailable` at 0, the Deployment won't remove an old Pod until a new one is ready, so all three 1.1 Pods keep running. The bad release is stuck, but the API is still up. In `get deployment`, UP-TO-DATE 1 means one Pod has the new template.
+
+Left alone, a stuck rollout stays stuck. After 10 minutes without progress, the Deployment's status says so (`ProgressDeadlineExceeded`), but Kubernetes doesn't roll it back by itself.
+
+### History and undo
+
+Each Pod template the Deployment has had is a <Term>revision</Term>, one per ReplicaSet. `kubectl rollout history` lists them, and `kubectl rollout undo` goes back to the previous one:
+
+<Transcript
+  seed={9}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:v2.0',
+    '@wait 30',
+    'kubectl rollout history deployment/sprout-api',
+    'kubectl rollout undo deployment/sprout-api',
+    'kubectl rollout status deployment/sprout-api',
+    'kubectl rollout history deployment/sprout-api',
+  ]}
+  caption="Undo puts revision 1's template back. It comes back as revision 3."
+/>
+
+- `rollout undo` copies the previous revision's Pod template back into the Deployment. That template already has a ReplicaSet, the old one at 1.1, so the Deployment scales it back up (here it still had all 3 Pods) and scales the broken one down to 0.
+- The restored template gets the next number, 3, and leaves its old number behind: revision 1 is gone from the list.
+- `kubectl rollout undo deployment/sprout-api --to-revision=2` goes back to a specific revision instead.
+- CHANGE-CAUSE stays `<none>` unless you add a note with the `kubernetes.io/change-cause` annotation, for example `kubectl annotate deployment/sprout-api kubernetes.io/change-cause="roll back to 1.1"`. It's recorded for the current revision.
+
+One catch: undo changes the Deployment in the cluster, not your files. If `sprout-api.yaml` says `v2.0`, the next `kubectl apply -f sprout-api.yaml` ships the broken release again. After an undo, fix the file too.
+
+</Step>
