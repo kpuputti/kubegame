@@ -52,7 +52,7 @@ export const quiz: QuizDef = {
           id: 'none',
           text: 'None: != needs every Pod to have the key',
           explanation:
-            "Missing keys don't make a selector fail. `tier!=frontend` matches both api-1 and scratch.",
+            "scratch's missing tier isn't frontend, so `!=` matches it, and api-1's tier is backend. (An `=` selector, or a bare `tier`, would skip scratch.)",
         },
       ],
     },
@@ -60,7 +60,7 @@ export const quiz: QuizDef = {
       id: 'in-or-comma',
       kind: 'choice',
       prompt:
-        'Which command lists the Pods labelled `app=sprout-web` together with the ones labelled `app=sprout-api`?',
+        'Three Pods: web-1 has `app=sprout-web`, api-1 has `app=sprout-api`, and docs-1 has `app=sprout-docs`. Which command lists web-1 and api-1, and nothing else?',
       stepRef: 'select',
       options: [
         {
@@ -80,7 +80,7 @@ export const quiz: QuizDef = {
           id: 'bare',
           text: 'kubectl get pods -l app',
           explanation:
-            'A bare key matches every Pod that has an `app` label, whatever its value: sprout-web, sprout-api, or anything else.',
+            'A bare key matches every Pod that has an `app` label, whatever its value, so docs-1 is listed too.',
         },
       ],
     },
@@ -89,7 +89,7 @@ export const quiz: QuizDef = {
       kind: 'predict',
       prompt:
         'The `sprout-api` Deployment has `replicas: 2`, with `selector.matchLabels: app: sprout-api`, and both Pods are running. You run `kubectl label pod sprout-api-869c5749bf-gvhlb app=debug --overwrite`. How many Pods are running 30 seconds later?',
-      stepRef: 'change',
+      stepRef: 'deployment',
       setup: twoApiPods,
       run: ['kubectl label pod sprout-api-869c5749bf-gvhlb app=debug --overwrite'],
       seconds: 30,
@@ -133,7 +133,33 @@ export const quiz: QuizDef = {
       check: (state) => getObject(state, 'Pod', 'web-2')?.metadata.labels?.app === 'sprout-web',
       reference: 'kubectl label pod web-2 app=sprout-web --overwrite',
       explanation:
-        'kubectl label only adds new keys unless you pass `--overwrite`, so a typo is never replaced by accident.',
+        "Without `--overwrite`, kubectl label won't replace a value a label already has, so you can't change one by accident.",
+    },
+    {
+      id: 'remove-label',
+      kind: 'choice',
+      prompt: 'web-1 has the labels `app=sprout-web` and `run=web-1`. Which command removes the `run` label?',
+      stepRef: 'change',
+      options: [
+        {
+          id: 'minus',
+          text: 'kubectl label pod web-1 run-',
+          correct: true,
+          explanation: 'Right. A key followed by `-` removes that label. It needs no `--overwrite`.',
+        },
+        {
+          id: 'empty',
+          text: 'kubectl label pod web-1 run= --overwrite',
+          explanation:
+            'That keeps the `run` key and sets its value to empty, which is a valid label. A selector such as `-l run` would still match web-1.',
+        },
+        {
+          id: 'delete',
+          text: 'kubectl delete label web-1 run',
+          explanation:
+            "kubectl delete removes whole objects, and a label isn't an object: it's part of the Pod's metadata. Use kubectl label with `run-`.",
+        },
+      ],
     },
   ],
 };

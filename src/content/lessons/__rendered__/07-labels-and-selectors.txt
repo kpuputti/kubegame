@@ -70,6 +70,25 @@ web-1   1/1     Running   0          15s   app=sprout-web
 
 ## Transcript 5
 
+--- sprout-api.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sprout-api
+  template:
+    metadata:
+      labels:
+        app: sprout-api
+    spec:
+      containers:
+        - name: sprout-api
+          image: registry.sproutwise.example/sprout-api:1.1
+---
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
 … 20 seconds later
@@ -78,6 +97,12 @@ NAME                          READY   STATUS    RESTARTS   AGE   LABELS
 sprout-api-869c5749bf-55c4p   1/1     Running   0          20s   app=sprout-api,pod-template-hash=869c5749bf
 sprout-api-869c5749bf-klphv   1/1     Running   0          20s   app=sprout-api,pod-template-hash=869c5749bf
 sprout-api-869c5749bf-mnqf8   1/1     Running   0          20s   app=sprout-api,pod-template-hash=869c5749bf
+
+## Transcript 6
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
 $ kubectl label pod sprout-api-869c5749bf-55c4p app=debug --overwrite
 pod/sprout-api-869c5749bf-55c4p labeled
 … 20 seconds later

@@ -70,6 +70,8 @@ export interface EventInput {
   explain?: string;
   /** Event source component when it differs from the sim component's usual name. */
   sourceComponent?: string;
+  /** The source just restarted: its event correlator is empty, so this never adds to an earlier Event. */
+  fresh?: boolean;
 }
 
 /** client-go's EventAggregator: 10 distinct messages within 10 minutes get combined. */
@@ -102,7 +104,7 @@ export function recordEvent(state: SimState, input: EventInput): void {
     input.reason,
   ].join('|');
   const correlator = (state.eventCorrelator ??= {});
-  const prev = correlator[aggKey];
+  const prev = input.fresh ? undefined : correlator[aggKey];
   const agg: EventAggregate =
     prev && state.time - prev.last <= AGGREGATE_INTERVAL_SECONDS ? prev : { messages: [], last: state.time };
   agg.last = state.time;
@@ -115,20 +117,22 @@ export function recordEvent(state: SimState, input: EventInput): void {
   correlator[aggKey] = agg;
   const message = combined ? COMBINED_PREFIX + input.message : input.message;
 
-  const existing = combined
-    ? Object.values(state.objects).find(
-        (o): o is KubeEvent => o.kind === 'Event' && o.metadata.name === agg.combined,
-      )
-    : Object.values(state.objects).find(
-        (o): o is KubeEvent =>
-          o.kind === 'Event' &&
-          o.involvedObject.uid === obj.uid &&
-          o.involvedObject.name === obj.name &&
-          o.involvedObject.kind === obj.kind &&
-          o.reason === input.reason &&
-          o.message === input.message &&
-          o.source.component === source.component,
-      );
+  const existing = input.fresh
+    ? undefined
+    : combined
+      ? Object.values(state.objects).find(
+          (o): o is KubeEvent => o.kind === 'Event' && o.metadata.name === agg.combined,
+        )
+      : Object.values(state.objects).find(
+          (o): o is KubeEvent =>
+            o.kind === 'Event' &&
+            o.involvedObject.uid === obj.uid &&
+            o.involvedObject.name === obj.name &&
+            o.involvedObject.kind === obj.kind &&
+            o.reason === input.reason &&
+            o.message === input.message &&
+            o.source.component === source.component,
+        );
   if (existing) {
     existing.count += 1;
     existing.lastTimestamp = state.time;

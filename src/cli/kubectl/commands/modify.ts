@@ -77,13 +77,22 @@ interface KV {
   remove: boolean;
 }
 
+const LABEL_VALUE = /^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$/;
+
 function parseKVs(rest: string[], what: 'label' | 'annotation'): KV[] {
   if (!rest.length) throw new KubectlError(`error: at least one ${what} update is required`);
   return rest.map((s) => {
     if (s.endsWith('-') && !s.includes('=')) return { key: s.slice(0, -1), remove: true };
     const i = s.indexOf('=');
     if (i <= 0) throw new KubectlError(`error: invalid ${what} spec: ${s}`);
-    return { key: s.slice(0, i), value: s.slice(i + 1), remove: false };
+    const value = s.slice(i + 1);
+    // kubectl checks label values itself before sending anything (keys are left to the API server).
+    if (what === 'label' && (value.length > 63 || !LABEL_VALUE.test(value))) {
+      throw new KubectlError(
+        `error: invalid label value: "${s}": a valid label must be an empty string or consist of alphanumeric characters, '-', '_' or '.', and must start and end with an alphanumeric character (e.g. 'MyValue',  or 'my_value',  or '12345', regex used for validation is '(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?')`,
+      );
+    }
+    return { key: s.slice(0, i), value, remove: false };
   });
 }
 
@@ -133,6 +142,7 @@ function runMeta(ctx: Kctx, words: string[], what: 'label' | 'annotation'): numb
     ctx.call('patch', info.kind, name);
     let changed = false;
     let onlyRemovals = true;
+    const missing: string[] = [];
     const r = patchObject(
       ctx.state,
       info.kind,
@@ -146,7 +156,7 @@ function runMeta(ctx: Kctx, words: string[], what: 'label' | 'annotation'): numb
             if (kv.key in map) {
               delete map[kv.key];
               changed = true;
-            }
+            } else if (what === 'label') missing.push(kv.key);
             continue;
           }
           onlyRemovals = false;
@@ -168,7 +178,9 @@ function runMeta(ctx: Kctx, words: string[], what: 'label' | 'annotation'): numb
       },
     );
     if (!r.ok) throw new KubectlError(r.error.message);
-    const verb = what === 'label' ? (onlyRemovals ? 'unlabeled' : 'labeled') : 'annotated';
+    for (const key of missing) ctx.out(`label "${key}" not found.`);
+    // Like kubectl: "unlabeled" only when something was removed; an unchanged object is "not labeled".
+    const verb = what === 'label' ? (onlyRemovals && changed ? 'unlabeled' : 'labeled') : 'annotated';
     ctx.out(`${objectName(info, name)} ${changed ? verb : `not ${verb}`}`);
   }
   return 0;

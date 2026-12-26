@@ -58,6 +58,8 @@ export function runNodeLifecycle(state: SimState): void {
           message: `Node ${name} status is now: NodeReady`,
           explain: `kubelet on ${name} is back and posting status again: node Ready`,
           host: name,
+          // A kubelet that just started has no memory of the Events it sent before.
+          fresh: true,
         });
       } else if (state.time - readyHeartbeat(node) >= NODE_STATUS_REPORT_SECONDS) {
         // With nothing changed, the kubelet still posts its node status every 5 minutes.

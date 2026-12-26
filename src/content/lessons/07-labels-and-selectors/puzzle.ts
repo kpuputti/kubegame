@@ -41,24 +41,39 @@ const labelledRight = (state: SimState, app: string) => {
 
 const WEB_PODS = ['web-1', 'web-2', 'api-2'];
 
-/** Only labels may change: the same five Pods, running the same images. */
+/** Each Pod's image at the start. */
+const START_IMAGES: Record<string, string> = {
+  'web-1': WEB,
+  'web-2': WEB,
+  'web-old': `${SPROUT_API}:1.0`,
+  'api-test': `${SPROUT_API}:1.1`,
+  'api-2': WEB,
+};
+
+/**
+ * Only labels may change: the same five Pods, running the same images. Judged
+ * by what happened, not by the command used, so `kubectl label` and a
+ * re-applied manifest both work.
+ */
 const onlyLabels: Rule = {
   id: 'only-labels',
   label: 'Only change labels: keep the same five Pods and their images',
-  broken: ({ history }) => {
-    const bad = history.find(
+  broken: ({ state, history }) => {
+    const replaced = history.find(
       (h) =>
         h.exitCode === 0 &&
-        h.calls.some(
-          (c) =>
-            c.kind === 'Pod' &&
-            (c.verb === 'create' ||
-              c.verb === 'delete' ||
-              ((c.verb === 'update' || c.verb === 'patch') && !/^kubectl\s+label\b/.test(h.command))),
-        ),
+        !/--dry-run/.test(h.command) &&
+        h.calls.some((c) => c.kind === 'Pod' && (c.verb === 'create' || c.verb === 'delete')),
     );
-    return bad
-      ? `\`${bad.command}\` changed more than labels. Press Reset, and sort the Pods with kubectl label.`
+    if (replaced)
+      return `\`${replaced.command}\` created or deleted a Pod. Press Reset, and only change labels.`;
+    const changed = livePods(state).find((p) => {
+      const was = START_IMAGES[p.metadata.name];
+      const now = p.spec.containers[0]?.image;
+      return was !== undefined && now !== undefined && normaliseImageRef(now) !== normaliseImageRef(was);
+    });
+    return changed
+      ? `${changed.metadata.name} runs a different image now. Press Reset, and only change labels.`
       : undefined;
   },
 };
@@ -93,7 +108,7 @@ export const puzzle: PuzzleDef = {
   ],
   rules: [onlyLabels],
   hints: [
-    'The names can lie. `kubectl describe pod web-old` shows the Image each Pod really runs, and `kubectl get pods --show-labels` shows its labels.',
+    'The names can lie. `kubectl describe pod web-old` shows the Image that Pod really runs, under Containers: check all five (plain `kubectl describe pods` shows them all at once). `kubectl get pods --show-labels` shows their labels.',
     'Three Pods run sprout-web and two run sprout-api. Two Pods already have an `app` label with the wrong value: changing a label a Pod already has needs `--overwrite`.',
     'Run `kubectl label pod web-1 app=sprout-web`, `kubectl label pod api-2 app=sprout-web`, `kubectl label pod web-2 app=sprout-web --overwrite` and `kubectl label pod web-old app=sprout-api --overwrite`. ' +
       'Then `kubectl get pods -l app=sprout-web`.',

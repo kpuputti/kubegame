@@ -325,7 +325,7 @@ export const LESSON_07: LessonFlow = {
   link: /Lesson 7: Labels and selectors/,
   id: '07-labels-and-selectors',
   title: 'Labels and selectors',
-  steps: 3,
+  steps: 4,
   solve: async (page) => {
     await typeCommand(page, 'kubectl describe pod web-old');
     await expect(terminalOutput(page)).toContainText('sprout-api:1.0');
@@ -335,7 +335,7 @@ export const LESSON_07: LessonFlow = {
     await typeCommand(page, 'kubectl label pod web-old app=sprout-api --overwrite');
     await typeCommand(page, 'kubectl get pods -l app=sprout-web');
   },
-  quizTotal: 4,
+  quizTotal: 5,
   answer: async (page, prompt, correct) => {
     if (prompt.includes('app=debug')) {
       await answerPredict(
@@ -344,11 +344,13 @@ export const LESSON_07: LessonFlow = {
       );
     } else if (prompt.includes('tier!=frontend')) {
       await answerChoice(page, correct ? 'api-1 and scratch' : 'Only api-1');
-    } else if (prompt.includes('together with')) {
+    } else if (prompt.includes('and nothing else')) {
       await answerChoice(
         page,
         correct ? "'app in (sprout-web,sprout-api)'" : 'app=sprout-web,app=sprout-api',
       );
+    } else if (prompt.includes('removes the run label')) {
+      await answerChoice(page, correct ? 'kubectl label pod web-1 run-' : 'run= --overwrite');
     } else if (prompt.includes('sprout-wbe')) {
       if (correct)
         await page

@@ -25,7 +25,12 @@ test('lesson 7: story → steps → puzzle → quiz (fail, retry, pass)', async 
   await page.screenshot({ path: `${SHOTS}/1-story.png` });
   await page.getByRole('button', { name: "Let's go" }).click();
 
-  const steps = ['Names and labels', 'Select Pods by label', "Change labels, and who's watching"];
+  const steps = [
+    'Names and labels',
+    'Select Pods by label',
+    'Change labels',
+    'How a Deployment finds its Pods',
+  ];
   for (const [i, title] of steps.entries()) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/2-step${i + 1}.png`, fullPage: true });
@@ -64,7 +69,7 @@ test('lesson 7 puzzle: deleting a Pod breaks the rule; a selector must match exa
   await openLessonAt(page, '07-labels-and-selectors', 'puzzle', DONE);
 
   await typeCommand(page, 'kubectl delete pod web-old');
-  await expect(page.getByRole('alert')).toContainText('changed more than labels');
+  await expect(page.getByRole('alert')).toContainText('created or deleted a Pod');
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
 

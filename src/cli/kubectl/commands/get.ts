@@ -74,9 +74,9 @@ export function runGet(ctx: Kctx, words: string[]): number {
   let labelReqs: ReturnType<typeof parseLabelQuery> = [];
   if (labelQuery !== undefined) {
     labelReqs = parseLabelQuery(labelQuery);
-    if ('error' in labelReqs) throw new KubectlError(`error: ${labelReqs.error}`);
   }
-  const reqs = labelReqs;
+  const badSelector = 'error' in labelReqs ? labelReqs.error : undefined;
+  const reqs = 'error' in labelReqs ? [] : labelReqs;
 
   if (!args.length) {
     throw new KubectlError(
@@ -108,6 +108,15 @@ export function runGet(ctx: Kctx, words: string[]): number {
       if (!requests.some((r) => r.info.kind === info.kind)) requests.push({ info, names });
     }
     if (requests.length > 1) multiType = true;
+  }
+
+  if (badSelector !== undefined) {
+    // kubectl sends the selector as is; the API server rejects it.
+    const first = requests[0]!.info;
+    const gv = first.group ? `${first.group}/v1` : '/v1';
+    throw new KubectlError(
+      `Error from server (BadRequest): Unable to find "${gv}, Resource=${first.plural}" that match label selector "${labelQuery}", field selector "${fieldQuery ?? ''}": ${badSelector}`,
+    );
   }
 
   const groups: Group[] = [];

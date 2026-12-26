@@ -1,0 +1,22 @@
+# Hand capture, kind v1.37.0, 3 nodes, 2026-12-26. Events for a worker node
+# after `docker stop kubegame-worker2`, about a minute, `docker start`.
+# The first seven lines are from the cluster's creation; the rest from the
+# power cut and restart. Backs the restart events in src/sim/faults.ts.
+
+$ kubectl get events --field-selector involvedObject.name=kubegame-worker2
+LAST SEEN   TYPE     REASON                    OBJECT                  MESSAGE
+2m55s       Normal   NodeHasSufficientMemory   node/kubegame-worker2   Node kubegame-worker2 status is now: NodeHasSufficientMemory
+2m55s       Normal   NodeHasNoDiskPressure     node/kubegame-worker2   Node kubegame-worker2 status is now: NodeHasNoDiskPressure
+2m55s       Normal   NodeHasSufficientPID      node/kubegame-worker2   Node kubegame-worker2 status is now: NodeHasSufficientPID
+2m55s       Normal   NodeAllocatableEnforced   node/kubegame-worker2   Updated Node Allocatable limit across pods
+2m53s       Normal   Starting                  node/kubegame-worker2
+2m50s       Normal   RegisteredNode            node/kubegame-worker2   Node kubegame-worker2 event: Registered Node kubegame-worker2 in Controller
+2m43s       Normal   NodeReady                 node/kubegame-worker2   Node kubegame-worker2 status is now: NodeReady
+50s         Normal   NodeNotReady              node/kubegame-worker2   Node kubegame-worker2 status is now: NodeNotReady
+46s         Normal   Starting                  node/kubegame-worker2   Starting kubelet.
+46s         Normal   NodeAllocatableEnforced   node/kubegame-worker2   Updated Node Allocatable limit across pods
+46s         Normal   NodeHasSufficientMemory   node/kubegame-worker2   Node kubegame-worker2 status is now: NodeHasSufficientMemory
+46s         Normal   NodeHasNoDiskPressure     node/kubegame-worker2   Node kubegame-worker2 status is now: NodeHasNoDiskPressure
+46s         Normal   NodeHasSufficientPID      node/kubegame-worker2   Node kubegame-worker2 status is now: NodeHasSufficientPID
+46s         Normal   NodeReady                 node/kubegame-worker2   Node kubegame-worker2 status is now: NodeReady
+44s         Normal   Starting                  node/kubegame-worker2

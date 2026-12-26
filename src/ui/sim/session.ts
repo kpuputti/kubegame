@@ -58,6 +58,8 @@ export interface CommandRecord {
   exitCode: number;
   calls: ApiCall[];
   tick: number;
+  /** What the command printed (stdout and stderr), as the learner saw it. */
+  output: string;
 }
 
 export class SimSession {
@@ -102,7 +104,13 @@ export class SimSession {
       exitCode: r.exitCode,
       tick: this.state.tick,
     };
-    this.history.push({ command: line, exitCode: r.exitCode, calls: r.apiCalls, tick: this.state.tick });
+    this.history.push({
+      command: line,
+      exitCode: r.exitCode,
+      calls: r.apiCalls,
+      tick: this.state.tick,
+      output: r.output.map((o) => o.text).join('\n'),
+    });
     const entries = r.clear ? [] : [...this.snapshot.entries, entry].slice(-MAX_ENTRIES);
     const patch: Partial<SessionSnapshot> = { state: r.state, entries };
     if (r.apiCalls.length) patch.lastFlow = { id: entry.id, command: line, calls: r.apiCalls };

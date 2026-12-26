@@ -54,6 +54,9 @@ export function parseLabelQuery(query: string): QueryRequirement[] | { error: st
     const part = raw.trim();
     if (!part) return { error: `unable to parse requirement: found '', expected: identifier` };
     let m: RegExpMatchArray | null;
+    if ((m = part.match(/^([\w./-]+)\s+(in|notin)\s+([^(\s]\S*)/))) {
+      return { error: `unable to parse requirement: found '${m[3]}' expected: '('` };
+    }
     if ((m = part.match(/^([\w./-]+)\s+(in|notin)\s+\(([^)]*)\)$/))) {
       const values = m[3]!
         .split(',')

@@ -1,6 +1,6 @@
 <Story>
-  <Line who="rosa">The website is moving into the cluster too! But `kubectl get pods` is a wall of names. Which ones are the website?</Line>
-  <Line who="theo">I started a few sprout-web copies by hand last night. I may have been creative with the names.</Line>
+  <Line who="rosa">The website is moving into the cluster too! Theo showed me the Pod list, and it's a wall of names. Which ones are the website?</Line>
+  <Line who="theo">I started some website and API copies by hand last night. I may have been creative with the names.</Line>
   <Line who="pebble">sprout-api moved out. new job: office playlist. requests so far: 1</Line>
   <Line who="kit">Names are for telling things apart. Labels are for grouping them. Let's give every Pod the right label.</Line>
 </Story>
@@ -41,9 +41,8 @@ spec:
 
 A few rules for what you can write:
 
-- The **name** part of a key is at most 63 characters: letters, digits, `-`, `_` and `.`, starting and ending with a letter or digit. `app`, `tier` and `release-track` are fine.
-- A key can have a **prefix** with a slash, like `app.kubernetes.io/name`. The prefix is a DNS name, and it shows who the label belongs to. Keys without a prefix are yours; `kubernetes.io/` and `k8s.io/` are reserved for Kubernetes itself.
-- A **value** follows the same rules as a key's name part, and it may also be empty.
+- Keys and values are short (at most 63 characters): letters, digits, `-`, `_` and `.`, starting and ending with a letter or digit. `app`, `tier` and `release-track` are fine keys. A value may also be empty.
+- A key can start with a **prefix** and a slash, like `app.kubernetes.io/name`. The prefix is a lowercase domain name, and it shows who the label belongs to. `kubernetes.io/` and `k8s.io/` are reserved for Kubernetes itself. Keys without a prefix are meant for you (a few older ones, like `run`, are added by Kubernetes tools anyway).
 
 Kubernetes suggests a set of common keys, such as `app.kubernetes.io/name`, so that tools can understand each other's labels. Short keys like `app` and `tier` are just as valid, and they're what this course uses.
 
@@ -93,13 +92,17 @@ These are <Term>Equality-based selector</Term>s:
 - `tier notin (frontend)`: `tier` is none of the listed values, or the Pod has no `tier` label.
 - `tier` on its own: the Pod has a `tier` label, whatever its value. `!tier`: it doesn't.
 
-You can mix both kinds with commas, as in `app=sprout-web,tier`. Put the selector in single quotes whenever it has spaces, brackets or `!`: otherwise your shell tries to read those characters itself before kubectl sees them.
+You can mix both kinds with commas, as in `app=sprout-web,tier`. Put the selector in single quotes when it has spaces or brackets, or starts with `!`: otherwise your shell tries to read those characters itself before kubectl sees them.
+
+<Callout kind="simplified">
+The terminal here isn't a real shell: it splits words and understands quotes, and that's all. On your own machine an unquoted `-l !tier` or `-l app in (a,b)` fails in the shell before kubectl even runs; here kubectl gets it as typed.
+</Callout>
 
 </Step>
 
-<Step id="change" title="Change labels, and who's watching">
+<Step id="change" title="Change labels">
 
-`kubectl label` adds a label to an object that already exists. To change a label the Pod already has, add `--overwrite`; without it kubectl refuses, so you can't replace a value by accident. A key followed by `-` removes that label:
+`kubectl label` adds a label to an object that already exists. To change a label the Pod already has, add `--overwrite`: without it kubectl won't replace an existing value, so you can't change one by accident. A key followed by `-` removes that label:
 
 <Transcript
   lines={[
@@ -114,28 +117,40 @@ You can mix both kinds with commas, as in `app=sprout-web,tier`. Put the selecto
   caption="Add a label (with a typo), try to fix it, fix it with --overwrite, then remove the run label."
 />
 
-Changing a label doesn't touch the running container: no restart, nothing new in `kubectl describe`'s events. It only changes which selectors the Pod matches. And that matters, because Kubernetes objects find their Pods with selectors too.
+In a manifest, change `metadata.labels` and apply it again: for labels, that works on a Pod that already exists.
 
-### How a Deployment finds its Pods
+Changing a label doesn't touch the running container: no restart, nothing new in `kubectl describe`'s events. It only changes which selectors the Pod matches. And that matters, because Kubernetes objects find their Pods with selectors too. That's the next step.
 
-The Deployment from lessons 4 and 5 had `selector.matchLabels: app: sprout-api`, and its Pod template gave every new Pod the label `app: sprout-api`. The Deployment hands its Pods to a ReplicaSet (lesson 8 is all about it), which counts the Pods that match its selector and makes more, or fewer, until the count is right.
+</Step>
+
+<Step id="deployment" title="How a Deployment finds its Pods">
+
+Here's the Deployment from lessons 4 and 5 again. Look at `selector` and at `template.metadata.labels`:
+
+<Transcript
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get pods --show-labels']}
+  caption="Every Pod gets the template's label app=sprout-api, plus a pod-template-hash label."
+/>
+
+- `selector.matchLabels` is a selector written as a map: every pair in it must match, like an equality selector with commas. `app: sprout-api` means the same as `-l app=sprout-api`.
+- `template.metadata.labels` are the labels every new Pod gets. They match the selector, so the Deployment's Pods count as its own. (The API server refuses a Deployment whose selector doesn't match its template's labels.)
+
+The Deployment hands its Pods to a ReplicaSet (lesson 8 is all about it). The ReplicaSet's selector is the Deployment's plus one more label, `pod-template-hash=869c5749bf`: the Deployment adds it to every Pod, with the same characters as in the Pods' names. The ReplicaSet counts the Pods that match and makes more, or fewer, until there are three.
 
 So what happens if you change the label on one of its Pods?
 
 <Transcript
   showFiles={false}
   files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
-  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get pods --show-labels', 'kubectl label pod sprout-api-869c5749bf-55c4p app=debug --overwrite', '@wait 20', 'kubectl get pods --show-labels']}
+  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl label pod sprout-api-869c5749bf-55c4p app=debug --overwrite', '@wait 20', 'kubectl get pods --show-labels']}
   highlight={['app=debug']}
   caption="The relabelled Pod keeps running, and a fourth Pod appears in its place."
 />
 
-The Pod with `app=debug` no longer matches the selector, so the ReplicaSet stops counting it: it lets go of the Pod (the Pod no longer lists the ReplicaSet as its owner) and creates a replacement to get back to three. The released Pod keeps running on its own, like a Pod you made with `kubectl run`. That's a handy trick for debugging one misbehaving Pod without taking it out of service by deleting it. Change the label back, and the ReplicaSet adopts it again, then has four Pods and deletes one.
+The Pod with `app=debug` no longer matches the selector, so the ReplicaSet lets go of it and creates a replacement to get back to three. The released Pod keeps running on its own, like a Pod you made with `kubectl run`.
 
-Two more things show in the LABELS column:
-
-- `pod-template-hash` was added by the Deployment, not by you. It tells apart the Pods of different versions of the template, so a ReplicaSet never counts another version's Pods.
-- In a Deployment, the selector can't be changed after it's created, and it must match the template's labels: otherwise the Deployment would create Pods it can't see.
+That's a handy trick for debugging: the misbehaving Pod leaves the group but keeps running, so you can look at it while a fresh replacement does its work. Change the label back, and the ReplicaSet takes the Pod in again. Then it has four, so it deletes one.
 
 In lesson 10 a Service will find its Pods the same way, with a selector. A Pod with the wrong label gets no traffic.
 

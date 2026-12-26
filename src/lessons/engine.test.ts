@@ -73,11 +73,14 @@ describe('puzzle evaluation', () => {
       rules: [{ id: 'r1', label: 'no deletes', broken: () => undefined }],
     };
     expect(evaluatePuzzle(def, { state, history: [] }).solved).toBe(false);
-    const ok = evaluatePuzzle(def, { state, history: [{ command: 'x', exitCode: 0, calls: [], tick: 0 }] });
+    const ok = evaluatePuzzle(def, {
+      state,
+      history: [{ command: 'x', exitCode: 0, calls: [], tick: 0, output: '' }],
+    });
     expect(ok.solved).toBe(true);
     const broken = evaluatePuzzle(
       { ...def, rules: [{ id: 'r1', label: 'no deletes', broken: () => 'you deleted a pod' }] },
-      { state, history: [{ command: 'x', exitCode: 0, calls: [], tick: 0 }] },
+      { state, history: [{ command: 'x', exitCode: 0, calls: [], tick: 0, output: '' }] },
     );
     expect(broken.solved).toBe(false);
     expect(broken.rules[0]!.broken).toBe('you deleted a pod');

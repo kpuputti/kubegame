@@ -1,0 +1,64 @@
+# Hand capture, kind v1.37.0 (kindest/node:v1.37.0), kubectl v1.38, 2026-12-26.
+# Backs lessons 7 and 8: kubectl label edge cases, selector parsing, and
+# that a Deployment's ReplicaSet doesn't adopt a hand-made Pod.
+
+$ kubectl run t --image=nginx:1.27
+pod/t created
+$ kubectl run t2 --image=nginx:1.27 --labels=app=x
+pod/t2 created
+$ kubectl get pods --show-labels
+NAME   READY   STATUS              RESTARTS   AGE   LABELS
+t      0/1     ContainerCreating   0          1s    run=t
+t2     0/1     ContainerCreating   0          1s    app=x
+
+# Removing a label the Pod doesn't have: exit code 0.
+$ kubectl label pod t nope-
+label "nope" not found.
+pod/t not labeled
+
+$ kubectl label pod t run- --overwrite
+pod/t unlabeled
+$ kubectl label pod t2 app-
+pod/t2 unlabeled
+
+$ kubectl get pods -l app=web,app=debug
+No resources found in default namespace.
+
+# exit 1
+$ kubectl label pod t app=-bad
+error: invalid label value: "app=-bad": a valid label must be an empty string or consist of alphanumeric characters, '-', '_' or '.', and must start and end with an alphanumeric character (e.g. 'MyValue',  or 'my_value',  or '12345', regex used for validation is '(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?')
+
+# exit 1
+$ kubectl label pod t 'bad key=x'
+The Pod "t" is invalid: metadata.labels: Invalid value: "bad key": name part must consist of alphanumeric characters, '-', '_' or '.', and must start and end with an alphanumeric character (e.g. 'MyName',  or 'my.name',  or '123-abc', regex used for validation is '([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9]')
+
+# exit 1
+$ kubectl get pods -l 'app in x'
+Error from server (BadRequest): Unable to find "/v1, Resource=pods" that match label selector "app in x", field selector "": unable to parse requirement: found 'x' expected: '('
+
+$ kubectl get pods -l 'app in ()'
+No resources found in default namespace.
+
+# A hand-made Pod with the Deployment's label is not adopted (w.yaml:
+# Deployment w, replicas 2, selector app=w, template label app=w, nginx:1.27).
+$ kubectl run w1 --image=nginx:1.27 --labels=app=w
+pod/w1 created
+$ kubectl apply -f w.yaml
+deployment.apps/w created
+$ kubectl get pods -l app=w --show-labels      # 20 s later
+NAME                 READY   STATUS    RESTARTS   AGE   LABELS
+w-554447d99b-59rp4   1/1     Running   0          23s   app=w,pod-template-hash=554447d99b
+w-554447d99b-jrhq7   1/1     Running   0          23s   app=w,pod-template-hash=554447d99b
+w1                   1/1     Running   0          27s   app=w
+
+# Scaling the Deployment's ReplicaSet by hand: the Deployment sets it back.
+$ kubectl scale rs w-554447d99b --replicas=4
+replicaset.apps/w-554447d99b scaled
+$ kubectl get rs,pods -l app=w                  # a few seconds later
+NAME                           DESIRED   CURRENT   READY   AGE
+replicaset.apps/w-554447d99b   2         2         2       31s
+
+NAME                     READY   STATUS    RESTARTS   AGE
+pod/w-554447d99b-59rp4   1/1     Running   0          31s
+pod/w-554447d99b-jrhq7   1/1     Running   0          31s
+pod/w1                   1/1     Running   0          35s

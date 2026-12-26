@@ -63,7 +63,13 @@ export function runLines(
       continue;
     }
     const r = runCommand(line, { state, ...(options.enabled ? { enabled: options.enabled } : {}) });
-    history.push({ command: line, exitCode: r.exitCode, calls: r.apiCalls, tick: state.tick });
+    history.push({
+      command: line,
+      exitCode: r.exitCode,
+      calls: r.apiCalls,
+      tick: state.tick,
+      output: r.output.map((o) => o.text).join('\n'),
+    });
     if (r.exitCode !== 0)
       failures.push(`${line} → exit ${r.exitCode}: ${r.output.map((o) => o.text).join('\n')}`);
     state = r.state;

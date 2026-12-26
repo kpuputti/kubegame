@@ -5,7 +5,6 @@ import {
   container,
   envOf,
   nodeReady,
-  podSelectorsUsed,
   publishes,
   publishesToNetwork,
   running,
@@ -83,7 +82,7 @@ it('nodeReady follows the node going quiet and coming back', () => {
   expect(nodeReady(state, 'node-9')).toBe(false);
 });
 
-it('selectedExactly evaluates each -l / --selector used on the current Pods', () => {
+it('selectedExactly judges each get pods -l / --selector by what it listed at the time', () => {
   const ctxFor = (lines: string[]) => runLines(createState({ seed: 1 }), lines);
   const setup = [
     'kubectl run a --image=nginx:1.27 --labels=app=web',
@@ -93,15 +92,13 @@ it('selectedExactly evaluates each -l / --selector used on the current Pods', ()
   expect(selectedExactly(ctxFor([...setup, 'kubectl get pods -l app=web']), ['a', 'b'])).toBe(true);
   expect(selectedExactly(ctxFor([...setup, 'kubectl get pods --selector=tier']), ['b'])).toBe(true);
   expect(selectedExactly(ctxFor([...setup, "kubectl get po -l 'app notin (web)'"]), ['c'])).toBe(true);
-  // A selector that matches too much, a plain get, and a different kind don't count.
+  // Flags before the resource type, and -o wide, are fine.
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get -l app=web pods -o wide']), ['a', 'b'])).toBe(true);
+  // Too many Pods, no selector, or another kind don't count.
   expect(selectedExactly(ctxFor([...setup, 'kubectl get pods -l app!=x']), ['a', 'b'])).toBe(false);
   expect(selectedExactly(ctxFor([...setup, 'kubectl get pods']), ['a', 'b'])).toBe(false);
-  expect(podSelectorsUsed(ctxFor([...setup, 'kubectl get nodes -l app=web']))).toEqual([]);
-  // Evaluated live: relabelling c afterwards changes the answer.
-  expect(
-    selectedExactly(ctxFor([...setup, 'kubectl get pods -l app=web', 'kubectl label pod c app=web']), [
-      'a',
-      'b',
-    ]),
-  ).toBe(false);
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get nodes -l app=web']), [])).toBe(false);
+  // A selector run before c got the label listed only a and b: it never counts for a, b and c.
+  const later = ctxFor([...setup, 'kubectl get pods -l app=web', 'kubectl label pod c app=web']);
+  expect(selectedExactly(later, ['a', 'b', 'c'])).toBe(false);
 });

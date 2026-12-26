@@ -5,7 +5,7 @@ import { normaliseRef } from '../sim/docker/refs';
 import type { DockerContainer } from '../sim/docker/types';
 import { isPodReady, isTerminating } from '../sim/kinds/pod';
 import { tokenize } from '../cli/tokenize';
-import { matchesLabelQuery, matchesMap, parseLabelQuery, type QueryRequirement } from '../sim/selectors';
+import { matchesMap } from '../sim/selectors';
 import { getObject, listObjects } from '../sim/store';
 import type { Labels, Pod, SimState } from '../sim/types';
 import type { PuzzleContext, Rule } from './types';
@@ -40,43 +40,50 @@ export function ran(ctx: PuzzleContext, pattern: RegExp): boolean {
   return ctx.history.some((h) => h.exitCode === 0 && pattern.test(h.command));
 }
 
-/**
- * The label selectors of successful `kubectl get pods -l …` (or `--selector`)
- * commands so far, parsed. Selectors kubectl would reject are left out.
- */
-export function podSelectorsUsed(ctx: PuzzleContext): QueryRequirement[][] {
-  const out: QueryRequirement[][] = [];
-  for (const h of ctx.history) {
-    if (h.exitCode !== 0) continue;
-    const t = tokenize(h.command);
-    if (!t.ok) continue;
-    const [tool, verb, kind, ...rest] = t.words;
-    if (tool !== 'kubectl' || verb !== 'get' || !/^(pods?|po)$/.test(kind ?? '')) continue;
-    for (let i = 0; i < rest.length; i++) {
-      const w = rest[i]!;
-      let query: string | undefined;
-      if (w === '-l' || w === '--selector') query = rest[i + 1];
-      else if (w.startsWith('--selector=')) query = w.slice('--selector='.length);
-      else if (w.startsWith('-l') && w.length > 2) query = w.slice(2).replace(/^=/, '');
-      if (query === undefined) continue;
-      const parsed = parseLabelQuery(query);
-      if (!('error' in parsed)) out.push(parsed);
+const POD_TYPES = /^(pods?|po)$/;
+const FLAGS_WITH_VALUE = /^(-[lno]|--selector|--namespace|--output|--field-selector)$/;
+
+/** Is this a `kubectl get pods` command with a label selector (flags may come anywhere)? */
+function isPodSelectorGet(command: string): boolean {
+  const t = tokenize(command);
+  if (!t.ok) return false;
+  const [tool, ...words] = t.words;
+  if (tool !== 'kubectl') return false;
+  const get = words.indexOf('get');
+  if (get < 0) return false;
+  const after = words.slice(get + 1);
+  const hasSelector = after.some(
+    (w) =>
+      w === '-l' || w === '--selector' || w.startsWith('--selector=') || (w.startsWith('-l') && w.length > 2),
+  );
+  // The first word after `get` that isn't a flag or a flag's value is the resource type.
+  for (let i = 0; i < after.length; i++) {
+    const w = after[i]!;
+    if (w.startsWith('-')) {
+      if (FLAGS_WITH_VALUE.test(w)) i++;
+      continue;
     }
+    return hasSelector && POD_TYPES.test(w);
   }
-  return out;
+  return false;
 }
 
-/** Did a `kubectl get pods -l …` so far use a selector that, on the current state, matches exactly `names`? */
+/** The names in the NAME column of a kubectl table (none for "No resources found"). */
+function listedNames(output: string): string[] {
+  const lines = output.split('\n').filter((l) => l.trim());
+  if (!lines[0]?.startsWith('NAME')) return [];
+  return lines.slice(1).map((l) => l.split(/\s+/)[0]!.replace(/^pod\//, ''));
+}
+
+/**
+ * Did a successful `kubectl get pods -l …` (or `--selector`) list exactly
+ * `names`? Judged by what the command printed at the time, so a selector run
+ * before the labels were right doesn't count later.
+ */
 export function selectedExactly(ctx: PuzzleContext, names: readonly string[]): boolean {
   const want = [...names].sort().join(',');
-  const pods = listObjects(ctx.state, 'Pod').filter((p) => !isTerminating(p));
-  return podSelectorsUsed(ctx).some(
-    (reqs) =>
-      pods
-        .filter((p) => matchesLabelQuery(p.metadata.labels, reqs))
-        .map((p) => p.metadata.name)
-        .sort()
-        .join(',') === want,
+  return ctx.history.some(
+    (h) => h.exitCode === 0 && isPodSelectorGet(h.command) && listedNames(h.output).sort().join(',') === want,
   );
 }
 
