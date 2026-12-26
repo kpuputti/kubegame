@@ -13,7 +13,7 @@ export const puzzle: PuzzleDef = {
   brief:
     'This terminal is Pebble. Theo started `api` and `web` an hour ago, but nobody can reach the API and the web container stopped. ' +
     `Run sprout-api (\`${API_IMAGE}\`) as \`api\` with its port 8080 on Pebble's port 8080, and sprout-web (\`${WEB_IMAGE}\`) as \`web\` with its port 3000 on Pebble's port 80 and \`API_URL\` set to \`${PEBBLE_API_URL}\`. ` +
-    "Remove Theo's old containers, so `docker ps -a` lists only your new `api` and `web`. Both ports must be reachable from other machines in the office. Then load the page with `curl http://localhost`.",
+    "Remove Theo's old containers, so `docker ps -a` lists only your new `api` and `web`. Both ports must be reachable from other machines in the office (publishing with `-p` as in the lesson does that). Then load the page with `curl http://localhost`.",
   setup: () => {
     const machine = dockerMachine(3, undefined, {
       apps: true,

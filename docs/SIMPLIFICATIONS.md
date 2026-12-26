@@ -206,7 +206,9 @@ with). *Noticeable* marks items a learner could see.
   TTY, so `print` output can appear late in `docker logs`. Sim: output
   appears at once. *Noticeable* rarely.
 - **Foreground `docker run` of a long-running server.** Real: the terminal
-  stays attached until Ctrl+C. Sim: you get the prompt back with a
+  stays attached to the container's output until the container stops
+  (Ctrl+C passes a signal to the app, which an app running as the
+  container's main process ignores unless its code handles it). Sim: you get the prompt back with a
   kubegame note telling you to use `docker logs` and `docker stop`.
   *Noticeable*, by design. Short-lived containers (up to 120 s) run to
   completion in the foreground as in real Docker.
@@ -229,7 +231,15 @@ with). *Noticeable* marks items a learner could see.
   while the access log counts the CRLF bytes nginx really sends. `curl`
   errors follow curl 8.10 and later ("Could not connect to server";
   `fixtures/real/docker/curl-refused.txt`); curl 8.5 and older say
-  "Couldn't connect to server". *Not noticeable.*
+  "Couldn't connect to server". The sim ends every response body with a
+  newline, so the prompt starts on a new line even when the app sent none.
+  *Not noticeable.*
+- **Browsers and CORS.** Real: a page served from `http://pebble` that
+  calls `http://pebble:8080` makes a cross-origin request, and the browser
+  blocks it unless the API sends an `Access-Control-Allow-Origin` header
+  (the sample sprout-api source doesn't). Sim: there is no browser; the
+  story assumes the page can load the plants. *Not noticeable* (the course
+  never runs a browser).
 - **Logs.** Real: stdout and stderr streams with timestamps. Sim: the same
   split, timestamps on the sim clock. `docker logs -f` prints what is
   there and returns. *Noticeable* for `-f`.

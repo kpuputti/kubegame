@@ -57,3 +57,10 @@ it('publishesToNetwork rejects a port bound to 127.0.0.1 only', () => {
   expect(publishes(web, 8000, 3000)).toBe(true);
   expect(publishesToNetwork(web, 8000, 3000)).toBe(false);
 });
+
+it('publishesToNetwork rejects a UDP-only port', () => {
+  const { state } = runLines(dockerMachine(1, undefined, { apps: true }), [
+    `docker run -d --name web -p 8000:3000/udp -e API_URL=http://a ${WEB_IMAGE}`,
+  ]);
+  expect(publishesToNetwork(container(state, 'web'), 8000, 3000)).toBe(false);
+});

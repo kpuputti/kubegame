@@ -73,7 +73,7 @@ export const quiz: QuizDef = {
       id: 'conflict',
       kind: 'predict',
       prompt: `\`web\` stopped with \`Exited (1)\` because \`API_URL\` was missing. You run the same command again, now with \`-e API_URL=${PEBBLE_API_URL}\`. What happens?`,
-      stepRef: 'crash',
+      stepRef: 'replace',
       setup: () =>
         runLines(pebble(33), [`docker run -d --name web -p 80:3000 ${WEB_IMAGE}`, '@wait 3']).state,
       run: [`docker run -d --name web -p 80:3000 -e API_URL=${PEBBLE_API_URL} ${WEB_IMAGE}`],
@@ -85,13 +85,13 @@ export const quiz: QuizDef = {
           text: 'It fails with `Conflict`: the stopped `web` still holds the name, so run `docker rm web` first',
           correct: true,
           explanation:
-            'Right. A stopped container still exists and keeps its name until you remove it with `docker rm`.',
+            'Right. A stopped container still exists and keeps its name until you remove it with `docker rm` (or rename it).',
         },
         {
           id: 'new',
           text: 'A new `web` starts and takes the place of the stopped one',
           explanation:
-            'Docker never removes a container for you. The stopped `web` keeps its name, so the new one is refused.',
+            'Docker doesn’t remove the stopped `web` unless you ask (`docker rm`). It keeps its name, so the new one is refused.',
         },
         {
           id: 'restart',
@@ -109,7 +109,7 @@ export const quiz: QuizDef = {
       id: 'fix-env',
       kind: 'fix',
       mode: 'command',
-      prompt: `On a fresh machine, this command starts sprout-web, but the container stops at once and its logs say \`error: API_URL is not set\`. Fix the command so the app runs with \`API_URL\` set to \`${PEBBLE_API_URL}\`.`,
+      prompt: `On a fresh machine, this command starts sprout-web, but the container stops at once and its logs say \`error: API_URL is not set\`. Fix the command so the app runs with \`API_URL\` set to \`${PEBBLE_API_URL}\`. Your fixed command also runs on a fresh machine, so no old \`web\` is in the way.`,
       stepRef: 'crash',
       setup: () => pebble(34),
       initial: `docker run -d --name web -p 80:3000 ${WEB_IMAGE}`,

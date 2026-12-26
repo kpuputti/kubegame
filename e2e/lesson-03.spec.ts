@@ -20,9 +20,9 @@ test('lesson 3: story → steps → Pebble puzzle by typing → quiz (fail, retr
   await page.getByRole('button', { name: "Let's go" }).click();
 
   const steps = [
-    'Servers keep running',
-    'Publishing ports',
-    'When a container stops by itself',
+    'Servers and ports',
+    'Why web stopped',
+    'Replacing a container',
     'One machine, one point of failure',
   ];
   for (const [i, title] of steps.entries()) {

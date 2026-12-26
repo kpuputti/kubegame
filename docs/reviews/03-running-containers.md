@@ -79,3 +79,39 @@ difference a learner would notice.
 | 12 | minor | `crash-ps` gives away its answer. | Replaced (see 10). |
 | — | minor | Puzzle: `curl http://pebble` doesn't tick the goal; "broken containers" unclear. | Both fixed (technical 7; brief now says "Remove Theo's old containers, so `docker ps -a` lists only your new `api` and `web`"). |
 
+## Round 3
+
+### Technical reviewer: 0 critical, 2 major, 5 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | The foreground-run callout says Ctrl+C ends it, but Ctrl+C sends SIGINT, which sprout-api (PID 1, no handler) ignores. | Callout: "Real Docker keeps your terminal attached to the container's output until the container stops." SIMPLIFICATIONS updated with the Ctrl+C detail. |
+| 2 | major | "Docker never removes a container for you" is false (`--rm`). | "Docker doesn't remove the stopped `web` unless you ask (`docker rm`)." |
+| 3 | minor | CORS gap logged only as a decision. | SIMPLIFICATIONS row "Browsers and CORS". |
+| 4 | minor | `publishesToNetwork` ignores the protocol (`/udp` passes). | Requires TCP; test added. |
+| 5 | minor | Renaming also frees a name. | "until you remove (or rename) it", in the lesson and the quiz. |
+| 6 | minor | Port 80 is the default for `http://`, not all web pages. | "the default port for `http://` addresses". |
+| 7 | minor | The sim adds a trailing newline to curl bodies. | Noted in SIMPLIFICATIONS (HTTP). |
+
+### Learner reviewer: 0 critical, 2 major, 13 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | "When a container stops by itself" still teaches about eleven ideas. | Steps regrouped (still four): "Servers and ports" (servers, `-d`, logs, ports, `-p`), "Why web stopped" (crash, exit code, logs, why `API_URL` and why not `localhost`, `-e`), "Replacing a container" (Conflict, `rm`, `stop`, 137), and the Pebble step. |
+| 2 | major | The `docker stop` reason uses untaught ideas (main process, signals). | "sprout-api doesn't react to that request, so after 10 seconds Docker forces it to stop. `Exited (137)` means it was forced, not that it failed." |
+| 3 | minor | "Port" used before it's explained. | Defined in step 1 before the logs mention port 8080. |
+| 4 | minor | Kit's "which ports they open" contradicts the lesson. | "which ports they listen on". |
+| 5 | minor | Exit code rules contradict each other. | "usually means something went wrong". |
+| 6 | minor | `localhost` called an address right after being called a name. | "Docker doesn't make the container's ports available on the machine's own addresses. `localhost` is the name a machine uses for itself…" |
+| 7 | minor | `0.0.0.0` and `[::]` unexplained. | "both mean 'all of this machine's addresses'… one rule shown twice". |
+| 8 | minor | The browser paragraph is far from where it's needed. | Step 1 keeps one line about the two apps; the browser explanation moved into "Why web stopped", next to `API_URL`. |
+| 9 | minor | Empty PORTS for the stopped `web` unexplained. | "(with an empty `PORTS` column, because a stopped container holds no ports)". |
+| 10 | minor | The reachability sentence in the brief suggests an extra step. | "(publishing with `-p` as in the lesson does that)". |
+| 11 | minor | The brief is one dense paragraph. | Not changed: briefs render as one paragraph, and the goal checklist lists the four outcomes. |
+| 12 | minor | fix-env may look like an old `web` is in the way. | "Your fixed command also runs on a fresh machine, so no old `web` is in the way." |
+| 13 | minor | No question asks how to find why a container stopped. | Not changed: the quiz is at its maximum of 5 questions, each on a different step, and the puzzle starts with exactly this diagnosis (hint 1: `docker ps -a`, `docker logs web`). |
+| 14 | minor | Restart policy sentence heavy. | "can make Docker start a container again when it stops, or after Pebble reboots." |
+| 15 | minor | Rosa sees plants the learner's curl doesn't show. | "(`curl` only fetches the page. In a browser, the page would then fetch the plants from `API_URL`.)" |
+
+Round 3 is the last round allowed by the definition of done. Every critical and major finding from all three rounds is fixed; the two minor findings left unchanged have their reasons above. Nothing goes to BLOCKED.md.
+
