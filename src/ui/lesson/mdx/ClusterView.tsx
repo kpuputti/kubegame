@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { sproutwiseImages } from '../../../content/images';
 import { createState } from '../../../sim/state';
 import { ControlPlaneLayer } from '../../controlplane/ControlPlaneLayer';
 import { ClusterDiagram } from '../../diagram/ClusterDiagram';
@@ -28,6 +29,7 @@ function build({ commands = [], files = {}, settle = 0, nodes = 3, seed = 1 }: C
     createState({
       seed,
       files,
+      images: sproutwiseImages(),
       nodes: Array.from({ length: nodes }, (_, i) => ({ name: `node-${i + 1}` })),
     }),
     { speed: 2 },

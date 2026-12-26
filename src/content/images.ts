@@ -13,10 +13,12 @@ export function sproutApi(version = '1.0'): ImageInfo {
     startupLogs: [`sprout-api ${version} starting`, 'loaded 3 watering schedules', 'listening on port 8080'],
     listensOn: [8080],
     response: '{"status":"ok","plants":3}\n',
+    // Node.js as PID 1 with no SIGTERM handler (lesson 3): it stops only at the end of the grace period.
+    ignoresSigterm: true,
   });
 }
 
 /** Every Sproutwise image, for lessons that want the whole registry. */
 export function sproutwiseImages(): ImageInfo[] {
-  return [sproutApi('1.0')];
+  return [sproutApi('1.0'), sproutApi('1.1')];
 }

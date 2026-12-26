@@ -3,6 +3,7 @@
 // what they show is whatever the golden-tested simulator prints.
 
 import { runCommand } from '../cli/run';
+import { sproutwiseImages } from '../content/images';
 import { dockerMachine } from '../content/world';
 import { createState } from '../sim/state';
 import type { SimState } from '../sim/types';
@@ -41,7 +42,7 @@ export interface StartSpec {
   workspace?: string;
 }
 
-/** The start state for a transcript or view: a cluster, or a Docker machine from the course world. */
+/** The start state for a transcript or view: a cluster (with Sproutwise's images on the team registry), or a Docker machine from the course world. */
 export function startState(spec: StartSpec): SimState {
   const { seed = 1, nodes = 3, files = {}, docker, workspace } = spec;
   if (docker || workspace) {
@@ -55,6 +56,7 @@ export function startState(spec: StartSpec): SimState {
   return createState({
     seed,
     files,
+    images: sproutwiseImages(),
     nodes: Array.from({ length: nodes }, (_, i) => ({ name: `node-${i + 1}` })),
   });
 }

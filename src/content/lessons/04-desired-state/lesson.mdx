@@ -1,0 +1,78 @@
+<Story>
+  <Line who="pebble">power supply: new. uptime 2 days</Line>
+  <Line who="theo">I drove in at seven and put a new power supply in Pebble. Sproutwise was down for four hours.</Line>
+  <Line who="rosa">The gardening club noticed! How do we stop that from happening again?</Line>
+  <Line who="kit">Stop handing machines lists of steps. Write down what you want, and let a loop keep checking that it's true, like a thermostat.</Line>
+</Story>
+
+<Step id="describe" title="Steps or a description">
+
+In lesson 3 you ran Sproutwise with commands: `docker run` this, `docker stop` that, `docker rm` the other. Each command does one thing, once. That style is called <Term>imperative</Term>: you say what to do, step by step.
+
+The goal behind those commands ("sprout-api and sprout-web should be running") lived only in your head. When Pebble lost power at 3am, nothing knew what was supposed to be running, so nothing started it again.
+
+The <Term>declarative</Term> style turns this around. You write down the result you want, and a system works out the steps and keeps checking that the result still holds. A thermostat works this way: you set 21 °C, and it switches the heating on and off as the room warms and cools. You never tell it "heat for ten minutes".
+
+Kubernetes is built around the declarative style. Kit has set up a small practice cluster of three machines (lesson 5 tours how it works). Here is a description of what we want, three copies of sprout-api 1.1, and what happens when it's sent to the cluster:
+
+<Transcript seed={4} files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }} lines={['kubectl apply -f sprout-api.yaml', 'kubectl get deployment sprout-api', '@wait 20', 'kubectl get pods', 'kubectl get deployment sprout-api']} highlight={['0/3', '3/3']} caption="Applying a description: at first 0 of 3 copies are ready, 20 seconds later all 3 are." />
+
+The file is a **manifest**, written in YAML: `key: value` lines, where indentation shows what belongs inside what. Most of it is wording you'll meet again in later lessons. For now, read three lines:
+
+- `kind: Deployment`: what kind of object this describes. A <Term>Deployment</Term> keeps a number of identical copies of an app running.
+- `replicas: 3`: how many copies.
+- `image:`: the image each copy runs, from the team registry you pushed to in lesson 2.
+
+The `selector` and `template` parts say which copies belong to this Deployment and what each new copy looks like. Lessons 7 and 8 explain them.
+
+`kubectl` is the command-line tool for Kubernetes, and `kubectl apply -f` sends a manifest to the cluster. Notice what the file doesn't say: which machine, in which order, or "start three containers". Each copy runs in a **Pod**, Kubernetes' wrapper around a container (lesson 6 looks inside one).
+
+Right after the apply, `kubectl get deployment` shows `READY 0/3`: nothing runs yet, but the cluster already knows the goal. Twenty seconds later all three Pods are `Running`, and it says `3/3`.
+
+</Step>
+
+<Step id="loop" title="The loop that keeps it true">
+
+Each object you apply has two halves. Its `spec` is the <Term>desired state</Term>: what you asked for, such as `replicas: 3`. Its `status` is the <Term>current state</Term>: what is really happening, such as how many copies are ready. `READY 0/3` puts the two side by side.
+
+Kubernetes is full of small programs called <Term>controllers</Term>. Each one looks after one kind of object and runs the same loop, over and over:
+
+1. **Observe**: read the desired state and the current state.
+2. **Compare**: find the difference. Three copies wanted, one running?
+3. **Act**: do what closes the gap, such as creating two Pods. Then start again from step 1.
+
+This loop is called <Term>reconciliation</Term>. When there is no difference, the controller does nothing and keeps watching.
+
+Press play to watch the cluster catch up with the description: the Pods were created the moment the manifest arrived, and now each machine starts its container.
+
+<ClusterView seed={4} files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }} commands={['kubectl apply -f sprout-api.yaml']} caption="Three Pods, one on each of the three machines, going from starting to running." />
+
+To change what runs, you change the description and apply it again. Here `replicas: 3` becomes `replicas: 5`:
+
+<Transcript seed={4} files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }} lines={['kubectl apply -f sprout-api.yaml', '@wait 20', '@edit sprout-api.yaml replicas: 3 -> replicas: 5', 'kubectl apply -f sprout-api.yaml', 'kubectl get pods']} highlight={['configured', 'ContainerCreating']} caption="configured: the desired state changed, so the controller creates two more Pods." />
+
+`configured` means the cluster's copy of the description changed. You never said "start two more": the controller worked that out from the difference between five and three. Lowering the number removes Pods the same way.
+
+</Step>
+
+<Step id="heal" title="When reality changes by itself">
+
+The loop doesn't care why the current state drifted away from the description. Here someone deletes one of the three Pods by hand:
+
+<Transcript seed={4} files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }} lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get pods', 'kubectl delete pod sprout-api-869c5749bf-8zps2', 'kubectl get pods']} caption="A deleted Pod is replaced by a new one with a new name." />
+
+`kubectl delete` waits until the Pod is gone. That takes about 30 seconds here, because sprout-api ignores the polite request to stop (as in lesson 3) and has to be forced. But look at the new Pod's `AGE`: it was created as soon as the deletion began. The Deployment wanted three, saw two, and created one.
+
+Now the 3am case. Here one of the three machines, `node-2`, loses power, as Pebble did:
+
+<Transcript seed={4} files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }} lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get pods -o wide', '@node-down node-2', '@wait 60', 'kubectl get nodes', 'kubectl get pods -o wide', '@wait 300', 'kubectl get pods -o wide']} highlight={['NotReady', 'Terminating']} caption="node-2 goes quiet. About six minutes later, its Pod has been replaced on another node." />
+
+`-o wide` adds a `NODE` column: which machine each Pod runs on. What happens, in order:
+
+1. A program on every machine regularly tells the cluster that the machine is alive. `node-2` goes quiet, and after 50 seconds of silence the cluster marks it `NotReady`.
+2. `kubectl get pods` still says `Running` for the Pod on `node-2`. That's the last thing `node-2` reported, and nobody can ask it now.
+3. Kubernetes waits another 5 minutes in case `node-2` comes back. Then it deletes the Pods there, and the Deployment creates a replacement on a machine that works. The old Pod shows `Terminating` until `node-2` is back and can confirm it stopped.
+
+About six minutes, and nobody drove to the office. That's what Pebble lacked: a written description of what should run, spare machines, and a loop that acts on its own. The loop can only use machines that work, though: if every machine fails, nothing runs.
+
+</Step>
