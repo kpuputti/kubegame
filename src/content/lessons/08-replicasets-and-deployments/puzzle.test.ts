@@ -27,7 +27,7 @@ it('showsOwner accepts selectors, -o=yaml, pod/NAME and whole-list yaml', () => 
   expect(showsOwner('kubectl describe pod web-1 sprout-api-869c5749bf-7wcn8')).toBe(false);
 });
 
-it('fixing the selector instead of the template still solves the puzzle', () => {
+it('changing the label instead of keeping app=sprout-web does not meet the Deployment goal', () => {
   const draft = puzzle.solutionFiles?.['sprout-web.yaml'] ?? '';
   const selectorFix = draft
     .replace('app: sprout-web\n  template', 'app: web\n  template')
@@ -44,6 +44,7 @@ it('fixing the selector instead of the template still solves the puzzle', () => 
     ],
     { 'sprout-web.yaml': selectorFix },
   );
-  expect(goals.deployment).toBe(true);
+  expect(goals.deployment).toBe(false);
+  // The hand-made Pods are still judged by image, so that goal is met either way.
   expect(goals['no-hand-made']).toBe(true);
 });

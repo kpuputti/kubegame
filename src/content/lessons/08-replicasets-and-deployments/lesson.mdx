@@ -1,5 +1,5 @@
 <Story>
-  <Line who="theo">Kit turned sprout-api into a Deployment last week, like that test run, and cleared out my hand-made API Pods.</Line>
+  <Line who="theo">After we sorted out the labels, Kit turned sprout-api into a Deployment, like the fire drill's test run. My hand-made API Pods are gone.</Line>
   <Line who="theo">Then I deleted web-2 last night to free up some memory, and it never came back. I kind of assumed it would.</Line>
   <Line who="rosa">The API always gets a new Pod when one disappears! Why doesn't the website get one too?</Line>
   <Line who="pebble">office playlist: 14 songs, all by the same band. complaints so far: 0</Line>
@@ -25,7 +25,7 @@ Here are two Pods side by side: `web-1`, made by hand with `kubectl run`, and on
   caption="web-1 is gone for good. The sprout-api Pod has a replacement with a new name."
 />
 
-(The delete takes about 30 seconds, as in lesson 4, and the replacement was made as soon as it began. That's why it's already 30 seconds old.)
+(The delete takes about 30 seconds, as in lesson 4, and the replacement was made as soon as it began: a Pod that is being deleted no longer counts, so the Deployment's side was one Pod short straight away. That's why the replacement is already 30 seconds old.)
 
 As lesson 6 said, nothing replaces a Pod you made by hand. Nobody asked for it to exist except you, and you just asked for it to go.
 
@@ -42,10 +42,10 @@ Lesson 4 said a Deployment keeps its Pods running, and that strictly it hands th
 Read the names from top to bottom:
 
 - The Deployment is `sprout-api`, the name in your manifest.
-- Its ReplicaSet is `sprout-api-869c5749bf`: the Deployment's name plus a hash of its <Term>Pod template</Term> (the `template` part of the manifest, which every new Pod is made from). A hash is a short code computed from the template's contents, so a different template gets a different code.
+- Its ReplicaSet is `sprout-api-869c5749bf`: the Deployment's name plus a hash of its <Term>Pod template</Term> (the `template` part of the manifest, which every new Pod is made from). A hash is a short code computed from the template's contents, so a different template almost always gets a different code.
 - Each Pod is the ReplicaSet's name plus a dash and five random characters, such as `7wcn8`.
 
-`rs` is short for `replicasets`, so `kubectl get rs` works too. In `get replicasets`, DESIRED is how many Pods the ReplicaSet should have, CURRENT how many it has, and READY how many of those are ready. The Deployment's UP-TO-DATE and AVAILABLE columns matter during updates (lesson 9).
+`rs` is short for `replicasets`, so `kubectl get rs` works too. In `get replicasets`, DESIRED is how many Pods the ReplicaSet should have, CURRENT how many it has, and READY how many of those are ready. In `get deployments`, AVAILABLE counts Pods that are ready to serve, and UP-TO-DATE matters during updates (lesson 9).
 
 </Step>
 
@@ -76,9 +76,9 @@ The Annotations are notes that tools attach to objects. The Deployment keeps som
 
 If a ReplicaSet keeps Pods running, why not write ReplicaSets? Because a ReplicaSet never changes the Pods it already has. Change the image in a ReplicaSet's template, and existing Pods keep the old one: only new Pods get the new template.
 
-A Deployment handles change for you. When you change its Pod template, it creates a new ReplicaSet for the new template, then scales the new ReplicaSet up and the old one down, a few Pods at a time by default. The old ReplicaSet is kept around so you can go back. That's lesson 9. The `pod-template-hash` keeps the two ReplicaSets' Pods apart.
+A Deployment handles change for you. When you change its Pod template, it creates a new ReplicaSet for the new template (or reuses an old one whose template matches), then scales the new ReplicaSet up and the old one down, a few Pods at a time by default. The old ReplicaSet is kept around so you can go back. That's lesson 9. The `pod-template-hash` keeps the two ReplicaSets' Pods apart.
 
-So in practice you write Deployments and leave their ReplicaSets alone. If you change a Deployment's ReplicaSet's replicas yourself (lesson 9 shows `kubectl scale`), the Deployment controller scales it back to match the Deployment.
+So in practice you write Deployments and leave their ReplicaSets alone. If you change a Deployment's ReplicaSet's replicas yourself (say with `kubectl scale rs …`), the Deployment controller scales it back to match the Deployment. Lesson 9 scales the Deployment instead.
 
 </Step>
 
@@ -95,7 +95,7 @@ How does a ReplicaSet know which Pods are its own? Each Pod records who owns it.
   caption="The Pod is controlled by its ReplicaSet."
 />
 
-Behind that line is an <Term>owner reference</Term>, stored in the Pod's `metadata.ownerReferences`. `kubectl get pod sprout-api-869c5749bf-7wcn8 -o yaml` prints the stored object (kubectl leaves out a few bookkeeping fields), with many fields Kubernetes filled in; in its output, only these lines matter here:
+Behind that line is an <Term>owner reference</Term>, stored in the Pod's `metadata.ownerReferences`. `kubectl get pod sprout-api-869c5749bf-7wcn8 -o yaml` prints the stored object (kubectl hides one bookkeeping field, `managedFields`), with many fields Kubernetes filled in; in its output, only these lines matter here:
 
 <Transcript
   seed={8}
@@ -103,7 +103,7 @@ Behind that line is an <Term>owner reference</Term>, stored in the Pod's `metada
   files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
   lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get pod sprout-api-869c5749bf-7wcn8 -o yaml']}
   highlight={['ownerReferences:', 'kind: ReplicaSet', 'name: sprout-api-869c5749bf', 'controller: true']}
-  caption="The whole Pod object. The highlighted ownerReferences name its ReplicaSet; ignore the rest for now."
+  caption="The whole Pod object. The highlighted ownerReferences name its ReplicaSet; ignore the rest for now, including blockOwnerDeletion (garbage-collection bookkeeping)."
 />
 
 An owner reference names the owner's kind, name and `uid` (a unique ID that never repeats, even if a new object gets the same name). `controller: true` marks the one owner that manages it. A Pod made with `kubectl run` has no owner references at all: no controller owns it, so nothing replaces it. That's why `web-1` stayed gone.
@@ -112,7 +112,7 @@ The ReplicaSet has an owner too: its describe output said `Controlled By: Deploy
 
 ### Garbage collection
 
-Owner references work in the other direction too. By default, when an owner is deleted, Kubernetes' <Term>garbage collection</Term> deletes the objects it owned. Delete the Deployment, and its ReplicaSet goes, and then the ReplicaSet's Pods:
+The same references are also read the other way round: by default, when an owner is deleted, Kubernetes' <Term>garbage collection</Term> deletes the objects it owned. Delete the Deployment, and its ReplicaSet goes, and then the ReplicaSet's Pods:
 
 <Transcript
   seed={8}
@@ -124,7 +124,7 @@ Owner references work in the other direction too. By default, when an owner is d
 
 The garbage collector is another controller in the controller manager. It notices objects whose owners are all gone and deletes them. That's why you never have to clean up a Deployment's ReplicaSets or Pods by hand.
 
-Notice the two deletes behave differently. kubectl waits until the object you named is gone: a Pod takes its 30 seconds (transcript in step 1), while the Deployment goes at once and its Pods then take their 30 seconds in the background.
+Notice the two deletes behave differently. kubectl waits until the object you named is gone: a Pod takes its 30 seconds (transcript in step 1), while the Deployment has no containers to stop, so it goes at once, and its Pods then take their 30 seconds in the background.
 
 </Step>
 
@@ -152,7 +152,7 @@ spec:
           image: registry.sproutwise.example/sprout-web:1.0
 ```
 
-- The Deployment passes `replicas` and `selector` on to its ReplicaSet (adding the hash label to the selector). `matchLabels` lists labels as `key: value` lines that must all match, like an equality selector with commas from lesson 7.
+- The Deployment sets its ReplicaSet's replicas (outside updates, the same number) and passes on the selector, adding the hash label. `matchLabels` lists labels as `key: value` lines that must all match, like an equality selector with commas from lesson 7.
 - `template` is the Pod template: the `metadata` and `spec` of a Pod manifest from lesson 6, without `apiVersion`, `kind` or a name. The Deployment already says what it makes, and each Pod gets a generated name.
 - The template's labels must match the selector: every label in the selector must be on the template (the template may have more). Otherwise the Deployment would make Pods it can't see, so the API server refuses it:
 
@@ -163,11 +163,11 @@ spec:
   caption="A template label that doesn't match the selector is rejected. Fixed, the Deployment is created."
 />
 
-Either side could change to make them match. Here the template changes, because `app=sprout-web` is the label the website's Pods already use, and other objects will look for it (lesson 10).
+Either side could change to make them match, but only before the Deployment exists: its selector can't be changed afterwards. Here the template changes, because `app=sprout-web` is the label the website's Pods already use, and other objects will look for it (lesson 10).
 
 ### Hand-made Pods aren't adopted
 
-What about the website Pods Theo made by hand, already labelled `app=sprout-web`? A ReplicaSet does adopt Pods that match its selector and have no owner. That's what happened in lesson 7 when the `app=debug` Pod got its label back: when the ReplicaSet let go of it, it removed its owner reference, and the Pod still had its `pod-template-hash` label. But a Deployment's ReplicaSet requires that label, and hand-made Pods don't have it:
+What about the website Pods Theo made by hand, already labelled `app=sprout-web`? A ReplicaSet does adopt Pods that match its selector and have no controller owner. That's what happened in lesson 7 when the `app=debug` Pod got its label back. When the ReplicaSet let go of the Pod, it removed the owner reference from the Pod. The Pod kept its `pod-template-hash` label, so when its `app` label came back, it matched again and had no owner. But a Deployment's ReplicaSet requires that label, and hand-made Pods don't have it:
 
 <Transcript
   seed={8}

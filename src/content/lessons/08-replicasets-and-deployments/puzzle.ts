@@ -124,10 +124,12 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'deployment',
-      label: 'The sprout-web Deployment has 3 ready Pods running sprout-web:1.0',
+      label: 'The sprout-web Deployment has 3 ready Pods labelled app=sprout-web, running sprout-web:1.0',
       check: ({ state }) => {
-        const image = getObject(state, 'Deployment', 'sprout-web')?.spec.template.spec.containers[0]?.image;
+        const template = getObject(state, 'Deployment', 'sprout-web')?.spec.template;
+        const image = template?.spec.containers[0]?.image;
         return (
+          template?.metadata?.labels?.app === 'sprout-web' &&
           image !== undefined &&
           normaliseImageRef(image) === normaliseImageRef(IMAGE) &&
           deploymentReady(state, 'sprout-web', 3)
@@ -157,7 +159,7 @@ export const puzzle: PuzzleDef = {
   rules: [useAManifest],
   hints: [
     "Run `kubectl get pods`, then `kubectl describe pod` on one of the `sprout-api-…` Pods and look for Controlled By. For the website, press Apply: what does the error say about the selector and the template's labels?",
-    "The label under `template.metadata.labels` must match `selector.matchLabels`, and the website's label is `app=sprout-web`. The Deployment's ReplicaSet won't adopt web-1 and api-2 (they have no `pod-template-hash` label), so delete them once its own Pods are ready.",
+    "The label under `template.metadata.labels` must match `selector.matchLabels`. The website's label is `app=sprout-web`, so fix the template and leave the selector as it is. The Deployment's ReplicaSet won't adopt web-1 and api-2 (they have no `pod-template-hash` label), so delete them once its own Pods are ready.",
     `In the editor, change \`app: sprout-website\` to \`app: sprout-web\` under \`template\` and press Apply. When \`kubectl get deployment sprout-web\` shows 3/3, run \`kubectl delete pod web-1 api-2\`. ` +
       'Then delete one `sprout-web-…` Pod by name and run `kubectl get pods` until a replacement is ready.',
   ],
@@ -166,7 +168,7 @@ export const puzzle: PuzzleDef = {
     { who: 'rosa', text: "So the website looks after itself now? That's going in the investor update." },
     {
       who: 'kit',
-      text: 'From now on, nothing important runs as a hand-made Pod. Everything gets a Deployment.',
+      text: 'From now on, nothing important runs as a hand-made Pod. Every app we keep running gets a Deployment.',
     },
   ],
   suggestions: [

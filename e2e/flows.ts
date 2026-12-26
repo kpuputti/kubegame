@@ -414,7 +414,7 @@ export const LESSON_08: LessonFlow = {
       if (correct) await replaceEditorText(page, webDeployment(2));
       await page.getByRole('button', { name: 'Apply', exact: true }).click();
     } else if (prompt.includes('Why do you normally write a Deployment')) {
-      await answerChoice(page, correct ? 'replaces the Pods with new ones' : 'ReplicaSets are deprecated');
+      await answerChoice(page, correct ? 'replaces the Pods with new ones' : 'puts them all on one node');
     } else unknown(prompt);
   },
 };

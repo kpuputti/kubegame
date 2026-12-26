@@ -94,3 +94,38 @@ Fresh reviewers, same inputs and checklist.
 | 15 | minor | "Watcher" metaphor must not become a technical claim. | Lesson text no longer says "watching"; the story keeps the metaphor. |
 
 A major was found, so round 3 runs.
+
+## Round 3 (2026-12-26)
+
+Fresh reviewers, same inputs and checklist.
+
+### Technical reviewer: 0 critical, 0 major, 9 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | A Deployment's selector is immutable after creation. | "only before the Deployment exists: its selector can't be changed afterwards"; same in the `fix-template` explanation. |
+| 2 | minor | Adoption also takes Pods whose owner isn't a controller. | "no controller owner" in the lesson and quiz. |
+| 3 | minor | The Deployment sets each ReplicaSet's replicas separately during a rollout. | "sets its ReplicaSet's replicas (outside updates, the same number) and passes on the selector". |
+| 4 | minor | A rollback reuses an old ReplicaSet. | "(or reuses an old one whose template matches)"; lesson 9 shows it. |
+| 5 | minor | kubectl hides only `managedFields`. | Said so. |
+| 6 | minor | Glossary: "whose owner is gone". | "whose owners are all gone". |
+| 7 | minor | AVAILABLE matters outside updates too. | "AVAILABLE counts Pods that are ready to serve, and UP-TO-DATE matters during updates". |
+| 8 | minor | "(lesson 9 shows `kubectl scale`)" reads as scaling a ReplicaSet. | "(say with `kubectl scale rs …`) … Lesson 9 scales the Deployment instead." |
+| 9 | minor | Template hash collisions. | "almost always a different code". |
+
+### Learner reviewer: 0 critical, 1 major, 9 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | The Deployment goal passes if the selector is changed to Theo's label, against the brief. | Goal also requires the template label `app=sprout-web`; label and hint 2 say so; the test now asserts the selector route fails. |
+| 2 | minor | "Last week" clashes with lesson 7's "last night"; "that test run" is vague. | "After we sorted out the labels, Kit turned sprout-api into a Deployment, like the fire drill's test run." |
+| 3 | minor | Why the replacement starts at once. | "a Pod that is being deleted no longer counts". |
+| 4 | minor | Why the Deployment delete doesn't wait. | "has no containers to stop". |
+| 5 | minor | "Other direction" suggests owners store references. | "The same references are also read the other way round". |
+| 6 | minor | `blockOwnerDeletion` unexplained. | Caption: "garbage-collection bookkeeping". The long YAML stays: it shows where the reference lives. |
+| 7 | minor | Ambiguous "it"s in the re-adoption sentence. | Rewritten in three sentences. |
+| 8 | minor | Heal goal only accepts a delete by name. | Kept: the goal label says to delete by name, and a selector delete is recorded per Pod name too. |
+| 9 | minor | `why-deployment` wrong options contradict the text just read. | Replaced with "spreads Pods across nodes" and "only a Deployment can be scaled". |
+| 10 | minor | Kit: "Everything gets a Deployment" will be false (Jobs, StatefulSets). | "Every app we keep running gets a Deployment." |
+
+Round 3 is the last round. No critical findings; the one major is fixed and tested. Lesson 8 is done.

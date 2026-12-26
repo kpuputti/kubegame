@@ -138,7 +138,7 @@ export const quiz: QuizDef = {
           id: 'two',
           text: 'Two: web-1 is adopted, and one new Pod is made',
           explanation:
-            "A ReplicaSet does adopt matching Pods that have no owner, but a Deployment's ReplicaSet also requires its pod-template-hash label. web-1 doesn't have it.",
+            "A ReplicaSet does adopt matching Pods that have no controller owner, but a Deployment's ReplicaSet also requires its pod-template-hash label. web-1 doesn't have it.",
         },
         {
           id: 'replaced',
@@ -167,7 +167,7 @@ export const quiz: QuizDef = {
       check: (state) => deploymentReady(state, 'sprout-web', 2),
       reference: webDeployment(2),
       explanation:
-        "The template's labels must match the selector, or the Deployment's Pods wouldn't count as its own. Change the template's label to `app: sprout-web`. Changing the selector to `app: web` works too, but `app=sprout-web` is the label the website's Pods already use.",
+        "The template's labels must match the selector, or the Deployment's Pods wouldn't count as its own. Change the template's label to `app: sprout-web`. Changing the selector to `app: web` would work too, since the Deployment doesn't exist yet (afterwards its selector can't change), but `app=sprout-web` is the label the website's Pods already use.",
     },
     {
       id: 'why-deployment',
@@ -183,16 +183,16 @@ export const quiz: QuizDef = {
             'Right. A ReplicaSet never changes the Pods it already has. A Deployment creates a new ReplicaSet for the new template, which creates new Pods while the old ReplicaSet deletes its own (lesson 9).',
         },
         {
-          id: 'heal',
-          text: "A ReplicaSet doesn't replace deleted Pods; only a Deployment does",
+          id: 'spread',
+          text: 'A Deployment spreads its Pods across nodes; a ReplicaSet puts them all on one node',
           explanation:
-            "Replacing Pods is exactly the ReplicaSet's job. The Deployment's extra is handling changes to the template.",
+            'Neither one picks nodes: the scheduler does that for every Pod (lesson 5), whoever created it. The Deployment’s extra is handling changes to the template.',
         },
         {
-          id: 'deprecated',
-          text: 'ReplicaSets are deprecated and will be removed',
+          id: 'scale',
+          text: "Only a Deployment's number of Pods can be changed after it's created",
           explanation:
-            "ReplicaSets aren't going away: every Deployment uses them. You just rarely need to write one yourself.",
+            "A ReplicaSet's replicas can be changed too, and it then creates or deletes Pods to match. The Deployment's extra is handling changes to the template.",
         },
       ],
     },

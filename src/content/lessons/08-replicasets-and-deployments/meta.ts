@@ -33,7 +33,7 @@ export const meta: LessonMeta = {
     {
       term: 'Garbage collection',
       definition:
-        'By default, Kubernetes deletes objects whose owner is gone: delete a Deployment, and the garbage collector deletes its ReplicaSets, then their Pods.',
+        'By default, Kubernetes deletes objects whose owners are all gone: delete a Deployment, and the garbage collector deletes its ReplicaSets, then their Pods.',
     },
   ],
   commands: [
