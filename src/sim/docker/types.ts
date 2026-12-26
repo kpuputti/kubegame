@@ -190,6 +190,8 @@ export interface BuildCacheEntry {
 }
 
 export interface DockerState {
+  /** The machine's own host name, if the lesson gives it one (curl resolves it locally). */
+  hostname?: string;
   /** Local images, in creation order. */
   images: DockerImage[];
   containers: DockerContainer[];

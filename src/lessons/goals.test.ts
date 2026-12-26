@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createState } from '../sim/state';
 import { dockerMachine, WEB_IMAGE } from '../content/world';
-import { container, envOf, publishes, running, useAManifest } from './goals';
+import { container, envOf, publishes, publishesToNetwork, running, useAManifest } from './goals';
 import { runLines } from './scenario';
 
 const POD = `apiVersion: v1
@@ -46,4 +46,14 @@ it('Docker helpers read a container: running, published ports, env', () => {
   expect(publishes(web, 3000, 3000)).toBe(false);
   expect(envOf(web, 'API_URL')).toBe('http://b');
   expect(envOf(web, 'MISSING')).toBeUndefined();
+  expect(publishesToNetwork(web, 8000, 3000)).toBe(true);
+});
+
+it('publishesToNetwork rejects a port bound to 127.0.0.1 only', () => {
+  const { state } = runLines(dockerMachine(1, undefined, { apps: true }), [
+    `docker run -d --name web -p 127.0.0.1:8000:3000 -e API_URL=http://a ${WEB_IMAGE}`,
+  ]);
+  const web = container(state, 'web');
+  expect(publishes(web, 8000, 3000)).toBe(true);
+  expect(publishesToNetwork(web, 8000, 3000)).toBe(false);
 });

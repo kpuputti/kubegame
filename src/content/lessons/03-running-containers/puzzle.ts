@@ -1,4 +1,4 @@
-import { container, envOf, publishes, running } from '../../../lessons/goals';
+import { container, envOf, publishesToNetwork, running } from '../../../lessons/goals';
 import { runLines } from '../../../lessons/scenario';
 import type { PuzzleDef } from '../../../lessons/types';
 import { normaliseRef } from '../../../sim/docker/refs';
@@ -15,7 +15,11 @@ export const puzzle: PuzzleDef = {
     `Run sprout-api (\`${API_IMAGE}\`) as \`api\` with its port 8080 on Pebble's port 8080, and sprout-web (\`${WEB_IMAGE}\`) as \`web\` with its port 3000 on Pebble's port 80 and \`API_URL\` set to \`${PEBBLE_API_URL}\`. ` +
     'Leave no broken containers behind, then load the page with `curl http://localhost`.',
   setup: () => {
-    const machine = dockerMachine(3, undefined, { apps: true, pulled: [API_IMAGE, WEB_IMAGE] });
+    const machine = dockerMachine(3, undefined, {
+      apps: true,
+      pulled: [API_IMAGE, WEB_IMAGE],
+      hostname: 'pebble',
+    });
     // Theo's attempt: no published port for the API, no API_URL for the web app.
     return runLines(machine, [
       `docker run -d --name api ${API_IMAGE}`,
@@ -31,7 +35,7 @@ export const puzzle: PuzzleDef = {
       label: 'api runs sprout-api:1.1 and answers on Pebble’s port 8080',
       check: ({ state }) => {
         const c = container(state, 'api');
-        return from(c, API_IMAGE) && running(c) && publishes(c, 8080, 8080);
+        return from(c, API_IMAGE) && running(c) && publishesToNetwork(c, 8080, 8080);
       },
     },
     {
@@ -40,7 +44,10 @@ export const puzzle: PuzzleDef = {
       check: ({ state }) => {
         const c = container(state, 'web');
         return (
-          from(c, WEB_IMAGE) && running(c) && publishes(c, 80, 3000) && envOf(c, 'API_URL') === PEBBLE_API_URL
+          from(c, WEB_IMAGE) &&
+          running(c) &&
+          publishesToNetwork(c, 80, 3000) &&
+          envOf(c, 'API_URL') === PEBBLE_API_URL
         );
       },
     },
@@ -68,14 +75,14 @@ export const puzzle: PuzzleDef = {
     },
   ],
   hints: [
-    "Start with `docker ps -a` and `docker logs web`. A container's settings can't be changed after it starts: stop and remove it (`docker stop`, `docker rm`), then run a new one with the right options.",
+    "Start with `docker ps -a` and `docker logs web`. A container's ports and environment variables can't be changed after it's created: stop and remove it (`docker stop`, `docker rm`), then run a new one with the right options.",
     `api needs \`-p 8080:8080\`. web needs \`-p 80:3000\` and \`-e API_URL=${PEBBLE_API_URL}\`. The names stay taken until you \`docker rm\` the old containers.`,
     `Run \`docker stop api\`, \`docker rm api web\`, then \`docker run -d --name api -p 8080:8080 ${API_IMAGE}\` and ` +
       `\`docker run -d --name web -p 80:3000 -e API_URL=${PEBBLE_API_URL} ${WEB_IMAGE}\`, then \`curl http://localhost\`.`,
   ],
   suggestions: ['docker ps -a', 'docker logs web', 'docker logs api', 'curl http://localhost:8080'],
   win: [
-    { who: 'rosa', text: 'Three plants need water! The gardening club loves it!' },
+    { who: 'rosa', text: 'It shows all three of my plants! The gardening club loves it!' },
     { who: 'pebble', text: '03:12 power supply: fail' },
     {
       who: 'theo',

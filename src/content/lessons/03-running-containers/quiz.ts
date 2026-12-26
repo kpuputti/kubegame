@@ -1,9 +1,9 @@
-import { container, running } from '../../../lessons/goals';
+import { container, envOf, running } from '../../../lessons/goals';
 import type { QuizDef } from '../../../lessons/types';
 import { API_IMAGE, PEBBLE_API_URL, WEB_IMAGE, dockerMachine } from '../../world';
 
 const pebble = (seed: number) =>
-  dockerMachine(seed, undefined, { apps: true, pulled: [API_IMAGE, WEB_IMAGE] });
+  dockerMachine(seed, undefined, { apps: true, pulled: [API_IMAGE, WEB_IMAGE], hostname: 'pebble' });
 
 export const quiz: QuizDef = {
   questions: [
@@ -22,7 +22,7 @@ export const quiz: QuizDef = {
           text: "It fails: nothing answers on the machine's port 8080",
           correct: true,
           explanation:
-            "Right. The app listens inside the container's own network. Without `-p`, no port on the machine leads to it.",
+            "Right. The app listens on the container's own network address. Without `-p`, no port on the machine's addresses leads to it.",
         },
         {
           id: 'works',
@@ -64,7 +64,7 @@ export const quiz: QuizDef = {
           id: 'both',
           text: 'On both 8081 and 3000',
           explanation:
-            'Only the first number is opened on the machine. Port 3000 exists only inside the container.',
+            'Only the first number is opened on the machine. Port 3000 is the container’s own port.',
         },
       ],
     },
@@ -108,7 +108,10 @@ export const quiz: QuizDef = {
       setup: () => pebble(34),
       initial: `docker run -d --name web -p 80:3000 ${WEB_IMAGE}`,
       seconds: 3,
-      check: (state) => running(container(state, 'web')),
+      check: (state) => {
+        const web = container(state, 'web');
+        return running(web) && envOf(web, 'API_URL') === PEBBLE_API_URL;
+      },
       reference: `docker run -d --name web -p 80:3000 -e API_URL=${PEBBLE_API_URL} ${WEB_IMAGE}`,
       explanation:
         '`-e NAME=value` sets an environment variable in the container. Options go before the image name; anything after it is the command to run inside.',
@@ -124,12 +127,13 @@ export const quiz: QuizDef = {
           text: 'They stop with Pebble, and nothing starts them on another machine',
           correct: true,
           explanation:
-            'Right. Docker manages containers on one machine. Keeping apps up when a machine dies needs more machines and an orchestrator.',
+            'Right. `docker run` starts containers on one machine. Keeping apps up when a machine dies needs more machines and an orchestrator.',
         },
         {
           id: 'moved',
           text: 'Docker moves them to another machine on the network',
-          explanation: 'Docker on Pebble only knows about Pebble. It has no other machines to move them to.',
+          explanation:
+            'Containers started with `docker run` belong to Pebble. Docker there has no other machines to move them to.',
         },
         {
           id: 'restart',

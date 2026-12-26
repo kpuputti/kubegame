@@ -195,6 +195,8 @@ export interface WorldOptions {
   registryImages?: RegistryImageInput[];
   /** Put sprout-api (1.0, 1.1) and sprout-web (1.0) on the team registry. */
   apps?: boolean;
+  /** The machine's host name (e.g. "pebble"), which curl then resolves locally. */
+  hostname?: string;
 }
 
 /** Docker options for the course: base images plus Sproutwise's team registry. */
@@ -213,6 +215,7 @@ export function courseDocker(options: WorldOptions = {}): DockerOptions {
     },
     teamRegistries: [REGISTRY],
     ...(options.pulled ? { pulled: options.pulled } : {}),
+    ...(options.hostname ? { hostname: options.hostname } : {}),
   };
 }
 

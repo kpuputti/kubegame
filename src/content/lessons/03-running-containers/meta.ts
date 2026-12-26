@@ -33,7 +33,8 @@ export const meta: LessonMeta = {
     },
     {
       term: 'Exit code',
-      definition: 'The number a process returns when it ends: 0 means success, anything else an error.',
+      definition:
+        'The number a process returns when it ends: 0 means success. Anything else means it failed or was forced to stop.',
     },
     {
       term: 'Single point of failure',

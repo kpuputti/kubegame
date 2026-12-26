@@ -86,6 +86,20 @@ export function publishes(c: DockerContainer | undefined, hostPort: number, cont
   return !!c?.ports.some((p) => p.hostPort === hostPort && p.containerPort === containerPort);
 }
 
+/** Like `publishes`, but only on all host addresses (no `127.0.0.1:` prefix), so other machines can reach it. */
+export function publishesToNetwork(
+  c: DockerContainer | undefined,
+  hostPort: number,
+  containerPort: number,
+): boolean {
+  return !!c?.ports.some(
+    (p) =>
+      p.hostPort === hostPort &&
+      p.containerPort === containerPort &&
+      ['0.0.0.0', '::', ''].includes(p.hostIp),
+  );
+}
+
 /** The value of an environment variable in the container (image ENV or -e), if set. */
 export function envOf(c: DockerContainer | undefined, name: string): string | undefined {
   const entry = c?.env.findLast((e) => e.startsWith(`${name}=`));

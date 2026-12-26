@@ -1,0 +1,235 @@
+// Quick, screenshot-free playthroughs of each lesson, for the course-order
+// specs (milestone gates: lessons played in sequence from a fresh profile).
+// Each flow starts on the course map and ends with the lesson complete.
+
+import { expect, type Page } from '@playwright/test';
+import {
+  answerChoice,
+  answerPredict,
+  playQuiz,
+  replaceEditorText,
+  terminalOutput,
+  typeCommand,
+} from './helpers';
+
+export interface LessonFlow {
+  /** Course map link text, e.g. /Lesson 1: It works on my laptop/. */
+  link: RegExp;
+  /** Lesson id, as in the URL. */
+  id: string;
+  /** Lesson title as shown on the course map. */
+  title: string;
+  steps: number;
+  solve: (page: Page) => Promise<void>;
+  quizTotal: number;
+  /** Answers the question with this prompt (heading text), right or wrong. */
+  answer: (page: Page, prompt: string, correct: boolean) => Promise<void>;
+}
+
+const REMINDERS = 'registry.sproutwise.example/sprout-reminders:1.0';
+const PUSHED = 'registry.sproutwise.example/sprout-api:1.1';
+const API = 'registry.sproutwise.example/sprout-api:1.1';
+const WEB = 'registry.sproutwise.example/sprout-web:1.0';
+
+export const SPROUT_API_DOCKERFILE = `FROM node:24-alpine
+WORKDIR /app
+COPY package.json .
+RUN npm install --omit=dev
+COPY server.js .
+EXPOSE 8080
+CMD ["node", "server.js"]
+`;
+
+/** server.js as lesson 2's puzzle starts it (src/content/world.ts). */
+export const SERVER_JS = `const express = require('express');
+
+const VERSION = '1.0';
+const port = process.env.PORT || 8080;
+const app = express();
+
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', plants: 3 });
+});
+
+console.log(\`sprout-api \${VERSION} starting\`);
+console.log('loaded 3 watering schedules');
+app.listen(port, () => console.log(\`listening on port \${port}\`));
+`;
+
+const POD_FIXED = `apiVersion: v1
+kind: Pod
+metadata:
+  name: sprout-api
+spec:
+  containers:
+    - name: sprout-api
+      image: registry.sproutwise.example/sprout-api:1.0
+      ports:
+        - containerPort: 8080
+`;
+
+export const NOTES_FIXED = `apiVersion: v1
+kind: Pod
+metadata:
+  name: notes
+spec:
+  containers:
+    - name: notes
+      image: nginx:1.27
+      ports:
+        - containerPort: 80
+`;
+
+function unknown(prompt: string): never {
+  throw new Error(`unknown question: ${prompt}`);
+}
+
+export const LESSON_01: LessonFlow = {
+  link: /Lesson 1: It works on my laptop/,
+  id: '01-works-on-my-laptop',
+  title: 'It works on my laptop',
+  steps: 4,
+  solve: async (page) => {
+    await typeCommand(page, `docker run ${REMINDERS}`);
+    await expect(terminalOutput(page)).toContainText('fern: water today');
+    await typeCommand(page, `docker run --name morning ${REMINDERS}`);
+    await typeCommand(page, 'docker ps -a');
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('What does the image contain?')) {
+      await answerChoice(page, correct ? 'The script, plus the Node.js runtime' : 'Only the script');
+    } else if (prompt.includes('three times')) {
+      await answerPredict(page, correct ? 'Three, all stopped' : 'One: the same container');
+    } else if (prompt.includes('virtual machine')) {
+      await answerChoice(page, correct ? "It's a process that shares" : 'Docker compiles');
+    } else if (prompt.includes('no Node.js installed')) {
+      await answerPredict(page, correct ? 'The reminders print' : 'The container fails');
+    } else if (prompt.includes('Fix the command')) {
+      if (correct) await page.getByRole('textbox', { name: 'Command' }).fill(`docker run ${REMINDERS}`);
+      await page.getByRole('button', { name: 'Run and check' }).click();
+    } else unknown(prompt);
+  },
+};
+
+export const LESSON_02: LessonFlow = {
+  link: /Lesson 2: Images and layers/,
+  id: '02-images-and-layers',
+  title: 'Images and layers',
+  steps: 4,
+  solve: async (page) => {
+    await replaceEditorText(page, SPROUT_API_DOCKERFILE, 'Editor for Dockerfile');
+    await typeCommand(page, 'docker build -t sprout-api:1.0 .');
+    await expect(terminalOutput(page)).toContainText('naming to docker.io/library/sprout-api:1.0', {
+      timeout: 10_000,
+    });
+    await page.getByRole('tab', { name: 'server.js' }).click();
+    await replaceEditorText(
+      page,
+      SERVER_JS.replace("const VERSION = '1.0';", "const VERSION = '1.1';"),
+      'Editor for server.js',
+    );
+    await typeCommand(page, 'docker build -t sprout-api:1.1 .');
+    await expect(terminalOutput(page)).toContainText('CACHED [4/5] RUN npm install --omit=dev', {
+      timeout: 10_000,
+    });
+    await typeCommand(page, `docker tag sprout-api:1.1 ${PUSHED}`);
+    await typeCommand(page, `docker push ${PUSHED}`);
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('Which Dockerfile instruction')) {
+      await answerChoice(page, correct ? 'CMD' : 'RUN');
+    } else if (prompt.includes('to "1.1.0" in package.json')) {
+      await answerPredict(page, correct ? 'and every step after it' : 'Only COPY server.js .');
+    } else if (prompt.includes("Theo's Dockerfile has COPY . .")) {
+      await answerPredict(page, correct ? 'and then npm install too' : 'None');
+    } else if (prompt.includes('What does docker tag')) {
+      await answerChoice(page, correct ? 'Adds a second name' : 'Uploads the image');
+    } else if (prompt.includes('Fix the command')) {
+      if (correct) await page.getByRole('textbox', { name: 'Command' }).fill(`docker push ${PUSHED}`);
+      await page.getByRole('button', { name: 'Run and check' }).click();
+    } else unknown(prompt);
+  },
+};
+
+export const LESSON_03: LessonFlow = {
+  link: /Lesson 3: Running containers/,
+  id: '03-running-containers',
+  title: 'Running containers',
+  steps: 4,
+  solve: async (page) => {
+    await typeCommand(page, 'docker logs web');
+    await expect(terminalOutput(page)).toContainText('API_URL is not set');
+    await typeCommand(page, 'docker stop api');
+    await typeCommand(page, 'docker rm api web');
+    await typeCommand(page, `docker run -d --name api -p 8080:8080 ${API}`);
+    await typeCommand(page, `docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 ${WEB}`);
+    await typeCommand(page, 'curl http://localhost');
+    await expect(terminalOutput(page)).toContainText('<h1>Your plants</h1>');
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('What does curl http://localhost:8080')) {
+      await answerPredict(page, correct ? 'It fails' : 'random port');
+    } else if (prompt.includes('-p 8081:3000')) {
+      await answerChoice(page, correct ? "machine's port 8081" : 'On both');
+    } else if (prompt.includes('What does docker ps show')) {
+      await answerPredict(page, correct ? 'already stopped' : 'Restarting');
+    } else if (prompt.includes('Fix the command')) {
+      if (correct) {
+        await page
+          .getByRole('textbox', { name: 'Command' })
+          .fill(`docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 ${WEB}`);
+      }
+      await page.getByRole('button', { name: 'Run and check' }).click();
+    } else if (prompt.includes('power supply fails')) {
+      await answerChoice(page, correct ? 'They stop with Pebble' : 'Docker moves them');
+    } else unknown(prompt);
+  },
+};
+
+export const LESSON_06: LessonFlow = {
+  link: /Lesson 6: Pods/,
+  id: '06-pods',
+  title: 'Pods',
+  steps: 4,
+  solve: async (page) => {
+    await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await replaceEditorText(page, POD_FIXED);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'READY 1/1 (done)' })).toBeVisible({
+      timeout: 30_000,
+    });
+    await typeCommand(page, 'kubectl logs sprout-api');
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('crashy')) {
+      await answerPredict(page, correct ? 'Running' : 'Failed');
+    } else if (prompt.includes('Which phase is the Pod in?')) {
+      await answerChoice(page, correct ? 'Pending' : 'Running');
+    } else if (prompt.includes('kubectl delete pod hello')) {
+      await answerPredict(page, correct ? 'No Pods at all' : 'A new hello Pod');
+    } else if (prompt.includes('notes')) {
+      if (correct) await replaceEditorText(page, NOTES_FIXED);
+      await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    } else if (prompt.includes('delete the hello Pod')) {
+      if (correct) await page.getByRole('textbox', { name: 'Command' }).fill('kubectl delete pod hello');
+      await page.getByRole('button', { name: 'Run and check' }).click();
+    } else unknown(prompt);
+  },
+};
+
+/** Play a lesson from the course map to "Lesson complete!" with every answer right. */
+export async function playLesson(page: Page, flow: LessonFlow) {
+  await page.getByRole('link', { name: flow.link }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
+  for (let i = 0; i < flow.steps - 1; i++) await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'On to the puzzle' }).click();
+  await flow.solve(page);
+  await expect(page.getByRole('dialog', { name: 'Puzzle solved' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Take the quiz' }).click();
+  await playQuiz(page, flow.quizTotal, (prompt, correct) => flow.answer(page, prompt, correct));
+  await page.goto('/');
+}

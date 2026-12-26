@@ -329,9 +329,22 @@ describe('images, tag, history, pull, push', () => {
 
 describe('curl helper', () => {
   it('parses local URLs', () => {
-    expect(parseLocalUrl('localhost:8080/x')).toEqual({ port: 8080, path: '/x' });
-    expect(parseLocalUrl('http://127.0.0.1')).toEqual({ port: 80, path: '/' });
+    expect(parseLocalUrl('localhost:8080/x')).toEqual({ host: 'localhost', port: 8080, path: '/x' });
+    expect(parseLocalUrl('http://127.0.0.1')).toEqual({ host: '127.0.0.1', port: 80, path: '/' });
     expect(parseLocalUrl('example.com')).toBeUndefined();
+    expect(parseLocalUrl('http://pebble:8080')).toBeUndefined();
+    expect(parseLocalUrl('http://pebble:8080', 'pebble')).toEqual({ host: 'pebble', port: 8080, path: '/' });
+  });
+
+  it("resolves the machine's own host name", () => {
+    let state = enableDocker(createState({ seed: 'h' }), { hostname: 'pebble' });
+    expect(curlDocker(state, 'http://pebble:8080').output[0]?.text).toBe(
+      "curl: (7) Failed to connect to pebble port 8080 after 0 ms: Couldn't connect to server",
+    );
+    state = enableDocker(createState({ seed: 'h' }));
+    expect(curlDocker(state, 'http://pebble:8080').output[0]?.text).toBe(
+      'curl: (6) Could not resolve host: pebble',
+    );
   });
 
   it('prints curl errors', () => {

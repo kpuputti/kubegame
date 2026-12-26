@@ -1,6 +1,6 @@
 <Story>
-  <Line who="rosa">The gardening club wants to try Sproutwise tonight! Can we put it on Pebble?</Line>
-  <Line who="theo">I started both containers on Pebble. The page doesn't load, and the web one already stopped. No idea why.</Line>
+  <Line who="rosa">The gardening club is coming to the office tonight to try Sproutwise! Can we put it on Pebble?</Line>
+  <Line who="theo">I pushed sprout-web 1.0 to our registry and started both apps on Pebble. The page doesn't load, and the web container already stopped.</Line>
   <Line who="pebble">uptime 413 days. fan: brave</Line>
   <Line who="kit">Then let's learn to look inside running containers: what they print, which ports they listen on, and why one stopped.</Line>
 </Story>
@@ -13,7 +13,7 @@ The containers in lesson 1 ran one command and stopped. A server is different: i
 
 <Transcript docker={{ apps: true, pulled: ['registry.sproutwise.example/sprout-api:1.1'] }} lines={['docker run -d --name api registry.sproutwise.example/sprout-api:1.1', 'docker ps', 'docker logs api']} caption="The container runs in the background. docker logs shows what the app printed." />
 
-`docker ps` shows it `Up`. The `COMMAND` starts with `docker-entrypoint.s…`: the Node.js base image wraps every command in a small start-up script, so you won't see `node server.js` there.
+`docker ps` shows it `Up`. The `COMMAND` column is cut short: the full command is `docker-entrypoint.sh node server.js`, a start-up script from the Node.js base image that then runs the app.
 
 <Term>Container logs</Term> are everything the app writes to its output. You can't see a detached container's output in your terminal, so `docker logs api` shows it whenever you ask. Here sprout-api says it's listening on port 8080.
 
@@ -21,17 +21,19 @@ The containers in lesson 1 ran one command and stopped. A server is different: i
 
 <Step id="ports" title="Publishing ports">
 
-The app is listening on port 8080, but only inside the container: each container has its own network, and by default none of its ports are reachable from the machine it runs on. The `PORTS` column above showed `8080/tcp`, which is the `EXPOSE` note from the image, not an open door. So asking Pebble for port 8080 finds nothing:
+One machine can run many servers, so each one listens on its own **port**: a number that tells the machine which program a request is for. sprout-api listens on port 8080, but that's port 8080 of the container. Each container gets its own network address, and by default Docker doesn't open its ports on the machine's own addresses, such as `localhost`. The `PORTS` column above showed `8080/tcp`: the `EXPOSE` note from the image, not an open port.
+
+`curl` requests a web address and prints the answer, and `localhost` means "this machine". So asking Pebble for port 8080 finds nothing:
 
 <Transcript docker={{ apps: true, pulled: ['registry.sproutwise.example/sprout-api:1.1'] }} lines={['docker run -d --name api registry.sproutwise.example/sprout-api:1.1', 'curl http://localhost:8080', 'docker stop api', 'docker rm api', 'docker run -d --name api -p 8080:8080 registry.sproutwise.example/sprout-api:1.1', 'docker ps', 'curl http://localhost:8080']} highlight={['0.0.0.0:8080->8080/tcp']} caption="Without -p, nothing answers on Pebble's port 8080. With -p 8080:8080, curl reaches the app." />
 
-`curl` requests a web address and prints the answer; `localhost` means "this machine". To fix the first container:
+A container's ports and environment variables are set when it's created and can't be changed later. To change them, replace the container:
 
-- `docker stop api` stops it. Docker asks the app to exit, waits up to 10 seconds, then forces it. A Node.js app running as the container's main process ignores that request unless its code handles it, so here `stop` takes the full 10 seconds.
-- `docker rm api` removes the stopped container, which frees the name `api` for the new one.
+- `docker stop api` stops it. Docker asks the app to exit and forces it after 10 seconds. sprout-api's code doesn't handle that request, so here `stop` takes the full 10 seconds, and `docker ps -a` then shows `Exited (137)`: the app was forced to stop, it didn't fail.
+- `docker rm api` removes the stopped container, which frees the name `api` for the new one. `docker rm` refuses to remove a running container: stop it first, or force it with `docker rm -f`.
 - `-p 8080:8080` **publishes** the port: `-p <port on the machine>:<port in the container>`. The machine's port comes first. `-p 9000:8080` would make the same app answer on Pebble's port 9000.
 
-Now `PORTS` shows `0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp`: Pebble's port 8080, on all its network addresses (IPv4 and IPv6), leads to port 8080 in the container. Anyone who can reach Pebble on the network can use it, which is what the gardening club needs.
+Now `PORTS` shows `0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp`: port 8080 on all of Pebble's network addresses leads to port 8080 in the container. Anyone who can reach Pebble on the network can use it, which is what the gardening club needs.
 
 </Step>
 
@@ -43,7 +45,7 @@ Next, sprout-web: the page people open in their browser. It listens on port 3000
 
 A container ID only means Docker started the container. The app inside can still fail a moment later. `docker ps` doesn't list `web`, `docker ps -a` shows `Exited (1)`, and a non-zero <Term>exit code</Term> means the app stopped with an error. The logs of a stopped container are still there, and they name the problem: the app needs an **environment variable** called `API_URL`.
 
-sprout-web's page calls sprout-api from the visitor's browser, so `API_URL` must be an address the browser can reach. In the office, Pebble's API is at `http://pebble:8080`. `-e NAME=value` sets an environment variable in the container:
+sprout-web's page calls sprout-api from the visitor's browser, so `API_URL` must be an address the browser can reach. `localhost` won't do: in a visitor's browser, it means the visitor's own computer. In the office, the machine's name is `pebble`, so the API is at `http://pebble:8080`. `-e NAME=value` sets an environment variable in the container:
 
 <Transcript docker={{ apps: true, pulled: ['registry.sproutwise.example/sprout-web:1.0'] }} lines={['docker run -d --name web -p 80:3000 registry.sproutwise.example/sprout-web:1.0', '@wait 3', 'docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 registry.sproutwise.example/sprout-web:1.0', 'docker rm web', 'docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 registry.sproutwise.example/sprout-web:1.0', 'docker logs web', 'curl http://localhost']} highlight={['Conflict']} caption="The stopped container still holds the name web. After docker rm, the fixed container starts and serves the page." />
 
@@ -57,7 +59,7 @@ With both containers running, all of Sproutwise lives on Pebble:
 
 <DockerView docker={{ apps: true, pulled: ['registry.sproutwise.example/sprout-api:1.1', 'registry.sproutwise.example/sprout-web:1.0'] }} commands={['docker run -d --name api -p 8080:8080 registry.sproutwise.example/sprout-api:1.1', 'docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 registry.sproutwise.example/sprout-web:1.0']} host="pebble" caption="Two images, two running containers, two published ports: everything on one machine." />
 
-Docker manages containers on **one** machine. If Pebble's power supply fails, both containers stop with it, and nothing starts them anywhere else. Someone has to notice, get to the office and fix Pebble.
+`docker run` starts containers on **one** machine. If Pebble breaks, from a power cut or a failed disk, both containers stop with it, and nothing starts them anywhere else. Someone has to notice, get to the office and fix Pebble.
 
 Docker can help a little: a restart policy (the `--restart` option of `docker run`) makes Docker start a container again when it crashes, or when Docker itself starts again after Pebble reboots. But it works only on the machine the container lives on. If Pebble doesn't come back, neither do the apps.
 
