@@ -71,6 +71,14 @@ export const meta: LessonMeta = {
     },
     { title: 'kubectl get', url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/' },
     {
+      title: 'kubectl describe',
+      url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/',
+    },
+    {
+      title: 'kube-controller-manager',
+      url: 'https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/',
+    },
+    {
       title: 'kubectl delete',
       url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/',
     },

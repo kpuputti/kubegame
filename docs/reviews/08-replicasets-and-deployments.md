@@ -55,3 +55,42 @@ hand-scaled ReplicaSet reset by its Deployment, were run on kind:
 | 15 | minor | "deprecated" in an explanation. | "aren't going away". |
 
 Majors were found, so round 2 runs.
+
+## Round 2 (2026-12-26)
+
+Fresh reviewers, same inputs and checklist.
+
+### Technical reviewer: 0 critical, 0 major, 7 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | `-o yaml` doesn't print the "whole" object (managedFields hidden). | "prints the stored object (kubectl leaves out a few bookkeeping fields)". |
+| 2 | minor | "No controller is watching it": the scheduler and kubelet watch every Pod. | "no controller owns it, so nothing replaces it". |
+| 3 | minor | GC deletes dependents only when all owners are gone. | "objects whose owners are all gone". |
+| 4 | minor | The Deployment controller paces a rollout, not the ReplicaSets; "a few at a time" is the default strategy only. | "scales the new ReplicaSet up and the old one down, a few Pods at a time by default". Reuse on rollback is in lesson 9. |
+| 5 | minor | "`replicas` and `selector` are what the ReplicaSet will use" vs the hash label. | "passes `replicas` and `selector` on to its ReplicaSet (adding the hash label to the selector)". |
+| 6 | minor | "Must match" could read as "identical". | "every label in the selector must be on the template (the template may have more)". |
+| 7 | minor | Pods ignoring SIGTERM may still be Terminating at exactly 30 s. | Garbage-collection transcript waits 35 s. |
+| – | polish | Brief should remind that `api-2` runs the website; sources for the controller manager and `kubectl describe`. | Both added. |
+
+### Learner reviewer: 0 critical, 1 major, 14 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | Story: sprout-api was never shown becoming a Deployment, and lesson 7's hand-made API Pods vanish. | Theo: "Kit turned sprout-api into a Deployment last week, like that test run, and cleared out my hand-made API Pods." |
+| 2 | minor | "Owners and garbage collection" also holds "Why a Deployment on top?". | Moved to the end of "Inside a ReplicaSet"; `why-deployment` links there. |
+| 3 | minor | "No controller is watching it". | See technical 2. |
+| 4 | minor | Lesson 7 re-adoption needs the released Pod to have lost its owner reference. | Said so. |
+| 5 | minor | Selector "used by the ReplicaSet" vs the hash label. | See technical 5. |
+| 6 | minor | "next to what you already know". | "Most of it you've seen before". |
+| 7 | minor | UP-TO-DATE and AVAILABLE unexplained. | "matter during updates (lesson 9)". |
+| 8 | minor | Owners used before they're taught. | "(owners are the next step)" in the caption. |
+| 9 | minor | Scaling a ReplicaSet by hand isn't taught yet. | "(lesson 9 shows `kubectl scale`)". |
+| 10 | minor | `delete pod` waits 30 s, `delete deployment` returns at once. | One paragraph explaining what kubectl waits for. |
+| 11 | minor | Pod template term tagged late. | Tagged and glossed at first use in step 1. |
+| 12 | minor | The puzzle's fix is word for word the lesson's. | Theo's draft now has `app: sprout-website`. |
+| 13 | minor | Owner goal misses `describe pods -l …`, `get pods -o yaml`, `-o=yaml`. | `showsOwner` accepts them; tests. |
+| 14 | minor | Brief: `api-2` runs the website. | "(the misnamed website Pod from lesson 7)". |
+| 15 | minor | "Watcher" metaphor must not become a technical claim. | Lesson text no longer says "watching"; the story keeps the metaphor. |
+
+A major was found, so round 3 runs.

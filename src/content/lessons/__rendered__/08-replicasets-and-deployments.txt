@@ -291,7 +291,7 @@ NAME                          READY   STATUS        RESTARTS   AGE
 sprout-api-869c5749bf-7wcn8   1/1     Terminating   0          20s
 sprout-api-869c5749bf-kp85b   1/1     Terminating   0          20s
 sprout-api-869c5749bf-txb8w   1/1     Terminating   0          20s
-… 30 seconds later
+… 35 seconds later
 $ kubectl get pods
 No resources found in default namespace.
 
@@ -365,7 +365,7 @@ spec:
   template:
     metadata:
       labels:
-        app: web
+        app: sprout-website
     spec:
       containers:
         - name: sprout-web

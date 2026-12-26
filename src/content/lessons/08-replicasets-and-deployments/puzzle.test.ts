@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { evaluatePuzzle } from '../../../lessons/puzzle';
 import { runLines } from '../../../lessons/scenario';
-import { puzzle } from './puzzle';
+import { puzzle, showsOwner } from './puzzle';
 
 const done = (lines: string[], files: Record<string, string> = {}) => {
   const run = runLines(puzzle.setup(), lines, { files });
@@ -14,6 +14,17 @@ it('the owner goal accepts describe pod(s) and get pod -o yaml on a sprout-api P
   expect(done(['kubectl get pod sprout-api-869c5749bf-7wcn8 -o yaml']).owner).toBe(true);
   expect(done(['kubectl describe pod web-1']).owner).toBe(false);
   expect(done(['kubectl get pods']).owner).toBe(false);
+});
+
+it('showsOwner accepts selectors, -o=yaml, pod/NAME and whole-list yaml', () => {
+  expect(showsOwner('kubectl describe pods -l app=sprout-api')).toBe(true);
+  expect(showsOwner('kubectl describe pod/sprout-api-869c5749bf-7wcn8')).toBe(true);
+  expect(showsOwner('kubectl get pods -o yaml')).toBe(true);
+  expect(showsOwner('kubectl get pod sprout-api-869c5749bf-7wcn8 -o=yaml')).toBe(true);
+  expect(showsOwner('kubectl get pod sprout-api-869c5749bf-7wcn8 --output=json')).toBe(true);
+  expect(showsOwner('kubectl get pod sprout-api-869c5749bf-7wcn8 -o wide')).toBe(false);
+  expect(showsOwner('kubectl describe rs sprout-api-869c5749bf')).toBe(false);
+  expect(showsOwner('kubectl describe pod web-1 sprout-api-869c5749bf-7wcn8')).toBe(false);
 });
 
 it('fixing the selector instead of the template still solves the puzzle', () => {

@@ -173,7 +173,7 @@ export const quiz: QuizDef = {
       id: 'why-deployment',
       kind: 'choice',
       prompt: 'A ReplicaSet already keeps Pods running. Why do you normally write a Deployment instead?',
-      stepRef: 'owners',
+      stepRef: 'replicaset',
       options: [
         {
           id: 'change',
