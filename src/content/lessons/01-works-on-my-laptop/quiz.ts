@@ -33,7 +33,7 @@ export const quiz: QuizDef = {
           id: 'laptop',
           text: "The script, plus a copy of everything on Theo's laptop",
           explanation:
-            'An image holds only what the program needs. Copying a whole laptop would be huge, and would bring along whatever else happens to be installed there.',
+            'An image holds what its build puts in it: usually a base image plus the program and what it needs, not a copy of a whole machine. Copying a laptop would be huge, and would bring along whatever else happens to be installed there.',
         },
       ],
     },
@@ -72,7 +72,7 @@ export const quiz: QuizDef = {
       id: 'vm',
       kind: 'choice',
       prompt: 'Why does a container start much faster than a virtual machine?',
-      stepRef: 'container',
+      stepRef: 'vm',
       options: [
         {
           id: 'kernel',
@@ -85,6 +85,12 @@ export const quiz: QuizDef = {
           id: 'compiled',
           text: 'Docker compiles the program into faster machine code',
           explanation: "Docker runs the program as it is in the image; it doesn't change or compile it.",
+        },
+        {
+          id: 'smaller',
+          text: 'Its image is smaller than a virtual machine disk, so it loads faster',
+          explanation:
+            'Images are often smaller, but both are already on the machine before they start. What makes a virtual machine slow to start is booting its operating system.',
         },
         {
           id: 'memory',
@@ -138,7 +144,7 @@ export const quiz: QuizDef = {
       check: (state) => containersOf(state, REMINDERS_IMAGE).some(finishedOk),
       reference: `docker run ${REMINDERS_IMAGE}`,
       explanation:
-        'Without a registry in the name, Docker looks on Docker Hub, which has no such image. Without a tag it asks for `latest`. The full name is `registry.sproutwise.example/sprout-reminders:1.0`.',
+        'Without a registry in the name, Docker looks on Docker Hub, which has no such image. Without a tag it asks for `latest`. The error also mentions `docker login`, but logging in is not the problem: Docker looked in the wrong place. The full name is `registry.sproutwise.example/sprout-reminders:1.0`.',
     },
   ],
 };

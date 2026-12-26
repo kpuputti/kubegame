@@ -118,7 +118,7 @@ Applies to every lesson in M6–M10.
 
 ## M7: Container lessons
 
-- [ ] Lesson 1: "It works on my laptop" (definition of done).
+- [x] Lesson 1: "It works on my laptop" (definition of done).
 - [ ] Lesson 2: Images and layers (definition of done).
 - [ ] Lesson 3: Running containers (definition of done).
 - [ ] **Gate**: playthrough of lessons 1→3 in sequence from a fresh profile; story continuity check.

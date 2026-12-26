@@ -42,7 +42,7 @@ export const meta: LessonMeta = {
     {
       term: 'Tag',
       definition:
-        'The part of an image name after the last colon, usually a version: in busybox:1.37 the tag is 1.37. Without one, Docker uses latest.',
+        'The part after the colon at the end of an image name, usually a version: in busybox:1.37 the tag is 1.37. Without one, Docker uses latest.',
     },
   ],
   commands: [
@@ -59,6 +59,11 @@ export const meta: LessonMeta = {
     { command: 'docker ps -a', description: 'List all containers, stopped ones too.' },
   ],
   sources: [
+    {
+      title: 'Virtual Machine Manager (Docker Desktop)',
+      url: 'https://docs.docker.com/desktop/features/vmm/',
+    },
+    { title: 'Running containers', url: 'https://docs.docker.com/engine/containers/run/' },
     {
       title: 'What is a container?',
       url: 'https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/',

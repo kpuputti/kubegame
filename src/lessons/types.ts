@@ -136,6 +136,8 @@ export interface PredictQuestion extends QuestionBase {
   run: string[] | ((state: SimState) => string[]);
   /** Sim seconds to play after the commands. */
   seconds: number;
+  /** The commands are meant to fail: the error is the outcome being predicted. */
+  expectsError?: boolean;
   options: ChoiceOption[];
   /** Which option the final state proves right. A test checks it matches `correct`. */
   outcome: (state: SimState) => string;

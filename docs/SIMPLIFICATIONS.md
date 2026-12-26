@@ -114,6 +114,14 @@ with). *Noticeable* marks items a learner could see.
   blobs (`fixtures/real/docker/pull-fresh.txt`). Sim: the same lines in a
   fixed order (all starts, all downloads, then unpacks) with one extra blob
   line. *Not noticeable.*
+- **Terminal (TTY) output.** The sim prints Docker output in the form Docker
+  uses when it is not attached to an interactive terminal (how the fixtures
+  were captured). In a real interactive terminal, Docker 29 also prints a
+  right-aligned legend line (`i Info →   U  In Use`) above the `docker images`
+  table when an image is in use (checked under a pseudo-terminal on Docker
+  29.10.2), and redraws pull/push progress in place, ending with one line per
+  layer. *Noticeable* side by side with real Docker; nothing the lessons say
+  depends on it.
 - **Push.** Real: pushes every blob, with "Pushed" / "Layer already
   exists" / "Mounted from" lines and real byte counts. Sim: blob list is the
   non-empty layers (top first), then config and attestation; size of the

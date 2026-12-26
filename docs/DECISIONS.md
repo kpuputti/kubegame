@@ -61,4 +61,4 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Every puzzle has `win` lines (the small win the characters notice, STORY tone guide), shown in the "Puzzle solved" dialog; the validator requires them. Lessons end on the puzzle and quiz, so this is where the win lands.
 - Lesson prose element styles use `:where(.prose)` (zero specificity) so embedded components keep their own styling.
 - Docker pull progress follows real Docker 29 non-TTY output in a fixed order (hand capture `pull-fresh.txt`); `docker images` shows `U` for images used by any container.
-
+- Predict questions may set `expectsError: true` when the error is the outcome to predict (e.g. `docker run` of a missing tag); the DoD test then requires a failure instead of none. Reason: "what happens?" questions about errors are core teaching, and the outcome is still computed by the sim.

@@ -56,3 +56,36 @@ Docker diagram's headings and lists (fixed with `:where(.prose)`, regression
 check in `e2e/lesson-01.spec.ts`); the image size in the diagram now matches
 `docker images` DISK USAGE; quiz fix output glued lines together (fixed,
 regression test in `src/lessons/scenario.test.ts`).
+
+## Round 2
+
+### Technical reviewer: 0 critical, 0 major, 7 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | "after the last colon" is wrong for `host:port/name`. | "The part after the colon at the end of an image name". |
+| 2 | minor | "can't touch the rest of the machine" overpromises isolation. | "By default it can't see or change the rest of the machine's files and processes; you have to allow that explicitly." |
+| 3 | minor | "An image holds only what the program needs" is false (base images ship more). | "holds what its build puts in it: usually a base image plus the program and what it needs". |
+| 4 | minor | Docker Desktop VM claim and the `latest` default not stated by cited pages. | Added the Virtual Machine Manager page and "Running containers". |
+| 5 | minor | Quiz `vm` points at step `container`. | `stepRef: 'vm'`. |
+| 6 | minor | `node remind.js` gives a kubegame message, not a shell's. | Brief no longer says "try"; it says `node remind.js` fails with "command not found". |
+| 7 | minor | Interactive-terminal output differs (legend line, redrawn progress). | Checked `docker images` under a pseudo-terminal on Docker 29.10.2: a legend line `i Info → U In Use` appears. New SIMPLIFICATIONS row "Terminal (TTY) output". |
+
+### Learner reviewer: 0 critical, 2 major, 9 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | Step `container` still overloaded. | `docker images` / `ps` / `ps -a` moved into step `many` as a three-item list after its transcript; step `container` shows only the first run. |
+| 2 | major | Quiz `vm` stepRef wrong. | Fixed (technical #5). |
+| 3 | minor | Kit's "a lot set up" vs "nothing else". | "things set up". |
+| 4 | minor | "shell" unexplained. | Glossed in step 1. |
+| 5 | minor | `library/`, "newer image", "hex" unexplained. | One sentence each, "letters and digits" instead of hex. |
+| 6 | minor | "repository" could mean a git repository. | "a set of images with the same name; nothing to do with git". The Sproutwise name's three parts are labelled. |
+| 7 | minor | `node` message framing. | Fixed (technical #6). |
+| 8 | minor | Weak `vm` distractors. | Added "Its image is smaller than a virtual machine disk" with an explanation. |
+| 9 | minor | fix-name explanation ignores the `docker login` hint in the error. | Says logging in is not the problem. |
+| 10 | minor | Theo's win line clunky. | "Fine. That's a good trick." |
+| 11 | minor | "changes stay in that container" abstract. | Example added: "for example, write a log file". |
+
+No critical or major findings remain after round 2 fixes (both majors were
+structural and are fixed as described), so no round 3.

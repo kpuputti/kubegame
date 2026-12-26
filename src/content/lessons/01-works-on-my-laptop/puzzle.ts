@@ -5,7 +5,7 @@ import { REMINDERS_IMAGE, dockerMachine } from '../../world';
 export const puzzle: PuzzleDef = {
   title: "Run the reminders on Rosa's laptop",
   brief:
-    "This terminal is Rosa's laptop. Theo's script `remind.js` is here, but the laptop has no Node.js, so the shell doesn't know the `node` command (try `node remind.js`). " +
+    'This terminal is Rosa\'s laptop. Theo\'s script `remind.js` is here, but the laptop has no Node.js, so `node remind.js` fails with "command not found". ' +
     `Theo packed the script into an image on the team registry: \`${REMINDERS_IMAGE}\`. ` +
     'Run the reminders from that image, run them again in a container named `morning`, then list every container.',
   setup: () => dockerMachine(1, 'reminders'),
@@ -50,7 +50,7 @@ export const puzzle: PuzzleDef = {
   suggestions: ['ls', 'docker images', 'docker ps -a'],
   win: [
     { who: 'rosa', text: 'fern: water today! It works on MY laptop!' },
-    { who: 'theo', text: 'Huh. And you never installed Node.js. Fine, that is a good trick.' },
+    { who: 'theo', text: "Huh. And you never installed Node.js. Fine. That's a good trick." },
   ],
   solution: [`docker run ${REMINDERS_IMAGE}`, `docker run --name morning ${REMINDERS_IMAGE}`, 'docker ps -a'],
   settleSeconds: 5,

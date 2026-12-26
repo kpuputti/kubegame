@@ -83,7 +83,8 @@ describe.each(ids)('lesson %s', (id) => {
     for (const q of quiz!.questions) {
       if (q.kind !== 'predict') continue;
       const { option, failures } = predictOutcome(q);
-      expect(failures, q.id).toEqual([]);
+      if (q.expectsError) expect(failures.length, `${q.id} should fail`).toBeGreaterThan(0);
+      else expect(failures, q.id).toEqual([]);
       expect(option, q.id).toBe(correctOption(q.options).id);
     }
   });
