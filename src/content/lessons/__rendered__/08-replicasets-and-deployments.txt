@@ -81,6 +81,67 @@ Events:
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
 … 20 seconds later
+$ kubectl describe pod sprout-api-869c5749bf-7wcn8
+Name:             sprout-api-869c5749bf-7wcn8
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             node-3/172.18.0.4
+Start Time:       Mon, 02 Mar 2026 09:00:01 +0000
+Labels:           app=sprout-api
+                  pod-template-hash=869c5749bf
+Annotations:      <none>
+Status:           Running
+IP:               10.244.2.2
+IPs:
+  IP:           10.244.2.2
+Controlled By:  ReplicaSet/sprout-api-869c5749bf
+Containers:
+  sprout-api:
+    Container ID:   containerd://ce0d5ec473cf4965a8d5bafefd357513fe413c618621703b819eb05f40582aa1
+    Image:          registry.sproutwise.example/sprout-api:1.1
+    Image ID:       registry.sproutwise.example/sprout-api@sha256:b10dc27eb00dc0ebaf0dbf58b60dca5db50dc8cab40dc737b30dc5a4aa0db779
+    Port:           <none>
+    Host Port:      <none>
+    State:          Running
+      Started:      Mon, 02 Mar 2026 09:00:04 +0000
+    Ready:          True
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-lbzpr (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-lbzpr:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  20s   default-scheduler  Successfully assigned default/sprout-api-869c5749bf-7wcn8 to node-3
+  Normal  Pulling    19s   kubelet            spec.containers{sprout-api}: Pulling image "registry.sproutwise.example/sprout-api:1.1"
+  Normal  Pulled     16s   kubelet            spec.containers{sprout-api}: Successfully pulled image "registry.sproutwise.example/sprout-api:1.1" in 2.313s (2.313s including waiting). Image size: 48213504 bytes.
+  Normal  Created    16s   kubelet            spec.containers{sprout-api}: Container created
+  Normal  Started    16s   kubelet            spec.containers{sprout-api}: Container started
+
+## Transcript 5
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
 $ kubectl get pod sprout-api-869c5749bf-7wcn8 -o yaml
 apiVersion: v1
 kind: Pod
@@ -216,7 +277,7 @@ status:
   resources: {}
   startTime: "2026-03-02T09:00:01Z"
 
-## Transcript 5
+## Transcript 6
 
 $ kubectl apply -f sprout-api.yaml
 deployment.apps/sprout-api created
@@ -234,7 +295,7 @@ sprout-api-869c5749bf-txb8w   1/1     Terminating   0          20s
 $ kubectl get pods
 No resources found in default namespace.
 
-## Transcript 6
+## Transcript 7
 
 --- sprout-web.yaml ---
 apiVersion: apps/v1
@@ -261,7 +322,7 @@ The Deployment "sprout-web" is invalid: spec.template.metadata.labels: Invalid v
 $ kubectl apply -f sprout-web.yaml
 deployment.apps/sprout-web created
 
-## Transcript 7
+## Transcript 8
 
 $ kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web
 pod/web-1 created

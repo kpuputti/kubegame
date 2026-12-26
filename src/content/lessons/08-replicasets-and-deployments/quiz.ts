@@ -75,7 +75,7 @@ export const quiz: QuizDef = {
           id: 'kubelet',
           text: "The kubelet on the Pod's node",
           explanation:
-            'The kubelet restarts containers inside a Pod it runs, but it never creates Pods. Once the Pod is deleted, the kubelet just stops its containers.',
+            "The kubelet restarts containers inside the Pods on its node, but it doesn't make replacement Pods for a ReplicaSet. Once the Pod is deleted, the kubelet just stops its containers.",
         },
         {
           id: 'scheduler',
@@ -106,7 +106,7 @@ export const quiz: QuizDef = {
           id: 'kept',
           text: 'The same 3 Pods, still running: only the Deployment was deleted',
           explanation:
-            "Owned objects don't outlive their owner by default. Deleting the Deployment deletes its ReplicaSet, and that deletes its Pods.",
+            "Owned objects don't outlive their owner by default. Once the Deployment is gone, the garbage collector deletes its ReplicaSet, and then the ReplicaSet's Pods.",
         },
         {
           id: 'new',
@@ -121,7 +121,7 @@ export const quiz: QuizDef = {
       id: 'adopt',
       kind: 'predict',
       prompt:
-        '`web-1` is a hand-made Pod with the label `app=sprout-web`. You apply a sprout-web Deployment with `replicas: 2` and the selector `app: sprout-web`. How many Pods labelled `app=sprout-web` are running 30 seconds later?',
+        '`web-1` is a hand-made Pod with the label `app=sprout-web`. You apply a sprout-web Deployment with `replicas: 2` and the selector `app: sprout-web`. How many Pods labelled `app=sprout-web` are there 30 seconds later?',
       stepRef: 'write',
       setup: withBareWeb,
       run: ['kubectl apply -f sprout-web.yaml'],
@@ -144,7 +144,7 @@ export const quiz: QuizDef = {
           id: 'replaced',
           text: 'Two: web-1 is deleted and two new Pods are made',
           explanation:
-            "Nothing deletes web-1: no controller owns it, and the Deployment's selector doesn't take it in.",
+            "Nothing deletes web-1: no controller owns it, and the Deployment's ReplicaSet also selects on `pod-template-hash`, which web-1 doesn't have.",
         },
       ],
       outcome: (state) => {
@@ -167,7 +167,7 @@ export const quiz: QuizDef = {
       check: (state) => deploymentReady(state, 'sprout-web', 2),
       reference: webDeployment(2),
       explanation:
-        "The template's labels must match the selector, or the Deployment's Pods wouldn't count as its own. Change the template's label to `app: sprout-web`.",
+        "The template's labels must match the selector, or the Deployment's Pods wouldn't count as its own. Change the template's label to `app: sprout-web`. Changing the selector to `app: web` works too, but `app=sprout-web` is the label the website's Pods already use.",
     },
     {
       id: 'why-deployment',
@@ -177,10 +177,10 @@ export const quiz: QuizDef = {
       options: [
         {
           id: 'change',
-          text: 'When you change the Pod template, a Deployment moves the Pods over to a new ReplicaSet for you',
+          text: 'When you change the Pod template, a Deployment replaces the Pods with new ones from a new ReplicaSet for you',
           correct: true,
           explanation:
-            'Right. A ReplicaSet never changes the Pods it already has. A Deployment creates a new ReplicaSet for the new template and shifts Pods over to it (lesson 9).',
+            'Right. A ReplicaSet never changes the Pods it already has. A Deployment creates a new ReplicaSet for the new template, which creates new Pods while the old ReplicaSet deletes its own (lesson 9).',
         },
         {
           id: 'heal',
@@ -192,7 +192,7 @@ export const quiz: QuizDef = {
           id: 'deprecated',
           text: 'ReplicaSets are deprecated and will be removed',
           explanation:
-            "ReplicaSets aren't deprecated: every Deployment uses them. You just rarely need to write one yourself.",
+            "ReplicaSets aren't going away: every Deployment uses them. You just rarely need to write one yourself.",
         },
       ],
     },

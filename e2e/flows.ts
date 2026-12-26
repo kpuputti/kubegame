@@ -414,7 +414,46 @@ export const LESSON_08: LessonFlow = {
       if (correct) await replaceEditorText(page, webDeployment(2));
       await page.getByRole('button', { name: 'Apply', exact: true }).click();
     } else if (prompt.includes('Why do you normally write a Deployment')) {
-      await answerChoice(page, correct ? 'moves the Pods over' : 'ReplicaSets are deprecated');
+      await answerChoice(page, correct ? 'replaces the Pods with new ones' : 'ReplicaSets are deprecated');
+    } else unknown(prompt);
+  },
+};
+
+export const LESSON_09: LessonFlow = {
+  link: /Lesson 9: Scaling and rolling updates/,
+  id: '09-scaling-and-rolling-updates',
+  title: 'Scaling and rolling updates',
+  steps: 4,
+  solve: async (page) => {
+    await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await typeCommand(page, 'kubectl rollout undo deployment/sprout-api');
+    await typeCommand(page, 'kubectl scale deployment sprout-api --replicas=5');
+    await typeCommand(
+      page,
+      'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0',
+    );
+    await typeCommand(page, 'kubectl rollout status deployment/sprout-api');
+    await expect(terminalOutput(page)).toContainText('successfully rolled out');
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('with the file unchanged')) {
+      await answerPredict(page, correct ? 'Three: the file says 3' : "Five: the file didn't change");
+    } else if (prompt.includes('replicas: 4')) {
+      await answerChoice(
+        page,
+        correct ? 'At most 5 Pods, and at least 3 available' : 'At most 5 Pods, and at least 4 available',
+      );
+    } else if (prompt.includes('never pushed')) {
+      await answerPredict(page, correct ? 'The three 1.1 Pods still running' : 'Three new Pods, all failing');
+    } else if (prompt.includes('back to the revision before')) {
+      if (correct)
+        await page
+          .getByRole('textbox', { name: 'Command' })
+          .fill('kubectl rollout undo deployment/sprout-api');
+      await page.getByRole('button', { name: 'Run and check' }).click();
+    } else if (prompt.includes('What happened to the ReplicaSet')) {
+      await answerChoice(page, correct ? "It's still there with 0 replicas" : 'It was deleted when');
     } else unknown(prompt);
   },
 };

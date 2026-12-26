@@ -5,7 +5,7 @@ export const meta: LessonMeta = {
   order: 8,
   title: 'ReplicaSets and Deployments',
   summary:
-    'Find out who replaces a Pod, how a Deployment owns a ReplicaSet that owns Pods, and move hand-made Pods under a Deployment.',
+    'Find out who replaces a Pod, how a Deployment owns a ReplicaSet that owns Pods, and replace hand-made Pods with a Deployment.',
   minutes: 12,
   prerequisites: ['07-labels-and-selectors'],
   objectives: [
@@ -18,7 +18,7 @@ export const meta: LessonMeta = {
     {
       term: 'ReplicaSet',
       definition:
-        'An object that keeps a set number of Pods running: it counts the Pods that match its selector and creates Pods from its template, or deletes extras, until the count matches replicas.',
+        'An object that keeps a set number of Pods running: it counts the Pods it owns that match its selector and creates Pods from its template, or deletes extras, until the count matches replicas.',
     },
     {
       term: 'Pod template',
@@ -33,7 +33,7 @@ export const meta: LessonMeta = {
     {
       term: 'Garbage collection',
       definition:
-        'Kubernetes deletes objects whose owner is gone. Deleting a Deployment deletes its ReplicaSets, and those delete their Pods.',
+        'By default, Kubernetes deletes objects whose owner is gone: delete a Deployment, and the garbage collector deletes its ReplicaSets, then their Pods.',
     },
   ],
   commands: [
@@ -51,7 +51,7 @@ export const meta: LessonMeta = {
     },
     {
       command: 'kubectl delete deployment <name>',
-      description: 'Delete a Deployment; its ReplicaSets and Pods are deleted with it.',
+      description: 'Delete a Deployment; by default its ReplicaSets and Pods are deleted with it.',
     },
   ],
   sources: [

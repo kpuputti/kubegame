@@ -19,7 +19,7 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Admission | Many admission plugins (ServiceAccount, LimitRanger, …). | Only defaulting and validation. | No |
 | Field validation | Full OpenAPI schema with strict decoding. | Schema of the fields the sim models plus a list of real-but-unmodelled fields (accepted with a warning, then ignored). Unknown fields fail with real strict-decoding wording. | No |
 | `resourceVersion` | Opaque etcd revision string. | One global counter, increasing by one per write. | No |
-| `managedFields` | Present on every object in `-o yaml`. | Omitted. | No |
+| `managedFields` | Stored on every object; kubectl hides them in `-o yaml` unless you pass `--show-managed-fields`. | Not stored; `--show-managed-fields` is not supported. | No |
 | Events | Kept 1 hour, deduplicated by the event recorder with series; similar events (same reason, ≥10 different messages in 10 min) are combined. | Deduplicated by (object, reason, message) with a count; the same "(combined from similar events)" aggregation as client-go. Kept until the cap. | No |
 | System components | Node startup, kube-proxy and IP allocator events (e.g. `IPAddressWrongReference` from the ServiceCIDR controller) appear in `get events`. | Node startup and kube-proxy start events are recorded, and again when a powered-off node comes back (`Starting kubelet.`, the pressure conditions, `NodeReady`; `fixtures/real/notes/node-return-events.txt`); `IPAddressWrongReference` and other control-plane housekeeping events are not. | No |
 | Patch errors | `apply` to an existing object reports strict-decoding errors with "error when patching". | Same wording; the JSON-patch body shown by real kubectl in some errors is omitted. | No |
@@ -41,7 +41,7 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Eviction after node failure | Taint-based eviction after the pod's `tolerationSeconds` (default 300s). Pods on a dead node stay `Terminating` until the node returns, the Node object is deleted, or someone force-deletes the Pod. | Same: 300s default toleration, pods stay Terminating while the node is down and are removed when it comes back. | No |
 | Node power loss | A power cut kills the node's containers. When the machine boots again, the kubelet removes Pods that were deleted meanwhile at once and starts the containers of the others again (their restart count goes up). The kubelet posts node status every 5 minutes when nothing changes, besides its 10 s Lease. | `@node-down` makes the node unreachable but keeps its containers as they were. On `@node-up`, a deleted Pod's containers get the usual grace period (30 s for sprout-api) before the Pod goes, and other Pods carry on without a restart. Node status posting every 5 minutes is the same. | No (lessons give no timing for the clean-up) |
 | Node details | `describe node` shows the cloud/kind `ProviderID` and the kube-system pods on the node, whose CPU/memory requests count in "Allocated resources". | No `ProviderID`; with no system pods, allocated requests are only the learner's pods. | No |
-| Node names and IPs | kind names like `kubegame-worker2`, IPs from the Docker network. | `node-1`…`node-N`, InternalIP `172.18.0.(N+1)`, pod CIDR `10.244.N.0/24`. | No |
+| Node names and IPs | kind names like `kubegame-worker2`, IPs from the Docker network. | `node-1`…`node-N`, InternalIP `172.18.0.(N+1)`, pod CIDR `10.244.(N-1).0/24`. | No |
 
 ## Kubelet and containers
 

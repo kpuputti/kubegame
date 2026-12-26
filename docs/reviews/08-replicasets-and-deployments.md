@@ -1,0 +1,57 @@
+# Review log: lesson 8, ReplicaSets and Deployments
+
+Reviewers get the lesson files, the rendered snapshot
+(`src/content/lessons/__rendered__/08-replicasets-and-deployments.txt`),
+DESIGN, SIMPLIFICATIONS and STORY (plus lessons 1–7 for the learner) and the
+checklist, never the author's conclusions.
+
+Real-world check: every output in the lesson comes from the golden-tested
+simulator. `describe rs` → `fixtures/real/k8s/describe-replicaset.txt`;
+`get pod -o yaml` owner references → `get-pod-yaml.txt`; `get rs` →
+`get-replicasets.txt`; deleting a Deployment → `delete-cascade.txt`; a
+replacement Pod → `self-healing.txt`; the selector/template mismatch →
+`errors.txt`. A bare Pod not adopted by a Deployment's ReplicaSet, and a
+hand-scaled ReplicaSet reset by its Deployment, were run on kind:
+`fixtures/real/notes/labels-and-owners.txt`.
+
+## Round 1 (2026-12-26)
+
+### Technical reviewer: 0 critical, 3 major, 10 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | `adopt` wrong-option explanation says the Deployment's selector doesn't match web-1 (it does; the ReplicaSet's adds `pod-template-hash`). | "the Deployment's ReplicaSet also selects on `pod-template-hash`, which web-1 doesn't have". |
+| 2 | major | "The kubelet… never creates Pods" is false (static Pods). | "doesn't make replacement Pods for a ReplicaSet". |
+| 3 | major | "Moves the Pods over to a new ReplicaSet": no Pod moves. | Lesson, quiz option and explanation now say the new ReplicaSet creates new Pods while the old one deletes its own. |
+| 4 | minor | "The Deployment controller sets it back" overgeneralises beyond replicas. | "If you scale a Deployment's ReplicaSet by hand, the Deployment controller scales it back" (the case checked on kind). |
+| 5 | minor | A ReplicaSet counts the Pods it owns, not every matching Pod. | Term and step text: "the Pods it owns that match its selector". |
+| 6 | minor | Garbage-collection wording: the GC deletes the Pods, and only by default. | Term, command description and `delete-deployment` explanation reworded. |
+| 7 | minor | Hint 2: "The Deployment won't adopt" (only ReplicaSets adopt). | "The Deployment's ReplicaSet won't adopt". |
+| 8 | minor | "The ReplicaSet names each Pod itself" (the API server adds the suffix). | "each Pod gets a generated name". |
+| 9 | minor | "five random characters, such as `-7wcn8`". | "a dash and five random characters, such as `7wcn8`". |
+| 10 | minor | "Moving hand-made Pods under a Deployment"; docs advise against leftover Pods matching a selector. | "Replacing hand-made Pods with a Deployment"; one sentence on not leaving matching hand-made Pods. |
+| 11 | minor | `fix-template` explanation ignores the selector-side fix. | Mentions both, and why the template side is preferred. |
+| 12 | minor | Owner goal only accepts `describe pod sprout-api-…`. | Also plain `describe pods` and `get pod sprout-api-… -o yaml/json`; test in `puzzle.test.ts`. |
+| 13 | minor | SIMPLIFICATIONS: managedFields are hidden by kubectl by default; pod CIDR index is 0-based. | Both rows corrected. |
+
+### Learner reviewer: 0 critical, 4 major, 11 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | Fixing the selector instead of the template strands the `no-hand-made` goal. | Goal judges Pods by image, not label; brief and hint 2 say to keep `app=sprout-web`; lesson says why the template side changes. Test: the selector fix solves the puzzle. |
+| 2 | major | The puzzle wants `describe pod` → Controlled By, but the lesson shows a 130-line `-o yaml`. | `describe pod` with Controlled By highlighted comes first; `-o yaml` follows with "ignore the rest for now"; goal widened (technical 12). |
+| 3 | major | "Moves the Pods over" contradicts "Kubernetes never moves a running Pod". | See technical 3. |
+| 4 | major | "Inside a ReplicaSet" packs too much in. | Owner references moved to the start of "Owners and garbage collection". |
+| 5 | minor | "Hash" never explained. | One-sentence gloss. |
+| 6 | minor | Annotations in `describe rs` unexplained. | One sentence: bookkeeping for updates, ignore for now. |
+| 7 | minor | AGE jump after the delete. | Note under the transcript. |
+| 8 | minor | Kit's "Deployments all the way down", "bare Pod". | "nothing important runs as a hand-made Pod. Everything gets a Deployment." |
+| 9 | minor | Brief's first task vague. | "check who owns one of sprout-api's Pods (`kubectl describe pod`, Controlled By)". |
+| 10 | minor | Pod template also drops `apiVersion` and `kind`. | Said so. |
+| 11 | minor | Missed link to lesson 7's re-adoption. | One sentence linking it. |
+| 12 | minor | Rosa's voice flat. | "The API always gets a new Pod when one disappears! Why doesn't the website get one too?" |
+| 13 | minor | "The website keeps running the whole time" claims too much before Services. | "there are always website Pods running". |
+| 14 | minor | `adopt` "running" is fuzzy. | "How many Pods… are there". |
+| 15 | minor | "deprecated" in an explanation. | "aren't going away". |
+
+Majors were found, so round 2 runs.
