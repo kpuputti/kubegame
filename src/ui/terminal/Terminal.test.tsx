@@ -26,6 +26,23 @@ test('runs a typed command and shows its output', async () => {
   expect(screen.getByRole('log').textContent).toMatch(/node-1\s+Ready/);
 });
 
+// Regression: at 1280px wide tables like `get nodes -o wide` wrapped and their columns fell apart.
+test('table output does not wrap; other output does', async () => {
+  const { input, user } = setup();
+  await user.type(input, 'kubectl get nodes -o wide{Enter}');
+  await user.type(input, 'kubectl describe node node-1{Enter}');
+  await user.type(input, 'kubectl get pods nope{Enter}');
+  const log = screen.getByRole('log');
+  const table = [...log.querySelectorAll('span')].find((s) => s.textContent?.startsWith('NAME '))!;
+  expect(table.className).toMatch(/table/);
+  const describe = [...log.querySelectorAll('span')].find((s) => s.textContent?.startsWith('Name:'))!;
+  expect(describe.className).not.toMatch(/table/);
+  const error = [...log.querySelectorAll('span')].find((s) =>
+    s.textContent?.startsWith('Error from server'),
+  )!;
+  expect(error.className).not.toMatch(/table/);
+});
+
 test('Tab completes a partly typed word', async () => {
   const { input, user } = setup();
   await user.type(input, 'kubectl get depl');

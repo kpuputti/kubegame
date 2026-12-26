@@ -21,7 +21,8 @@
     "e2e:install": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium",
     "e2e": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
     "e2e:dev": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test -c playwright.dev.config.ts",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm e2e"
+    "e2e:subpath": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test -c playwright.subpath.config.ts",
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm e2e && pnpm e2e:subpath"
   },
   "dependencies": {
     "@codemirror/lang-yaml": "^6.1.4",

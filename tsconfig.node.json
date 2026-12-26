@@ -20,8 +20,10 @@
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.dev.config.ts",
+    "playwright.subpath.config.ts",
     "e2e",
     "e2e-dev",
+    "e2e-subpath",
     "scripts/**/*.ts"
   ]
 }
