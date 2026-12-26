@@ -25,6 +25,7 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Patch errors | `apply` to an existing object reports strict-decoding errors with "error when patching". | Same wording; the JSON-patch body shown by real kubectl in some errors is omitted. | No |
 | Pod update forbidden | Error lists the diff of the spec as JSON. | Same first line and field list; the JSON diff is omitted. | No |
 | `kubectl explain` | Descriptions come from the OpenAPI schema. | Descriptions are short paraphrases written for the course; field names and types match. | No |
+| Output formats | `-o` supports json, yaml, wide, name, jsonpath, go-template, custom-columns and more. | `wide`, `yaml`, `json` and `name` (the formats in docs/DESIGN.md); others print the kubegame "not supported" message. | No |
 | Time zone | `describe` prints times in the client's local time zone. | Always UTC; the sim clock starts at 2026-03-02T09:00:00Z. | No |
 
 ## Scheduling and nodes
@@ -35,6 +36,7 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Node affinity, pod affinity, topology spread, priorities, preemption | Supported. | Not modelled. The FailedScheduling message keeps the real "preemption: …" suffix. | No |
 | Node heartbeat | Kubelet renews a Lease every 10s; node controller marks NotReady after `node-monitor-grace-period` (50s in v1.37). | Same 50s grace period, checked each sim second. | No |
 | Eviction after node failure | Taint-based eviction after the pod's `tolerationSeconds` (default 300s). Pods on a dead node stay `Terminating` until the node returns or is deleted. | Same: 300s default toleration, pods stay Terminating while the node is down and are removed when it comes back. | Lesson 11 |
+| Node details | `describe node` shows the cloud/kind `ProviderID` and the kube-system pods on the node, whose CPU/memory requests count in "Allocated resources". | No `ProviderID`; with no system pods, allocated requests are only the learner's pods. | No |
 | Node names and IPs | kind names like `kubegame-worker2`, IPs from the Docker network. | `node-1`…`node-N`, InternalIP `172.18.0.(N+1)`, pod CIDR `10.244.N.0/24`. | No |
 
 ## Kubelet and containers
@@ -42,14 +44,14 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Area | Real | Simulator | Callout |
 | --- | --- | --- | --- |
 | Images | Pulled from real registries; any image works. | A catalogue of known images (nginx versions, busybox, alpine, images built in the Docker lessons). Unknown images fail with the real NotFound pull error. | Yes, when a learner types an image not in the catalogue |
-| Pull time | Network dependent. | Fixed (4s by default), image cached per node afterwards. | No |
+| Pull time | Network dependent. | Fixed (4s by default), image cached per node afterwards. Which node pulls first follows the simulated scheduling (ties broken by the seeded RNG), so `Pulling`/`already present` events land on different pods than on a given real run. | No |
 | Container processes | Real programs. | Each image has a behaviour model (startup logs, exit code, exit time, readiness, HTTP response). `command`/`args` are interpreted by a tiny shell (`echo`, `sleep`, `exit`, `printenv`, `&&`, `\|\|`, `;`, `$VAR`, plus busybox `nslookup` and `wget` in busybox/alpine images); unknown programs are treated as long-running servers. | Yes, where a lesson uses commands |
 | `nslookup` / `wget` in pods | Run at the moment the command executes. | Answers are worked out when the container starts (a `sleep` before `wget` doesn't see later changes). Output matches busybox 1.37, including `nslookup <short-name>` printing NXDOMAIN for the other search domains and exiting 1, and dotted names like `web.default` failing in busybox's `nslookup` (it skips the search list) while `wget http://web.default` works. NXDOMAIN lines come in a fixed order (real order varies). Only Service records exist (no pod records). | Lesson 10 if it uses `nslookup` |
 | `kubectl run -i` / `--rm` | Attaches to the container; if the container already exited, kubectl prints the logs, warns `couldn't attach … falling back to streaming logs`, and prints the logs again. | Always prints the output once, as when kubectl attaches in time. Interactive shells (`-it` with no command or just `sh`) are not simulated: a kubegame message asks for a command after `--`. Following a container that runs for more than 5 sim minutes stops with a kubegame note and leaves the pod running. | Yes, where a lesson uses `run --rm` |
 | Crash back-off | Delay doubles from 10s up to 300s; reset after 10 min of running. | Same numbers. The delay is counted from the crash, so restart gaps are 10s + run time, 20s + run time, … | No |
 | `Error` vs `CrashLoopBackOff` status | After a crash the container shows `Error` (terminated state) until the kubelet's next pod sync during the back-off; on v1.37 `CrashLoopBackOff` showed up 73–80s after each crash (`fixtures/real/k8s/crashloop-timeline.txt`). | Status shows `Error` for 75s after a crash, then `CrashLoopBackOff` until the restart. Short back-offs therefore go straight from `Error` to `Running`, as on the real cluster. | Lesson 6 explains that STATUS flips between `Error` and `CrashLoopBackOff` |
 | Readiness | Probes. | Probes are not modelled; a container is ready once its image behaviour says it is (default: immediately after start). | No |
-| Graceful termination | SIGTERM, wait up to `terminationGracePeriodSeconds`, SIGKILL. | Same, with a per-image "ignores SIGTERM" flag (shell scripts and `sleep` as PID 1 ignore it, like real PID 1 processes without a handler). | No |
+| Graceful termination | SIGTERM, wait up to `terminationGracePeriodSeconds`, SIGKILL. A server like nginx takes about a second to stop, so old pods show `Terminating`/`Completed` briefly during a rollout. | Same, with a per-image "ignores SIGTERM" flag (shell scripts and `sleep` as PID 1 ignore it, like real PID 1 processes without a handler). Processes that handle SIGTERM stop within the same sim second. | No |
 | Logs | Kept by the runtime on the node. | Current and previous container's logs kept in memory, capped per container. | No |
 | Resource limits | Enforced by cgroups (OOMKilled, CPU throttling). | Requests are used for scheduling only; limits are stored and shown but not enforced. | Yes, if a lesson sets limits |
 | Pod IPs | From the CNI plugin. | Sequential per node within the node's pod CIDR. | No |

@@ -78,13 +78,13 @@ Applies to every lesson in M6–M10.
 
 ## M3: CLIs (`src/cli/`)
 
-- [ ] Tokenizer and command router; clear "not supported in this simulator" messages for unknown commands/flags.
-- [ ] kubectl commands listed in `docs/DESIGN.md`, with printers that match real column layout, age formatting and error wording.
-- [ ] YAML parse + validation with line-numbered errors (for the editor) and kubectl-style errors (for `apply`).
-- [ ] docker commands listed in `docs/DESIGN.md`, BuildKit-style build output.
-- [ ] Golden tests against every `fixtures/real/` scenario (normalised).
-- [ ] Tab-completion data source (commands, flags, resource names).
-- [ ] **Gate**: `pnpm verify` green; every fixture has a passing golden test or a documented, justified difference in `docs/SIMPLIFICATIONS.md`.
+- [x] Tokenizer and command router; clear "not supported in this simulator" messages for unknown commands/flags.
+- [x] kubectl commands listed in `docs/DESIGN.md`, with printers that match real column layout, age formatting and error wording.
+- [x] YAML parse + validation with line-numbered errors (for the editor) and kubectl-style errors (for `apply`).
+- [x] docker commands listed in `docs/DESIGN.md`, BuildKit-style build output.
+- [x] Golden tests against every `fixtures/real/` scenario (normalised).
+- [x] Tab-completion data source (commands, flags, resource names).
+- [x] **Gate**: `pnpm verify` green; every fixture has a passing golden test or a documented, justified difference in `docs/SIMPLIFICATIONS.md`.
 
 ## M4: Interactive components (`src/ui/`)
 
@@ -162,3 +162,4 @@ Applies to every lesson in M6–M10.
 
 - 2026-12-26 M0 passed: Vite 8 + React 19 + TS 6 shell, hash router, dark tokens, lint/format/unit/build/e2e in `pnpm verify`; DevTools check at 1280 and 1920 clean.
 - 2026-12-26 M1 passed: capture script re-ran cleanly end to end (docker + k8s, ~25 min) against kind `kubegame` (node v1.37.0, kubectl v1.38.0, Docker 29.10.2); 20 docker + 55 kubectl fixture files incl. crash-loop timeline and node failure; no kind cluster left; no host containers in fixtures.
+- 2026-12-26 M3 passed: kubectl + docker CLIs, router with builtins and tab completion; 55 kubectl golden scenarios + crash-loop tolerance test and the docker golden suite pass, every known difference documented in SIMPLIFICATIONS; `pnpm verify` green.
