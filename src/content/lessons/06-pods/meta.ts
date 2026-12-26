@@ -6,8 +6,7 @@ export const meta: LessonMeta = {
   title: 'Pods',
   summary: 'Run your first Pod, look inside it, fix one that will not start, and write your first manifest.',
   minutes: 11,
-  // Lesson 5 (cluster architecture) comes first once it exists; see docs/DECISIONS.md.
-  prerequisites: [],
+  prerequisites: ['05-cluster-architecture'],
   objectives: [
     'Explain what a Pod is and how it relates to containers.',
     'Create, list, inspect and delete Pods with kubectl.',

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createState } from '../sim/state';
 import { dockerMachine, WEB_IMAGE } from '../content/world';
-import { container, envOf, publishes, publishesToNetwork, running, useAManifest } from './goals';
+import { container, envOf, nodeReady, publishes, publishesToNetwork, running, useAManifest } from './goals';
 import { runLines } from './scenario';
 
 const POD = `apiVersion: v1
@@ -63,4 +63,12 @@ it('publishesToNetwork rejects a UDP-only port', () => {
     `docker run -d --name web -p 8000:3000/udp -e API_URL=http://a ${WEB_IMAGE}`,
   ]);
   expect(publishesToNetwork(container(state, 'web'), 8000, 3000)).toBe(false);
+});
+
+it('nodeReady follows the node going quiet and coming back', () => {
+  const { state } = runLines(createState({ seed: 1 }), ['@node-down node-2', '@wait 60']);
+  expect(nodeReady(state, 'node-1')).toBe(true);
+  expect(nodeReady(state, 'node-2')).toBe(false);
+  expect(nodeReady(runLines(state, ['@node-up node-2', '@wait 10']).state, 'node-2')).toBe(true);
+  expect(nodeReady(state, 'node-9')).toBe(false);
 });

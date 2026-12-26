@@ -43,7 +43,7 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Lesson phases are in the URL (`?phase=explain&step=1`). Phases the learner hasn't reached redirect back, and a lesson whose prerequisites aren't complete shows a locked page.
 - `.mdx?raw` imports skip the MDX compiler (a wrapper in `vite.config.ts`), so lesson tests can read lesson source through Vite as the golden tests do, with no Node APIs.
 - Lesson gate playthroughs run as Playwright specs with screenshots, because the DevTools MCP is disconnected in this session. They are also the lesson's e2e test (definition of done, step 6).
-- Lesson 6 has no prerequisites until lesson 5 exists (M8); set it to `05-…` then. Built first as the M6 vertical slice.
+- Lesson 6 was built first as the M6 vertical slice with no prerequisites; now that lesson 5 exists, it requires `05-cluster-architecture`.
 - Sproutwise's images live on a fictional team registry `registry.sproutwise.example` (reserved `.example` domain, `src/content/images.ts`). It behaves like a plain registry: an unknown image is `not found`.
 - Explainer output comes from the simulator, never hand-written: `<Transcript lines={[…]} files={{…}} highlight={[…]} />` runs the lines on a fresh seeded cluster (`@wait N` lets time pass; `@edit <file> <old> -> <new>` changes a working-directory file and shows a note, so an apply → edit → apply flow needs no hand-written output) and can highlight lines in long output. Output therefore always matches the golden-tested sim.
 - MDX uses remark-gfm, so lessons can use Markdown tables.
@@ -75,3 +75,5 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Lesson 4's puzzle starts with one copy of sprout-api 1.1 already running, so the only change is `replicas`: changing the image as well would start a rollout (old ReplicaSet scaled first, then replaced), which lesson 9 teaches.
 - Lesson 4's heal goal accepts any Pod deletion after the learner's first apply: every sprout-api Pod belongs to the Deployment, so any deletion shows a replacement.
 - `@node-down` / `@node-up` script directives inject node faults in transcripts, live views, predict play-outs and reference solutions (one parser in `src/lessons/directives.ts`).
+- Lesson 5 shows real kind output (`get nodes`, `get pods -n kube-system`) as static text blocks, copied from `fixtures/real/k8s/`: the simulated cluster has no control-plane node, and showing the real thing beside a Simplified callout teaches the true shape.
+- Lesson 5's puzzle opens 320 s after node-3 is unplugged, so the replacement Pod appears about 30 s in: long enough to look around first, short enough that pressing "Plug node-3 back in" too early (which leaves the Pod on node-3 and needs Reset) is unlikely. A test pins the timing.

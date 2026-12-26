@@ -6,6 +6,7 @@ import {
   openLessonAt,
   playQuiz,
   replaceEditorText,
+  seedDone,
   terminalOutput,
   typeCommand,
 } from './helpers';
@@ -60,7 +61,13 @@ async function answer(page: Page, prompt: string, correct: boolean) {
 test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry, pass)', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = collectErrors(page);
-  await page.goto('/');
+  await seedDone(page, [
+    '01-works-on-my-laptop',
+    '02-images-and-layers',
+    '03-running-containers',
+    '04-desired-state',
+    '05-cluster-architecture',
+  ]);
   await page.getByRole('link', { name: /Lesson 6: Pods/ }).click();
 
   await expect(page.getByText('Can sprout-api move in today?', { exact: false })).toBeVisible();
@@ -76,7 +83,7 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
   for (const [i, title] of steps.entries()) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/2-step${i + 1}.png` });
-    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next' }).click();
+    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await expect(page.getByRole('group', { name: /Applying the same manifest twice/ })).toContainText(
     'pod/hello unchanged',
@@ -148,7 +155,13 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
 test('lesson 6 puzzle can be solved by typing, and the rule catches kubectl run', async ({ page }) => {
   test.setTimeout(60_000);
   const errors = collectErrors(page);
-  await openLessonAt(page, '06-pods', 'puzzle');
+  await openLessonAt(page, '06-pods', 'puzzle', [
+    '01-works-on-my-laptop',
+    '02-images-and-layers',
+    '03-running-containers',
+    '04-desired-state',
+    '05-cluster-architecture',
+  ]);
   await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
 
   // Replacing the Pod by hand breaks the rule.

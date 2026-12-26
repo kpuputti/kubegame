@@ -6,28 +6,12 @@ import { createState } from '../../../sim/state';
 import { getObject } from '../../../sim/store';
 import type { SimState } from '../../../sim/types';
 import { SPROUT_API, sproutwiseImages } from '../../images';
+import { sproutApiDeployment } from '../../manifests';
 
 export const FILE = 'sprout-api.yaml';
 const WANT_IMAGE = `${SPROUT_API}:1.1`;
 
-export const manifest = (replicas: number, version: string) => `apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: sprout-api
-spec:
-  replicas: ${replicas}
-  selector:
-    matchLabels:
-      app: sprout-api
-  template:
-    metadata:
-      labels:
-        app: sprout-api
-    spec:
-      containers:
-        - name: sprout-api
-          image: ${SPROUT_API}:${version}
-`;
+export const manifest = sproutApiDeployment;
 
 const START = manifest(1, '1.1');
 

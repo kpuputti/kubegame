@@ -244,6 +244,38 @@ export const LESSON_04: LessonFlow = {
   },
 };
 
+export const LESSON_05: LessonFlow = {
+  link: /Lesson 5: Cluster architecture/,
+  id: '05-cluster-architecture',
+  title: 'Cluster architecture',
+  steps: 4,
+  solve: async (page) => {
+    await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await typeCommand(page, 'kubectl describe node node-3');
+    await expect(terminalOutput(page)).toContainText('Kubelet stopped posting node status.');
+    await expect(page.getByRole('listitem').filter({ hasText: 'none of them on node-3 (done)' })).toBeVisible(
+      {
+        timeout: 30_000,
+      },
+    );
+    await page.getByRole('button', { name: 'Plug node-3 back in' }).click();
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('Where does the cluster keep it?')) {
+      await answerChoice(page, correct ? 'In etcd' : 'In kubectl');
+    } else if (prompt.includes('What gives it one?')) {
+      await answerChoice(page, correct ? 'The scheduler, which' : 'The kubelets');
+    } else if (prompt.includes('What in the cluster notices')) {
+      await answerChoice(page, correct ? 'The node controller' : 'shutting down');
+    } else if (prompt.includes('A minute later, where')) {
+      await answerPredict(page, correct ? 'Where they were' : 'moves back');
+    } else if (prompt.includes('that machine crashes')) {
+      await answerChoice(page, correct ? 'They keep running' : 'They all stop');
+    } else unknown(prompt);
+  },
+};
+
 export const LESSON_06: LessonFlow = {
   link: /Lesson 6: Pods/,
   id: '06-pods',
@@ -280,7 +312,8 @@ export const LESSON_06: LessonFlow = {
 export async function playLesson(page: Page, flow: LessonFlow) {
   await page.getByRole('link', { name: flow.link }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
-  for (let i = 0; i < flow.steps - 1; i++) await page.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < flow.steps - 1; i++)
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'On to the puzzle' }).click();
   await flow.solve(page);
   await expect(page.getByRole('dialog', { name: 'Puzzle solved' })).toBeVisible({ timeout: 15_000 });

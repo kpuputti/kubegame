@@ -51,7 +51,7 @@ test('lesson 1: story → steps → puzzle by typing → quiz (fail, retry, pass
         await heading.evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).fontSize),
       ).toBe('11px');
     }
-    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next' }).click();
+    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await page.getByRole('button', { name: 'On to the puzzle' }).click();
 

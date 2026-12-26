@@ -12,7 +12,7 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 
 | Area | Real | Simulator | Callout |
 | --- | --- | --- | --- |
-| Cluster shape | Control-plane node plus workers; system pods (CoreDNS, kube-proxy, CNI) run in `kube-system`. | Worker nodes only (`node-1`…`node-3` by default); no control-plane node and no system pods. `kube-system` is empty. | Lesson 5 |
+| Cluster shape | Control-plane node plus workers; system pods (CoreDNS, kube-proxy, CNI) run in `kube-system`. | Worker nodes only (`node-1`…`node-3` by default); no control-plane node and no system pods. `kubectl get pods -n kube-system` prints a note that the control plane runs out of sight instead of a Pod list; lesson 5 shows real kind output for both. | Lesson 5 |
 | Namespaces | Fully featured. | Only `default` is used; `-n`/`--namespace` other than `default` is rejected with a "not supported" message. | Yes, when first mentioned |
 | Resource kinds | Dozens. | Pod, ReplicaSet, Deployment, Service, Endpoints, EndpointSlice, Node, Event. Other known kinds (ConfigMap, Secret, StatefulSet, Ingress, …) return `kubegame: kind "X" is not supported in this simulator yet.` | Yes |
 | Volumes | Pods get a projected service-account token volume; users can add many volume types. | Every pod shows the `kube-api-access-*` volume and mount like the real API. User volumes: `emptyDir`, `configMap` and `secret` are validated; ConfigMaps and Secrets don't exist in the sim, so a pod that mounts one (not `optional`) stays `ContainerCreating` with real `FailedMount` events and back-off. Other volume types are accepted with a warning and ignored. | Only if a lesson uses volumes |

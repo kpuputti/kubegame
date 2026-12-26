@@ -28,7 +28,7 @@ test('lesson 3: story → steps → Pebble puzzle by typing → quiz (fail, retr
   for (const [i, title] of steps.entries()) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/2-step${i + 1}.png`, fullPage: true });
-    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next' }).click();
+    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await page.getByRole('button', { name: 'On to the puzzle' }).click();
 

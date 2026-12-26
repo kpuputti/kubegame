@@ -153,14 +153,14 @@ function FlowPlayer({ story, command }: { story: FlowStory; command: string }) {
           onClick={() => (setPlaying(false), setIndex(Math.max(0, index - 1)))}
           disabled={index === 0}
         >
-          ← Back
+          ← Previous step
         </button>
         <button
           type="button"
           onClick={() => (setPlaying(false), setIndex(Math.min(last, index + 1)))}
           disabled={index === last}
         >
-          Next →
+          Next step →
         </button>
         <button
           type="button"

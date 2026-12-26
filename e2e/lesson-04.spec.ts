@@ -31,7 +31,7 @@ test('lesson 4: story → steps → puzzle with the editor → quiz (fail, retry
       await page.waitForTimeout(1500);
     }
     await page.screenshot({ path: `${SHOTS}/2-step${i + 1}.png`, fullPage: true });
-    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next' }).click();
+    if (i < steps.length - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await expect(page.getByRole('group', { name: /node-2 goes quiet/ })).toContainText('node-2 loses power');
   await expect(page.getByRole('group', { name: /node-2 goes quiet/ })).toContainText('Terminating');

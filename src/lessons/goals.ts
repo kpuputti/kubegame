@@ -29,6 +29,11 @@ export function deploymentReady(state: SimState, name: string, replicas: number)
   );
 }
 
+/** The node's Ready condition is True (what `kubectl get nodes` shows as Ready). */
+export function nodeReady(state: SimState, name: string): boolean {
+  return getObject(state, 'Node', name)?.status.conditions.find((c) => c.type === 'Ready')?.status === 'True';
+}
+
 /** Did any command so far match? (Successful commands only.) */
 export function ran(ctx: PuzzleContext, pattern: RegExp): boolean {
   return ctx.history.some((h) => h.exitCode === 0 && pattern.test(h.command));
