@@ -1,5 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import type { PuzzleDef } from '../../../lessons/types';
+import { Line } from '../mdx/Story';
 import styles from './Puzzle.module.css';
 
 const BURST = Array.from({ length: 18 }, (_, i) => {
@@ -12,7 +14,15 @@ const BURST = Array.from({ length: 18 }, (_, i) => {
 });
 
 /** Shown when the puzzle is solved. */
-export function Celebration({ onContinue, onStay }: { onContinue: () => void; onStay: () => void }) {
+export function Celebration({
+  win = [],
+  onContinue,
+  onStay,
+}: {
+  win?: PuzzleDef['win'];
+  onContinue: () => void;
+  onStay: () => void;
+}) {
   const reduce = useReducedMotion() ?? false;
   const continueRef = useRef<HTMLButtonElement>(null);
   useEffect(() => continueRef.current?.focus(), []);
@@ -44,6 +54,15 @@ export function Celebration({ onContinue, onStay }: { onContinue: () => void; on
         )}
         <h2 id="puzzle-solved-title">Puzzle solved</h2>
         <p>Every goal is met. Nicely done.</p>
+        {win.length > 0 && (
+          <div className={styles.win}>
+            {win.map((l, i) => (
+              <Line key={i} who={l.who}>
+                {l.text}
+              </Line>
+            ))}
+          </div>
+        )}
         <div className={styles.celebrateActions}>
           <button ref={continueRef} type="button" className={styles.primary} onClick={onContinue}>
             Take the quiz

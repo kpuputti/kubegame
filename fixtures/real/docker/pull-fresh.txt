@@ -1,0 +1,37 @@
+# scenario: pull-fresh (hand-captured)
+# docker: 29.10.2 (containerd image store, not a TTY)
+# captured: 2026-12-26
+# The order of the "Download complete" / "Pull complete" lines varies between pulls.
+
+$ docker pull nginx:1.27-alpine
+1.27-alpine: Pulling from library/nginx
+c60e446e49a0: Pulling fs layer
+6e771e15690e: Pulling fs layer
+9994ea1088e3: Pulling fs layer
+a4ce1202d746: Pulling fs layer
+1ab010a06338: Pulling fs layer
+37aca2470cda: Pulling fs layer
+e6557c42ebea: Pulling fs layer
+d3282d7e6b76: Pulling fs layer
+6e771e15690e: Download complete
+a4ce1202d746: Download complete
+d3282d7e6b76: Download complete
+c60e446e49a0: Download complete
+9994ea1088e3: Download complete
+1ab010a06338: Download complete
+e6557c42ebea: Download complete
+37aca2470cda: Download complete
+6e771e15690e: Pull complete
+5988adaa992c: Download complete
+a4ce1202d746: Pull complete
+d3282d7e6b76: Pull complete
+c60e446e49a0: Pull complete
+1ab010a06338: Pull complete
+e6557c42ebea: Pull complete
+37aca2470cda: Pull complete
+707735927b67: Download complete
+9994ea1088e3: Pull complete
+Digest: sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+Status: Downloaded newer image for nginx:1.27-alpine
+docker.io/library/nginx:1.27-alpine
+[exit 0]

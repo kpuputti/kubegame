@@ -105,8 +105,15 @@ with). *Noticeable* marks items a learner could see.
 - **Base layers pulled during a build.** Real: BuildKit downloads the base
   image layers but does not tag the base image. Sim: the same. Layers count
   as present for the "unpacking" timing.
-- **EXTRA column.** Real: `docker images` shows `U` for images used by a
-  container. Sim: always empty. *Noticeable* to a careful learner.
+- **EXTRA column.** Real and sim: `docker images` shows `U` for an image any
+  container (running or stopped) was created from
+  (`fixtures/real/docker/run-pull.txt`). Other EXTRA flags are not modelled.
+- **Pull progress.** Real (no TTY): each layer prints `Pulling fs layer`,
+  `Download complete` and `Pull complete`, interleaved in an order that
+  varies between pulls, plus one or two `Download complete` lines for other
+  blobs (`fixtures/real/docker/pull-fresh.txt`). Sim: the same lines in a
+  fixed order (all starts, all downloads, then unpacks) with one extra blob
+  line. *Not noticeable.*
 - **Push.** Real: pushes every blob, with "Pushed" / "Layer already
   exists" / "Mounted from" lines and real byte counts. Sim: blob list is the
   non-empty layers (top first), then config and attestation; size of the

@@ -94,6 +94,10 @@ export const puzzle: PuzzleDef = {
     `In the editor, change \`sprot-api\` to \`sprout-api\` on the image line and press Apply (or run \`kubectl apply -f ${FILE}\`). ` +
       'When `kubectl get pods` shows READY 1/1, run `kubectl logs sprout-api`.',
   ],
+  win: [
+    { who: 'theo', text: 'listening on port 8080. So it was one missing letter. Of course it was.' },
+    { who: 'rosa', text: 'sprout-api lives in the cluster now! Telling the investors.' },
+  ],
   suggestions: [
     'kubectl get pods',
     'kubectl describe pod sprout-api',

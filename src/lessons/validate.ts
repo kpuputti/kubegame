@@ -70,6 +70,7 @@ export function validateLesson(lesson: Lesson, mdxSource: string, all: readonly 
   if (puzzle.goals.length === 0) errors.push('puzzle has no goals');
   if (puzzle.hints.some((h) => !h.trim())) errors.push('puzzle has an empty hint');
   if (puzzle.solution.length === 0) errors.push('puzzle has no reference solution');
+  if (puzzle.win.length === 0) errors.push('puzzle has no win lines (the small win the characters notice)');
   for (const line of puzzle.solution) {
     const m = /^@write\s+(\S+)$/.exec(line);
     if (m && !puzzle.solutionFiles?.[m[1]!])

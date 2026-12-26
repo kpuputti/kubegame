@@ -41,12 +41,14 @@ export function ReasoningLog({
   log,
   startTime = 0,
   groups = LOG_GROUPS.map((g) => g.id),
+  title = 'What the cluster is thinking',
 }: {
   log: SimEvent[];
   /** Sim time shown as t=0. */
   startTime?: number;
   /** Which filter chips to offer (e.g. no Docker in Kubernetes lessons). */
   groups?: string[];
+  title?: string;
 }) {
   const [enabled, setEnabled] = useState(() => new Set(groups));
   const listRef = useRef<HTMLOListElement>(null);
@@ -69,7 +71,7 @@ export function ReasoningLog({
   return (
     <section className={styles.log} aria-label="Controller reasoning log">
       <div className={styles.header}>
-        <h2 className={styles.title}>What the cluster is thinking</h2>
+        <h2 className={styles.title}>{title}</h2>
         <div className={styles.filters} role="group" aria-label="Filter by component">
           {LOG_GROUPS.filter((g) => groups.includes(g.id)).map((g) => (
             <button

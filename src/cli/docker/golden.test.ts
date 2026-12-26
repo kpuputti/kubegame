@@ -179,4 +179,22 @@ describe('docker golden scenarios (fixtures/real/docker)', () => {
     step(s, 'errors');
     step(s, 'errors');
   });
+
+  it('a fresh pull and in-use images match a hand capture (fixtures/real/docker/run-pull.txt)', () => {
+    // Captured with busybox:1.36, which the sim doesn't have; busybox:1.37 has the same shape.
+    const s = new Session();
+    s.untag('busybox:1.37');
+    s.state.docker!.contentStore = [];
+    const blocks = parseFixture(realFixture('docker/run-pull'));
+    const as137 = (t: string) =>
+      t.replaceAll('busybox:1.36', 'busybox:1.37').replaceAll('1.36: Pulling', '1.37: Pulling');
+    const [run, images, empty] = blocks;
+    const r = s.sh(as137(run!.command));
+    expect(normalize(r.output)).toBe(normalize(as137(run!.output)));
+    // Our busybox:1.37 is the image in use here; the real capture also listed an unused 1.37.
+    const imgs = s.sh('docker images busybox').output;
+    expect(imgs.split('\n')[1]).toMatch(/^busybox:1\.37 {3}[0-9a-f]{12} {7}6\.14MB {10}1\.9MB {3}U {4}$/);
+    expect(images!.output.split('\n')[1]).toMatch(/ {3}U {4}$/);
+    expect(s.sh(empty!.command).output).toBe(empty!.output);
+  });
 });

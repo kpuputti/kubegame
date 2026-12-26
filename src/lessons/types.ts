@@ -3,6 +3,7 @@
 
 import type { MDXContent } from 'mdx/types';
 import type { CommandContext } from '../cli/types';
+import type { CharacterId } from '../content/cast';
 import type { CommandRecord } from '../ui/sim/session';
 import type { SimState } from '../sim/types';
 
@@ -93,6 +94,8 @@ export interface PuzzleDef {
   hints: [string, string, string];
   /** Commands offered as clickable "type this for me" buttons (early lessons). */
   suggestions?: string[];
+  /** The small win the characters notice once it's solved (docs/STORY.md), shown in the "Puzzle solved" dialog. */
+  win: { who: CharacterId; text: string }[];
   /**
    * Reference solution: terminal lines, run in order by a test. A line
    * `@write <path>` writes `solutionFiles[path]` into the workspace first.

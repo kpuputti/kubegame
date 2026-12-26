@@ -30,6 +30,11 @@ export const meta: LessonMeta = {
         "A process started from an image. It sees the image's files and has its own view of processes and network; it shares the host's kernel.",
     },
     {
+      term: 'Docker',
+      definition:
+        'A program that downloads images and runs containers from them. It must be installed on the machine.',
+    },
+    {
       term: 'Registry',
       definition:
         'A server that stores images. Docker pulls images from it; without a registry in the name, Docker uses Docker Hub.',
@@ -37,7 +42,7 @@ export const meta: LessonMeta = {
     {
       term: 'Tag',
       definition:
-        'The part of an image name after the colon, usually a version: in busybox:1.37 the tag is 1.37.',
+        'The part of an image name after the last colon, usually a version: in busybox:1.37 the tag is 1.37. Without one, Docker uses latest.',
     },
   ],
   commands: [
@@ -70,6 +75,7 @@ export const meta: LessonMeta = {
     { title: 'docker container run', url: 'https://docs.docker.com/reference/cli/docker/container/run/' },
     { title: 'docker container ls', url: 'https://docs.docker.com/reference/cli/docker/container/ls/' },
     { title: 'docker image ls', url: 'https://docs.docker.com/reference/cli/docker/image/ls/' },
+    { title: 'Docker Desktop WSL 2 backend', url: 'https://docs.docker.com/desktop/features/wsl/' },
     {
       title: 'Docker Desktop for Mac FAQ',
       url: 'https://docs.docker.com/desktop/troubleshoot-and-support/faqs/macfaqs/',

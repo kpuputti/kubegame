@@ -8,7 +8,16 @@ import { argCountError, daemonError, parse, type Dctx } from '../context';
 /** The progress lines `docker pull` (and `docker run` for a missing image) prints. */
 export function pullLines(p: PullSuccess): string[] {
   const lines = [`${p.ref.tag}: Pulling from ${p.ref.path}`];
-  if (!p.upToDate) for (const id of p.newLayers) lines.push(`${shortId(id)}: Pull complete`);
+  if (!p.upToDate && p.newLayers.length > 0) {
+    // Docker 29 (containerd store, no TTY): every layer starts, then downloads,
+    // then unpacks; the config blob's download is reported among the unpacks.
+    // Real pulls interleave these in varying order; ours is fixed.
+    const ids = p.newLayers.map(shortId);
+    lines.push(...ids.map((id) => `${id}: Pulling fs layer`));
+    lines.push(...ids.map((id) => `${id}: Download complete`));
+    lines.push(`${ids[0]}: Pull complete`, `${shortId(p.image.configDigest)}: Download complete`);
+    lines.push(...ids.slice(1).map((id) => `${id}: Pull complete`));
+  }
   lines.push(`Digest: sha256:${p.digest}`);
   lines.push(`Status: ${p.upToDate ? 'Image is up to date for' : 'Downloaded newer image for'} ${p.ref.ref}`);
   return lines;

@@ -190,13 +190,14 @@ export function PuzzleWorkspace({ puzzle, onSolved, onContinue }: PuzzleWorkspac
               log={snap.state.log}
               startTime={0}
               groups={puzzle.docker ? ['docker'] : ['api', 'scheduler', 'controllers', 'kubelet']}
+              {...(puzzle.docker ? { title: 'What Docker is doing' } : {})}
             />
           </div>
         </div>
       </div>
 
       {status.solved && !celebrated && (
-        <Celebration onContinue={onContinue} onStay={() => setCelebrated(true)} />
+        <Celebration win={puzzle.win} onContinue={onContinue} onStay={() => setCelebrated(true)} />
       )}
     </div>
   );

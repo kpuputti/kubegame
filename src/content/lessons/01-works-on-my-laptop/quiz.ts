@@ -12,26 +12,26 @@ export const quiz: QuizDef = {
       options: [
         {
           id: 'everything',
-          text: 'The script, the Node.js runtime, the libraries and files they need, and the command to start',
+          text: 'The script, plus the Node.js runtime, libraries and files it needs',
           correct: true,
           explanation:
-            'Right. An image carries everything the program needs to run, so it runs the same on any machine with Docker.',
+            'Right. An image carries everything the program needs to run (and which command to start), so it runs the same on other machines with Docker.',
         },
         {
           id: 'script',
-          text: 'Only the script; Docker installs Node.js when the container starts',
+          text: 'Only the script; Docker adds Node.js when the container starts',
           explanation:
             "Docker doesn't install anything into a container when it starts. If the runtime isn't in the image, the container doesn't have it.",
         },
         {
           id: 'kernel',
-          text: 'A complete operating system, including its own kernel',
+          text: 'The script, plus a complete operating system with its own kernel',
           explanation:
             "That's a virtual machine. A container shares the kernel of the machine it runs on, so an image doesn't need one.",
         },
         {
           id: 'laptop',
-          text: "A copy of everything on Theo's laptop",
+          text: "The script, plus a copy of everything on Theo's laptop",
           explanation:
             'An image holds only what the program needs. Copying a whole laptop would be huge, and would bring along whatever else happens to be installed there.',
         },
@@ -57,8 +57,7 @@ export const quiz: QuizDef = {
         {
           id: '1',
           text: 'One: the same container ran three times',
-          explanation:
-            '`docker run` always creates a new container. To reuse one you would have to start it again by name.',
+          explanation: '`docker run` always creates a new container, even from the same image.',
         },
         {
           id: '0',
@@ -131,7 +130,7 @@ export const quiz: QuizDef = {
       kind: 'fix',
       mode: 'command',
       prompt:
-        "Rosa typed this to run Theo's reminders, but Docker answers `pull access denied for sprout-reminders, repository does not exist`. The image is on Sproutwise's team registry. Fix the command.",
+        "Rosa typed this to run Theo's reminders, but Docker answers `pull access denied for sprout-reminders, repository does not exist`. The image is `sprout-reminders`, tag `1.0`, on the team registry `registry.sproutwise.example`. Fix the command.",
       stepRef: 'many',
       setup: () => dockerMachine(13),
       initial: 'docker run sprout-reminders',

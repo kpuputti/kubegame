@@ -10,9 +10,14 @@ import { DockerError, parse, USAGE, type Dctx } from '../context';
 const HEADER = ['IMAGE', 'ID', 'DISK USAGE', 'CONTENT SIZE', 'EXTRA'];
 const RIGHT = new Set([2, 3]);
 
-/** Columns separated by 3 spaces; size columns right-aligned; rows pad the last column too. */
-export function imagesTable(rows: string[][]): string {
-  const widths = HEADER.map((h, i) => Math.max(h.length, ...rows.map((r) => [...r[i]!].length)));
+/**
+ * Columns separated by 3 spaces; size columns right-aligned; rows pad the last
+ * column too. The ID column is as wide as an ID even with no rows.
+ */
+export function imagesTable(rows: string[][], idWidth = 12): string {
+  const widths = HEADER.map((h, i) =>
+    Math.max(h.length, i === 1 ? idWidth : 0, ...rows.map((r) => [...r[i]!].length)),
+  );
   const line = (cells: string[], padLast: boolean) =>
     cells
       .map((c, i) => {
@@ -55,11 +60,14 @@ export function images(ctx: Dctx, words: string[]): number {
     };
   }
   const trunc = !bool(flags, 'no-trunc');
-  const rows: { ref: string; id: string; disk: number; content: number }[] = [];
+  const rows: { ref: string; id: string; disk: number; content: number; inUse: boolean }[] = [];
   for (const img of ctx.docker.images) {
     const sizes = imageSizes(img);
+    // EXTRA shows U for an image any container (running or stopped) was created from.
+    const inUse = ctx.docker.containers.some((c) => c.imageId === img.id);
     for (const ref of img.repoTags) {
-      if (match(ref)) rows.push({ ref, id: img.id, disk: sizes.diskUsage, content: sizes.contentSize });
+      if (match(ref))
+        rows.push({ ref, id: img.id, disk: sizes.diskUsage, content: sizes.contentSize, inUse });
     }
   }
   rows.sort((a, b) => (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
@@ -75,8 +83,9 @@ export function images(ctx: Dctx, words: string[]): number {
         trunc ? shortId(r.id) : `sha256:${r.id}`,
         humanSize(r.disk),
         humanSize(r.content),
-        '',
+        r.inUse ? 'U' : '',
       ]),
+      trunc ? 12 : 71,
     ),
   );
   return 0;

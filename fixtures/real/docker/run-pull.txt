@@ -1,0 +1,30 @@
+# scenario: run-pull (hand-captured)
+# docker: 29.10.2 (containerd image store, not a TTY)
+# captured: 2026-12-26
+
+$ docker run --name kgfx-pull busybox:1.36 echo hello from a container
+Unable to find image 'busybox:1.36' locally
+1.36: Pulling from library/busybox
+821d9dafb26d: Pulling fs layer
+821d9dafb26d: Download complete
+821d9dafb26d: Pull complete
+f015501df97a: Download complete
+Digest: sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+Status: Downloaded newer image for busybox:1.36
+hello from a container
+[exit 0]
+
+$ docker images busybox
+IMAGE          ID             DISK USAGE   CONTENT SIZE   EXTRA
+busybox:1.36   73aaf090f3d8       6.14MB          1.9MB   U    
+busybox:1.37   5b0da975d434       6.14MB          1.9MB        
+[exit 0]
+
+$ docker images kgfx-none-xyz
+IMAGE   ID             DISK USAGE   CONTENT SIZE   EXTRA
+[exit 0]
+
+$ docker ps -a --filter name=kgfx-pull
+CONTAINER ID   IMAGE          COMMAND                  CREATED        STATUS                              PORTS     NAMES
+c37f09b17bf8   busybox:1.36   "echo hello from a c…"   1 second ago   Exited (0) Less than a second ago             kgfx-pull
+[exit 0]

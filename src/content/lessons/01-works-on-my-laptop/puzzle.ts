@@ -5,7 +5,7 @@ import { REMINDERS_IMAGE, dockerMachine } from '../../world';
 export const puzzle: PuzzleDef = {
   title: "Run the reminders on Rosa's laptop",
   brief:
-    "This terminal is Rosa's laptop. Theo's script `remind.js` is here, but the laptop has no Node.js (try `node remind.js`). " +
+    "This terminal is Rosa's laptop. Theo's script `remind.js` is here, but the laptop has no Node.js, so the shell doesn't know the `node` command (try `node remind.js`). " +
     `Theo packed the script into an image on the team registry: \`${REMINDERS_IMAGE}\`. ` +
     'Run the reminders from that image, run them again in a container named `morning`, then list every container.',
   setup: () => dockerMachine(1, 'reminders'),
@@ -27,13 +27,13 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'list',
-      label: 'List all containers, stopped ones too (docker ps -a)',
+      label: 'After both runs, list all containers, stopped ones too (docker ps -a)',
       check: (ctx) =>
         containersOf(ctx.state, REMINDERS_IMAGE).length >= 2 &&
         ctx.history.some(
           (h, i) =>
             h.exitCode === 0 &&
-            /^docker\s+(container\s+ls|container\s+list|ps)\s+.*(-a\b|--all\b)/.test(h.command) &&
+            /^docker\s+(container\s+(ls|list|ps)|ps)\s+(.*\s)?(-[a-z]*a[a-z]*|--all)(\s|$)/.test(h.command) &&
             // after both runs
             ctx.history
               .slice(0, i)
@@ -48,6 +48,10 @@ export const puzzle: PuzzleDef = {
     `Run \`docker run ${REMINDERS_IMAGE}\`, then \`docker run --name morning ${REMINDERS_IMAGE}\`, then \`docker ps -a\`.`,
   ],
   suggestions: ['ls', 'docker images', 'docker ps -a'],
+  win: [
+    { who: 'rosa', text: 'fern: water today! It works on MY laptop!' },
+    { who: 'theo', text: 'Huh. And you never installed Node.js. Fine, that is a good trick.' },
+  ],
   solution: [`docker run ${REMINDERS_IMAGE}`, `docker run --name morning ${REMINDERS_IMAGE}`, 'docker ps -a'],
   settleSeconds: 5,
 };

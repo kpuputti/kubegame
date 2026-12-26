@@ -9,7 +9,7 @@ const IMAGE = 'registry.sproutwise.example/sprout-reminders:1.0';
 
 async function answer(page: Page, prompt: string, correct: boolean) {
   if (prompt.includes('What does the image contain?')) {
-    await answerChoice(page, correct ? 'The script, the Node.js runtime' : 'Only the script');
+    await answerChoice(page, correct ? 'The script, plus the Node.js runtime' : 'Only the script');
   } else if (prompt.includes('three times')) {
     await answerPredict(page, correct ? 'Three, all stopped' : 'One: the same container');
   } else if (prompt.includes('virtual machine')) {
@@ -30,7 +30,7 @@ test('lesson 1: story → steps → puzzle by typing → quiz (fail, retry, pass
   await page.goto('/');
   await page.getByRole('link', { name: /Lesson 1: It works on my laptop/ }).click();
 
-  await expect(page.getByText('wall of red text', { exact: false })).toBeVisible();
+  await expect(page.getByText('it just said', { exact: false })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1-story.png` });
   await page.getByRole('button', { name: "Let's go" }).click();
 
@@ -38,18 +38,21 @@ test('lesson 1: story → steps → puzzle by typing → quiz (fail, retry, pass
     'A program needs more than its code',
     'A container brings its own world',
     'One image, many containers',
+    'Containers are not virtual machines',
   ];
   for (const [i, title] of steps.entries()) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/2-step${i + 1}.png`, fullPage: true });
+    if (i === 2) {
+      await expect(page.getByRole('img', { name: /your machine/ })).toBeVisible();
+      // Regression: lesson prose styles must not restyle the diagram's own headings.
+      const heading = page.getByRole('img', { name: /your machine/ }).getByText('Images', { exact: true });
+      expect(
+        await heading.evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).fontSize),
+      ).toBe('11px');
+    }
     if (i < steps.length - 1) await page.getByRole('button', { name: 'Next' }).click();
   }
-  await expect(page.getByRole('img', { name: /your machine/ })).toBeVisible();
-  // Regression: lesson prose styles must not restyle the diagram's own headings.
-  const heading = page.getByRole('img', { name: /your machine/ }).getByText('Images', { exact: true });
-  expect(await heading.evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).fontSize)).toBe(
-    '11px',
-  );
   await page.getByRole('button', { name: 'On to the puzzle' }).click();
 
   await expect(page.getByRole('heading', { name: "Run the reminders on Rosa's laptop" })).toBeVisible();
@@ -63,9 +66,12 @@ test('lesson 1: story → steps → puzzle by typing → quiz (fail, retry, pass
   await typeCommand(page, `docker run --name morning ${IMAGE}`);
   await typeCommand(page, 'docker ps -a');
   await expect(page.getByRole('dialog', { name: 'Puzzle solved' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('dialog', { name: 'Puzzle solved' })).toContainText('It works on MY laptop!');
+  await page.waitForTimeout(600); // let the dialog's entrance animation finish
+  await page.screenshot({ path: `${SHOTS}/3-celebration.png` });
   await page.getByRole('button', { name: 'Keep exploring' }).click();
   await expect(page.getByRole('img', { name: /rosas-laptop/ })).toContainText('morning');
-  await page.screenshot({ path: `${SHOTS}/3-solved.png` });
+  await page.screenshot({ path: `${SHOTS}/3-solved-diagram.png` });
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.screenshot({ path: `${SHOTS}/4-puzzle-1920.png` });
   await page.setViewportSize({ width: 1280, height: 800 });
