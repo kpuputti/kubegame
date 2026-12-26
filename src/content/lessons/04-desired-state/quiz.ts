@@ -97,7 +97,7 @@ export const quiz: QuizDef = {
           id: 'two',
           text: 'Two: you deleted one, and nothing brings it back',
           explanation:
-            'That’s what happens with a Pod created by hand (lesson 6). A Deployment’s Pods are watched by a controller that notices the gap and fills it.',
+            'That’s what happens with a Pod that has no Deployment looking after it (lesson 6). A Deployment’s Pods are watched by a controller that notices the gap and fills it.',
         },
         {
           id: 'four',
@@ -125,7 +125,7 @@ export const quiz: QuizDef = {
           text: 'Still `Running`: that’s the last thing `node-2` reported',
           correct: true,
           explanation:
-            'Right. The cluster has marked `node-2` NotReady, but it waits about 5 more minutes before replacing its Pods, in case the machine comes back.',
+            'Right. By now the cluster has marked (or is about to mark) `node-2` NotReady, but it waits about 5 more minutes before replacing its Pods, in case the machine comes back.',
         },
         {
           id: 'terminating',

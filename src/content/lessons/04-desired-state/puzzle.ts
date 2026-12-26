@@ -55,7 +55,7 @@ export const puzzle: PuzzleDef = {
   title: 'Three copies, kept true',
   brief:
     `Kit's practice cluster runs one copy of sprout-api 1.1, from the manifest open in the editor as \`${FILE}\`. ` +
-    'One copy is a single point of failure. Change the description so it asks for three copies, and apply it. ' +
+    'One copy is a single point of failure. Change the description in the editor so it asks for three copies, and apply it. ' +
     'Then test the loop: delete one of the Pods by hand and check that three are ready again.',
   setup: () => {
     const start = createState({ seed: 4, images: sproutwiseImages(), files: { [FILE]: START } });
@@ -76,7 +76,7 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'heal',
-      label: 'After asking for 3, you deleted a sprout-api Pod, and three are ready again',
+      label: 'After applying, you deleted a sprout-api Pod, and three are ready again',
       check: ({ state, history }) => {
         // The deletion must come after your first apply. Any sprout-api Pod you delete is the Deployment's, so it gets replaced.
         const applied = history.findIndex((h) => h.exitCode === 0 && /^kubectl\s+apply\b/.test(h.command));
@@ -94,7 +94,7 @@ export const puzzle: PuzzleDef = {
   rules: [useAManifest],
   hints: [
     'Describe the result, not the steps. Which line in the manifest says how many copies to run?',
-    'Set `replicas: 3` and press Apply. When `kubectl get pods` shows three Pods Running, delete one: type `kubectl delete pod sprout-api-` and press Tab to see the names, then type the end of one.',
+    'Set `replicas: 3` and press Apply. When `kubectl get pods` shows three Pods Running, delete one: type `kubectl delete pod sprout-api-` and press Tab to see the names, then type the end of one. The delete takes about 30 seconds.',
     'Change `replicas: 1` to `replicas: 3` in the editor, press Apply, wait for three Running Pods in `kubectl get pods`, ' +
       'then run `kubectl delete pod` followed by one of the names. A new Pod replaces it.',
   ],

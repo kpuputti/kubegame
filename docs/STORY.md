@@ -58,11 +58,12 @@ You (the learner) are never given lines; characters talk to you.
    you run a command (the control plane layer).
 6. **Pods**: You run `sprout-api` as your first Pod, look inside it with
    `describe` and `logs`, fix a typo in the image name, and write your first
-   manifest.
+   Pod manifest.
 7. **Labels and selectors**: Rosa wants to know which Pods belong to the web
    app and which to the API. You label them and query by label.
-8. **ReplicaSets and Deployments**: A Pod disappears and nobody brings it
-   back. You switch to a Deployment and watch the cluster heal itself.
+8. **ReplicaSets and Deployments**: A hand-made Pod disappears and nobody
+   brings it back. You find the ReplicaSet that did the healing in lesson 4,
+   see how a Deployment owns it, and move the Pod under a Deployment.
 9. **Scaling and rolling updates**: A gardening newsletter mentions
    Sproutwise and traffic jumps. You scale up, ship v2 without downtime, and
    roll back a release with a bug.

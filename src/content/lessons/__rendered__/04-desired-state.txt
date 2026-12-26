@@ -67,7 +67,7 @@ pod "sprout-api-869c5749bf-8zps2" deleted from default namespace
 $ kubectl get pods
 NAME                          READY   STATUS    RESTARTS   AGE
 sprout-api-869c5749bf-42pk7   1/1     Running   0          50s
-sprout-api-869c5749bf-frhw4   1/1     Running   0          29s
+sprout-api-869c5749bf-frhw4   1/1     Running   0          30s
 sprout-api-869c5749bf-h6t7l   1/1     Running   0          50s
 
 ## Transcript 4

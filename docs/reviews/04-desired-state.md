@@ -87,3 +87,37 @@ after 50 s, `Running 1/1` kept on the dead node's Pod, replacement after the
 | 16 | minor | Longer than 10 minutes. | `minutes: 14`. |
 
 Majors were found in round 2, so round 3 runs.
+
+## Round 3 (2026-12-26)
+
+### Technical reviewer: 0 critical, 0 major, 5 minor, 2 nits
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | Replacement Pod `AGE` 29s, not 30s: the sim's ReplicaSet reacted one tick after the delete began. | Sim fix: `kubectl delete` settles controllers before it waits, so the replacement is created at once. Regression test `src/cli/kubectl/commands/delete.test.ts`. Lesson says 30s. |
+| 2 | minor | Heal goal passes if the delete came before asking for 3. | Label: "After applying, you deleted a sprout-api Pod…" (history holds no per-command state, so the check stays on the first apply). |
+| 3 | minor | "after 50 seconds" stated as exact. | "about 50 seconds"; quiz: "has marked (or is about to mark)". |
+| 4 | minor | Ways out of Terminating read as a complete list. | "…until `node-2` comes back and confirms it stopped. (There are other ways to clear it, such as removing `node-2` from the cluster.)" |
+| 5 | minor | "If a Deployment owns it". | "If a Deployment manages it". |
+| 6 | nit | "generated letters" (digits too). | "generated characters". |
+| 7 | nit | "A real cluster also has…". | "usually also has". |
+
+### Learner reviewer: 0 critical, 3 major, 10 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | `kubectl scale` aside comes before kubectl and the loop. | Moved to an "Imperative kubectl" note callout at the end of the loop step; puzzle brief says "Change the description in the editor". |
+| 2 | major | Manifest step overloaded; "object" used before defined. | "A few words"; `kubectl get` sentence no longer says "object"; Pod naming moved to the heal step; Pod vs Deployment `READY` moved next to spec/status. |
+| 3 | major | Heal step too long. | Namespace aside cut; Terminating sentence shortened (see technical 4); AGE spelled out. `minutes: 12`. |
+| 4 | minor | AGE arithmetic. | "`AGE` is 30s while the others show 50s: it appeared just as the delete began." |
+| 5 | minor | "lived only in your head and on Pebble". | "lived only in your head; the containers lived on Pebble". |
+| 6 | minor | spec/status side by side. | "3 from the spec, 0 from the status". |
+| 7 | minor | Delete looks like a frozen terminal. | Hint 2: "The delete takes about 30 seconds." |
+| 8 | minor | Heal check looser than label. | See technical 2. |
+| 9 | minor | Image change in a parenthetical. | Own sentence: "To run a different version, edit the `image:` tag and apply." |
+| 10 | minor | Q4's correct option gives a reason. | Not changed: all three options carry a short reason, so it doesn't stand out. |
+| 11 | minor | Q3 explanation points at "a Pod created by hand". | "a Pod that has no Deployment looking after it (lesson 6)". |
+| 12 | minor | STORY.md beats 6 and 8 overlap this lesson. | Beat 6: "first Pod manifest"; beat 8: find the ReplicaSet that did lesson 4's healing and how a Deployment owns it. |
+| 13 | minor | Kit's hook leaves out spare machines. | "Write down what you want, give a loop several machines, and let it keep checking…". |
+
+All critical and major findings are fixed after three rounds. Lesson 4 meets the definition of done.

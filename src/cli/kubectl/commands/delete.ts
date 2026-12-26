@@ -4,6 +4,7 @@ import { deleteObject } from '../../../sim/api/objects';
 import type { KindInfo } from '../../../sim/kinds/registry';
 import { matchesLabelQuery, parseLabelQuery } from '../../../sim/selectors';
 import { findByUid, listObjects } from '../../../sim/store';
+import { settleControllers } from '../../../sim/tick';
 import type { KubeObject } from '../../../sim/types';
 import { arr, bool, int, str } from '../../flags';
 import { notSupported } from '../../types';
@@ -113,6 +114,8 @@ export function runDelete(ctx: Kctx, words: string[]): number {
   }
   // --wait (default true): block until the objects are really gone.
   if (flags.wait !== false) {
+    // Controllers see the deletion before kubectl starts waiting, so a replacement Pod starts at once.
+    if (deleted.length) ctx.events.push(...settleControllers(ctx.state));
     let n = 0;
     while (n < MAX_WAIT_TICKS && deleted.some((o) => findByUid(ctx.state, o.metadata.uid))) {
       ctx.advance();

@@ -125,7 +125,7 @@ Applies to every lesson in M6–M10.
 
 ## M8: Into Kubernetes
 
-- [ ] Lesson 4: Desired state (definition of done).
+- [x] Lesson 4: Desired state (definition of done).
 - [ ] Lesson 5: Cluster architecture (definition of done; control plane layer you can toggle introduced here).
 - [ ] **Gate**: playthrough of lessons 1→6 in sequence.
 

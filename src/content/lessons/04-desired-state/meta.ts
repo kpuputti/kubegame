@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Desired state',
   summary:
     'Describe what you want instead of listing steps, and watch a loop keep the cluster matching your description.',
-  minutes: 14,
+  minutes: 12,
   prerequisites: ['03-running-containers'],
   objectives: [
     'Tell imperative commands from a declarative description.',
@@ -65,7 +65,7 @@ export const meta: LessonMeta = {
     },
     {
       command: 'kubectl delete pod <name>',
-      description: 'Delete a Pod. If a Deployment owns it, a replacement is created.',
+      description: 'Delete a Pod. If a Deployment manages it, a replacement is created.',
     },
   ],
   sources: [
