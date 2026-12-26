@@ -157,7 +157,7 @@ const BUSYBOX_TOOLS = /^(busybox|alpine)(:|$)/;
  */
 export function behaviourFor(state: SimState, container: Container, net?: NetResolver): ContainerBehaviour {
   const image = findImage(state, container.image);
-  const base = image?.behaviour ?? { startupLogs: [] };
+  const base = withEnv(image?.behaviour ?? { startupLogs: [] }, container.env);
   const argv = [...(container.command ?? []), ...(container.args ?? [])].map((a) =>
     expandEnvRefs(a, container.env),
   );
@@ -168,6 +168,30 @@ export function behaviourFor(state: SimState, container: Container, net?: NetRes
     return interpretCommand(argv, container.env, tools) ?? base;
   }
   return base;
+}
+
+/** The value of an environment variable set on a container (undefined when unset). */
+export function envValue(env: Container['env'], name: string): string | undefined {
+  return env?.find((e) => e.name === name)?.value;
+}
+
+/**
+ * An app's behaviour given its environment: a missing required variable
+ * makes it log an error and exit 1 at start; `${NAME}` in its startup logs
+ * is the variable's value.
+ */
+function withEnv(behaviour: ContainerBehaviour, env: Container['env']): ContainerBehaviour {
+  if (!behaviour.requiresEnv && !behaviour.startupLogs.some((l) => l.includes('${'))) return behaviour;
+  const missing = behaviour.requiresEnv?.find((r) => !envValue(env, r.name));
+  if (missing) {
+    return { startupLogs: missing.logs, exitAfterSeconds: 0, exitCode: 1 };
+  }
+  return {
+    ...behaviour,
+    startupLogs: behaviour.startupLogs.map((l) =>
+      l.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name: string) => envValue(env, name) ?? ''),
+    ),
+  };
 }
 
 /** Docker Hub style "docker.io/library/nginx:1.27" for status.image. */

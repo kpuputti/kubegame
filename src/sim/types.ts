@@ -438,6 +438,14 @@ export interface ContainerBehaviour {
   servesPaths?: string[];
   /** The command's output depends on the cluster network (nslookup, wget), resolved when the container starts. */
   usesNetwork?: boolean;
+  /** Environment variables the app needs. If one is missing it prints `logs` and exits with code 1. `${NAME}` in startupLogs is replaced by the variable's value. */
+  requiresEnv?: { name: string; logs: string[] }[];
+  /**
+   * The app answers each request by calling another HTTP service at the URL
+   * in this environment variable. If that call fails, it answers 502 Bad
+   * Gateway with `failure` as the body (`${URL}` is replaced by the URL).
+   */
+  upstream?: { env: string; failure: string };
 }
 
 export interface ImageInfo {

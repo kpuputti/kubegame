@@ -20,8 +20,29 @@ export function sproutApi(version = '1.0'): ImageInfo {
 
 export const SPROUT_WEB = `${REGISTRY}/sprout-web`;
 
-/** The website (lesson 3's sprout-web), serving the plant list on port 3000. */
+/**
+ * The website (lesson 3's sprout-web), serving the plant list on port 3000.
+ * From 1.1 its server fetches the plants from sprout-api at API_URL itself
+ * (lesson 10), so it needs API_URL and shows an error page when the API
+ * can't be reached.
+ */
 export function sproutWeb(version = '1.0'): ImageInfo {
+  if (version !== '1.0') {
+    return makeImage(`${SPROUT_WEB}:${version}`, 52_431_872, {
+      startupLogs: [`sprout-web ${version} starting`, 'using API at ${API_URL}', 'listening on port 3000'],
+      listensOn: [3000],
+      response:
+        '<h1>Your plants</h1>\n<ul><li>Fern: water today</li><li>Cactus: fine for two weeks</li><li>Basil: water tomorrow</li></ul>\n',
+      requiresEnv: [
+        { name: 'API_URL', logs: ['error: API_URL is not set. Set it to the address of sprout-api.'] },
+      ],
+      upstream: {
+        env: 'API_URL',
+        failure: "<h1>Your plants</h1>\n<p>Can't reach the plant service at ${URL}</p>\n",
+      },
+      ignoresSigterm: true,
+    });
+  }
   return makeImage(`${SPROUT_WEB}:${version}`, 52_428_800, {
     startupLogs: [`sprout-web ${version} starting`, 'listening on port 3000'],
     listensOn: [3000],
@@ -33,5 +54,5 @@ export function sproutWeb(version = '1.0'): ImageInfo {
 
 /** Every Sproutwise image, for lessons that want the whole registry. */
 export function sproutwiseImages(): ImageInfo[] {
-  return [sproutApi('1.0'), sproutApi('1.1'), sproutApi('2.0'), sproutWeb('1.0')];
+  return [sproutApi('1.0'), sproutApi('1.1'), sproutApi('2.0'), sproutWeb('1.0'), sproutWeb('1.1')];
 }

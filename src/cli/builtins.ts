@@ -1,7 +1,10 @@
 // Shell builtins for the lesson terminal: help, clear, echo, pwd, ls, cat
-// and curl (to ports published by the simulated Docker host). Files are the
+// and curl (to ports published by the simulated Docker host, or a cluster
+// node's NodePort). Files are the
 // lesson workspace (state.files), paths relative to WORKDIR.
 
+import { outsideRequest } from '../sim/netTools';
+import type { SimState } from '../sim/types';
 import { curlDocker, parseLocalUrl } from './docker/curl';
 import { result, notSupported, type CommandContext, type CommandResult } from './types';
 
@@ -39,7 +42,9 @@ function help(_args: string[], context: CommandContext): CommandResult {
     '  cat FILE      print a file',
     ...(context.state.docker && context.enabled?.docker !== false
       ? ['  curl URL      request http://localhost:PORT from a published container port']
-      : []),
+      : context.state.docker
+        ? []
+        : ['  curl URL      request http://NODE-IP:PORT from a NodePort Service']),
     '  echo TEXT     print text',
     '  pwd           print the working directory',
     '  clear         clear the screen',
@@ -139,6 +144,26 @@ function cat(args: string[], { state }: CommandContext): CommandResult {
   return result(state, output, code);
 }
 
+/**
+ * curl from the learner's terminal to a cluster address. Only a node's IP on
+ * a NodePort answers; Pod and ClusterIP addresses aren't reachable from
+ * outside the cluster (on a real machine the connection times out).
+ */
+function curlCluster(state: SimState, ip: string, port: number, path: string): CommandResult {
+  const answer = outsideRequest(state, ip, port, path);
+  if (answer === 'no-route') {
+    const text = `curl: (28) Failed to connect to ${ip} port ${port} after 134000 ms: Could not connect to server`;
+    return result(state, [{ stream: 'err', text }], 28);
+  }
+  if (answer === 'refused') {
+    const text = `curl: (7) Failed to connect to ${ip} port ${port} after 0 ms: Could not connect to server`;
+    return result(state, [{ stream: 'err', text }], 7);
+  }
+  // Like curl without -f, the body prints whatever the HTTP status.
+  const body = answer.body.endsWith('\n') ? answer.body.slice(0, -1) : answer.body;
+  return result(state, body === '' ? [] : [{ stream: 'out', text: body }], 0);
+}
+
 const CURL_QUIET_FLAGS = new Set(['-s', '-S', '-sS', '-Ss', '--silent', '--show-error', '-L', '--location']);
 
 function curl(args: string[], context: CommandContext): CommandResult {
@@ -154,6 +179,10 @@ function curl(args: string[], context: CommandContext): CommandResult {
     );
   }
   const local = parseLocalUrl(url, state.docker?.hostname);
+  if (!local && !state.docker) {
+    const ip = /^(?:https?:\/\/)?(\d+\.\d+\.\d+\.\d+)(?::(\d+))?(\/.*)?$/.exec(url.trim());
+    if (ip) return curlCluster(state, ip[1]!, ip[2] ? Number(ip[2]) : 80, ip[3] ?? '/');
+  }
   if (local && (!state.docker || context.enabled?.docker === false)) {
     // Nothing listens on the learner's machine when there is no Docker host in the lesson.
     const text = `curl: (7) Failed to connect to ${local.host} port ${local.port} after 0 ms: Could not connect to server`;

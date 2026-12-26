@@ -4,7 +4,7 @@
 // listed in docs/SIMPLIFICATIONS.md).
 
 import { resolveTargetPort } from './controllers/endpoints';
-import { behaviourFor } from './images';
+import { behaviourFor, envValue } from './images';
 import { nextInt } from './rng';
 import type { NetResolver, NetResult } from './shell';
 import { getObject, listObjects } from './store';
@@ -149,6 +149,64 @@ function connect(state: SimState, namespace: string, host: string, port: number)
   return { kind: 'pod', pod: target, ip: clusterIP, port: targetPort };
 }
 
+/** An HTTP answer from an app, or a refused connection. */
+export type AppAnswer = { status: number; body: string } | 'refused';
+
+const STATUS_TEXT: Record<number, string> = { 404: 'Not Found', 502: 'Bad Gateway' };
+
+/**
+ * What the app in `pod` answers to an HTTP request on `port` for `path`.
+ * An app with an `upstream` calls the URL in its environment first (one hop
+ * deep), and answers 502 when that call fails.
+ */
+export function appAnswer(state: SimState, pod: Pod, port: number, path: string, depth = 0): AppAnswer {
+  const running = pod.status.containerStatuses?.some((cs) => cs.state.running);
+  const container = pod.spec.containers[0];
+  if (!running || !container) return 'refused';
+  const app = behaviourFor(state, container);
+  const listens = app.listensOn ? app.listensOn.includes(port) : app.response !== undefined;
+  if (!listens) return 'refused';
+  if (app.servesPaths && !app.servesPaths.includes(path)) return { status: 404, body: '' };
+  const body = app.response ?? 'OK';
+  if (!app.upstream || depth > 0) return { status: 200, body };
+  const url = envValue(container.env, app.upstream.env) ?? '';
+  const failed = { status: 502, body: app.upstream.failure.replaceAll('${URL}', url) };
+  const parsed = parseUrl(url);
+  if (!parsed) return failed;
+  const target = connect(state, pod.metadata.namespace ?? 'default', parsed.host, parsed.port);
+  if (target.kind !== 'pod') return failed;
+  const answer = appAnswer(state, target.pod, target.port, parsed.path, depth + 1);
+  return answer !== 'refused' && answer.status === 200 ? { status: 200, body } : failed;
+}
+
+export type OutsideAnswer = AppAnswer | 'no-route';
+
+/**
+ * A request from outside the cluster (the learner's terminal) to `ip:port`.
+ * Only a node's InternalIP with a NodePort Service's port reaches anything:
+ * kube-proxy sends it to one of the Service's ready endpoints.
+ */
+export function outsideRequest(state: SimState, ip: string, port: number, path: string): OutsideAnswer {
+  const node = listObjects(state, 'Node').find((n) =>
+    n.status.addresses?.some((a) => a.type === 'InternalIP' && a.address === ip),
+  );
+  if (!node) return 'no-route';
+  const svc = listObjects(state, 'Service', 'all').find(
+    (s) => s.spec.type === 'NodePort' && s.spec.ports.some((p) => p.nodePort === port),
+  );
+  const sp = svc?.spec.ports.find((p) => p.nodePort === port);
+  if (!svc || !sp) return 'refused';
+  const ep = getObject(state, 'Endpoints', svc.metadata.name, svc.metadata.namespace);
+  const addresses = (ep?.subsets ?? []).flatMap((s) => s.addresses ?? []);
+  if (addresses.length === 0) return 'refused';
+  const chosen = addresses[nextInt(state.rng, addresses.length)]!;
+  const target = chosen.targetRef && getObject(state, 'Pod', chosen.targetRef.name, svc.metadata.namespace);
+  if (!target) return 'refused';
+  const targetPort = resolveTargetPort(sp, target);
+  if (targetPort === undefined) return 'refused';
+  return appAnswer(state, target, targetPort, path);
+}
+
 function progressLine(name: string, bytes: number): string {
   // busybox: "%-20.20s%4u%% |" then the bar and the size.
   return `${name.padEnd(20).slice(0, 20)} 100% |${'*'.repeat(32)}| ${String(bytes).padStart(5)}  0:00:00 ETA`;
@@ -168,16 +226,13 @@ function wget(state: SimState, namespace: string, args: string[]): NetResult {
     status: 1,
   });
   if (target.kind === 'refused') return refused(target.ip);
-  const running = target.pod.status.containerStatuses?.some((cs) => cs.state.running);
-  const container = target.pod.spec.containers[0];
-  if (!running || !container) return refused(target.ip);
-  const app = behaviourFor(state, container);
-  const listens = app.listensOn ? app.listensOn.includes(target.port) : app.response !== undefined;
-  if (!listens) return refused(target.ip);
-  if (app.servesPaths && !app.servesPaths.includes(url.path)) {
-    return { lines: ['wget: server returned error: HTTP/1.1 404 Not Found'], status: 1 };
+  const answer = appAnswer(state, target.pod, target.port, url.path);
+  if (answer === 'refused') return refused(target.ip);
+  if (answer.status !== 200) {
+    const text = STATUS_TEXT[answer.status] ?? '';
+    return { lines: [`wget: server returned error: HTTP/1.1 ${answer.status} ${text}`.trimEnd()], status: 1 };
   }
-  const body = app.response ?? 'OK';
+  const body = answer.body;
   const bodyLines = body.replace(/\n$/, '').split('\n');
   const connecting = `Connecting to ${url.host} (${target.ip}:${url.port})`;
   if (o.output === '-') {
