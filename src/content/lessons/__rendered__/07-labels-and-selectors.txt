@@ -23,6 +23,12 @@ pod/api-1 created
 $ kubectl run scratch --image=busybox:1.37 -- sleep 3600
 pod/scratch created
 … 15 seconds later
+$ kubectl get pods --show-labels
+NAME      READY   STATUS    RESTARTS   AGE   LABELS
+api-1     1/1     Running   0          15s   app=sprout-api,tier=backend
+scratch   1/1     Running   0          15s   run=scratch
+web-1     1/1     Running   0          15s   app=sprout-web,tier=frontend
+web-2     1/1     Running   0          15s   app=sprout-web,tier=frontend
 $ kubectl get pods -l app=sprout-web
 NAME    READY   STATUS    RESTARTS   AGE
 web-1   1/1     Running   0          15s

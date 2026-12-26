@@ -55,3 +55,34 @@ regression tests in `src/cli/kubectl/commands/label.test.ts`.
 | 16 | minor | Name vs label, `key-` and `metadata.labels` untested. | New question `remove-label` (`run-` vs `run=` vs `kubectl delete label`). |
 
 Majors were found, so round 2 runs.
+
+## Round 2 (2026-12-26)
+
+Fresh reviewers, same inputs and checklist.
+
+### Technical reviewer: 0 critical, 0 major, 9 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | The 63-character limit applies to the name part of a key, not the prefix. | "A value, and the part of a key after any prefix, is at most 63 characters." |
+| 2 | minor | `app.kubernetes.io/` keys sit under a reserved prefix but anyone may use them. | Said so. |
+| 3 | minor | `pod-template-hash` is another unprefixed key Kubernetes adds. | Listed next to `run`. |
+| 4 | minor | The ReplicaSet gets the hash label in its Pod template from the Deployment; "the Deployment adds it to every Pod" is loose. | "The Deployment creates a ReplicaSet… and puts one more label in the ReplicaSet's Pod template". |
+| 5 | minor | Should say a hand-made `app=sprout-api` Pod isn't counted. | One sentence, pointing to lesson 8. |
+| 6 | minor | Unquoted `!tier` / `(a,b)` don't always fail in a shell. | "usually fails… or does something unexpected". |
+| 7 | minor | The puzzle's selector goal counts a selector that matched only because labels were still wrong. | `selectedExactly` also re-evaluates the selector on the current Pods; test in `goals.test.ts`. |
+| 8 | minor | `-o name` and `--no-headers` listings don't count. | Handled; tests. |
+| 9 | minor | `kubectl apply` over a `kubectl run` Pod prints a warning on a real cluster. | Checked on kind (`fixtures/real/notes/labels-and-owners.txt`); the sim prints the same warning; test in `label.test.ts`. |
+
+### Learner reviewer: 0 critical, 0 major, 16 minor
+
+All wording fixes applied: "a jumble of names"; frontend/backend glossed; Term
+text lower-case; the select transcript starts with `--show-labels` ("Here are
+four Pods, and three selectors run against them"); "labels matter only to
+selectors that look for them"; one sentence on what `template` is;
+`matchLabels` as "`key: value` lines"; "count as its own" dropped; where the
+hash sits in a Pod name; "to get back to three: four Pods in all"; the
+`release` prompt says "a selector `app=sprout-api`"; the brief says "check
+what image each Pod really runs". The rest repeated technical findings 3–5.
+
+No critical or major findings: lesson 7 is done.

@@ -38,6 +38,26 @@ it('the API server rejects a malformed label selector', () => {
   );
 });
 
+it('applying a manifest to a Pod made with kubectl run warns about the missing annotation, keeps run= and adds the new label', () => {
+  let s = createState({ seed: 'apply-test', files: {} });
+  s = runKubectl(s, ['run', 'web-1', '--image=nginx:1.27']).state;
+  s = {
+    ...s,
+    files: {
+      'p.yaml':
+        'apiVersion: v1\nkind: Pod\nmetadata:\n  name: web-1\n  labels:\n    app: sprout-web\nspec:\n  containers:\n    - name: web-1\n      image: nginx:1.27\n',
+    },
+  };
+  const r = runKubectl(s, ['apply', '-f', 'p.yaml']);
+  expect(text(r)).toBe(
+    'Warning: resource pods/web-1 is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.\npod/web-1 configured',
+  );
+  expect(text(runKubectl(r.state, ['apply', '-f', 'p.yaml']))).toBe('pod/web-1 unchanged');
+  expect(text(runKubectl(r.state, ['get', 'pod', 'web-1', '--show-labels']))).toMatch(
+    /app=sprout-web,run=web-1/,
+  );
+});
+
 it('a selector with the same key twice matches nothing; an empty in () is accepted', () => {
   expect(text(runKubectl(twoPods(), ['get', 'pods', '-l', 'app=web,app=debug']))).toBe(
     'No resources found in default namespace.',

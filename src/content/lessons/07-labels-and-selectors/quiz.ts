@@ -88,7 +88,7 @@ export const quiz: QuizDef = {
       id: 'release',
       kind: 'predict',
       prompt:
-        'The `sprout-api` Deployment has `replicas: 2`, with `selector.matchLabels: app: sprout-api`, and both Pods are running. You run `kubectl label pod sprout-api-869c5749bf-gvhlb app=debug --overwrite`. How many Pods are running 30 seconds later?',
+        'The `sprout-api` Deployment has `replicas: 2` and a selector `app=sprout-api` (in its `selector.matchLabels`), and both Pods are running. You run `kubectl label pod sprout-api-869c5749bf-gvhlb app=debug --overwrite`. How many Pods are running 30 seconds later?',
       stepRef: 'deployment',
       setup: twoApiPods,
       run: ['kubectl label pod sprout-api-869c5749bf-gvhlb app=debug --overwrite'],

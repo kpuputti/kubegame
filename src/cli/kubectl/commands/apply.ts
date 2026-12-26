@@ -1,6 +1,7 @@
 // kubectl apply -f, kubectl create -f, kubectl delete -f
 
-import { applyObject, createObject } from '../../../sim/api/objects';
+import { applyObject, createObject, LAST_APPLIED } from '../../../sim/api/objects';
+import { getObject } from '../../../sim/store';
 import { objectFromManifest } from '../../../sim/api/manifest';
 import { objectName } from '../../../sim/kinds/registry';
 import { arr, str } from '../../flags';
@@ -58,6 +59,20 @@ export function runApply(ctx: Kctx, words: string[]): number {
   for (const { decoded, source } of objects) {
     for (const w of decoded.warnings) ctx.err(w);
     ctx.call('get', decoded.info.kind, decoded.name);
+    const live = getObject(
+      ctx.state,
+      decoded.info.kind,
+      decoded.name,
+      decoded.info.namespaced ? decoded.namespace : undefined,
+    );
+    if (live && live.metadata.annotations?.[LAST_APPLIED] === undefined) {
+      const resource = decoded.info.group
+        ? `${decoded.info.plural}.${decoded.info.group}`
+        : decoded.info.plural;
+      ctx.err(
+        `Warning: resource ${resource}/${decoded.name} is missing the ${LAST_APPLIED} annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.`,
+      );
+    }
     const state = dry ? structuredClone(ctx.state) : ctx.state;
     const r = applyObject(state, decoded.manifest, () =>
       objectFromManifest(decoded.info, decoded.manifest, decoded.namespace),

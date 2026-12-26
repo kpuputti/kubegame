@@ -83,7 +83,7 @@ export const puzzle: PuzzleDef = {
   brief:
     'Theo started five Pods by hand, and their names and labels are a mess. ' +
     'Give every Pod that runs the `sprout-web` image the label `app=sprout-web`, and every Pod that runs `sprout-api` the label `app=sprout-api`. ' +
-    "Then show Rosa the website's Pods with one `kubectl get pods -l …` command. Don't trust the names.",
+    "Then show Rosa the website's Pods with one `kubectl get pods -l …` command. Don't trust the names: check what image each Pod really runs.",
   setup: () => {
     const start = createState({ seed: 7, images: sproutwiseImages() });
     return advanceBy(runLines(start, SETUP).state, 60);

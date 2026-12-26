@@ -101,4 +101,16 @@ it('selectedExactly judges each get pods -l / --selector by what it listed at th
   // A selector run before c got the label listed only a and b: it never counts for a, b and c.
   const later = ctxFor([...setup, 'kubectl get pods -l app=web', 'kubectl label pod c app=web']);
   expect(selectedExactly(later, ['a', 'b', 'c'])).toBe(false);
+  // -o name and --no-headers listings count too.
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get pods -l app=web -o name']), ['a', 'b'])).toBe(true);
+  expect(selectedExactly(ctxFor([...setup, 'kubectl get pods -lapp=web --no-headers']), ['a', 'b'])).toBe(
+    true,
+  );
+  // A selector that only matched c while it was mislabelled stops counting once the labels change.
+  const relabelled = ctxFor([
+    ...setup,
+    "kubectl get pods -l 'app notin (web)'",
+    'kubectl label pod c app=web',
+  ]);
+  expect(selectedExactly(relabelled, ['c'])).toBe(false);
 });
