@@ -528,6 +528,77 @@ export const LESSON_10: LessonFlow = {
   },
 };
 
+/** sprout-web's NodePort Service on Rosa's port 30080. */
+export const WEB_NODE_PORT_SERVICE = `apiVersion: v1
+kind: Service
+metadata:
+  name: sprout-web
+spec:
+  type: NodePort
+  selector:
+    app: sprout-web
+  ports:
+    - port: 80
+      targetPort: 3000
+      nodePort: 30080
+`;
+
+/** Lesson 11's services.yaml with the selector put back. */
+export const LESSON_11_SERVICES = `apiVersion: v1
+kind: Service
+metadata:
+  name: sprout-api
+spec:
+  selector:
+    app: sprout-api
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+${WEB_NODE_PORT_SERVICE}`;
+
+/** Lesson 11's sprout-api.yaml back on the image that exists. */
+export const LESSON_11_API_FILE = deployment(5, '2.0');
+
+export const LESSON_11: LessonFlow = {
+  link: /Lesson 11: Launch day/,
+  id: '11-launch-day',
+  title: 'Launch day',
+  steps: 3,
+  solve: async (page) => {
+    await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await page.getByRole('button', { name: 'Plug node-3 back in' }).click();
+    await page.getByRole('tab', { name: 'services.yaml' }).click();
+    await replaceEditorText(page, LESSON_11_SERVICES);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(terminalOutput(page)).toContainText('service/sprout-web configured');
+    await page.getByRole('tab', { name: 'sprout-api.yaml' }).click();
+    await replaceEditorText(page, LESSON_11_API_FILE);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(terminalOutput(page)).toContainText('deployment.apps/sprout-api configured');
+    await typeCommand(page, 'kubectl rollout status deployment/sprout-api');
+    await expect(terminalOutput(page)).toContainText('successfully rolled out', { timeout: 30_000 });
+    await typeCommand(page, 'curl http://172.18.0.2:30080');
+    await expect(terminalOutput(page)).toContainText('Fern: water today');
+  },
+  quizTotal: 4,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('lost power a minute ago')) {
+      await answerPredict(page, correct ? '1/1 Running, as before' : 'Terminating: the control plane');
+    } else if (prompt.includes('empty Endpoints line')) {
+      await answerChoice(page, correct ? 'selector doesn' : 'image can');
+    } else if (prompt.includes('goes through this Service')) {
+      if (correct) await replaceEditorText(page, WEB_NODE_PORT_SERVICE);
+      await page.getByRole('button', { name: 'Apply' }).click();
+    } else if (prompt.includes('A teammate runs')) {
+      await answerPredict(
+        page,
+        correct ? 'The 2.1 rollout starts again' : 'Nothing: the Deployment remembers',
+      );
+    } else unknown(prompt);
+  },
+};
+
 /** Play a lesson from the course map to "Lesson complete!" with every answer right. */
 export async function playLesson(page: Page, flow: LessonFlow) {
   await page.getByRole('link', { name: flow.link }).click();
