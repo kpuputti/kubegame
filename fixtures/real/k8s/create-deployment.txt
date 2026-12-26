@@ -1,0 +1,37 @@
+# scenario: create-deployment
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:11Z
+
+$ kubectl create deployment web --image=nginx:1.27 --replicas=3 --port=80
+deployment.apps/web created
+[exit 0]
+
+$ kubectl create deployment web --image=nginx:1.27
+error: failed to create deployment: deployments.apps "web" already exists
+[exit 1]
+
+$ kubectl create deployment api --image=nginx:1.27 --dry-run=client -o yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: api
+  name: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - image: nginx:1.27
+        name: nginx
+        resources: {}
+status: {}
+[exit 0]
+

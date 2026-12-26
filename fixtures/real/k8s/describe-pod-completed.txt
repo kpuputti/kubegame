@@ -1,0 +1,66 @@
+# scenario: describe-pod-completed
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:06Z
+
+$ kubectl describe pod complete-pod
+Name:             complete-pod
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-worker2/172.19.0.3
+Start Time:       Sat, 26 Dec 2026 13:46:19 +0200
+Labels:           <none>
+Annotations:      <none>
+Status:           Succeeded
+IP:               10.244.1.4
+IPs:
+  IP:  10.244.1.4
+Containers:
+  job:
+    Container ID:  containerd://dfa3ec6b02d241efcc5a0524774e6e322ce8297b7e7fc85c4f5e3f26715461a0
+    Image:         busybox:1.37
+    Image ID:      docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      sh
+      -c
+      echo "processing 3 orders"; echo "done"
+    State:          Terminated
+      Reason:       Completed
+      Exit Code:    0
+      Started:      Sat, 26 Dec 2026 13:46:22 +0200
+      Finished:     Sat, 26 Dec 2026 13:46:22 +0200
+    Ready:          False
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-hkwmw (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   False 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-hkwmw:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age    From               Message
+  ----    ------     ----   ----               -------
+  Normal  Scheduled  2m47s  default-scheduler  Successfully assigned default/complete-pod to kubegame-worker2
+  Normal  Pulling    2m47s  kubelet            spec.containers{job}: Pulling image "busybox:1.37"
+  Normal  Pulled     2m44s  kubelet            spec.containers{job}: Successfully pulled image "busybox:1.37" in 666ms (2.917s including waiting). Image size: 1911167 bytes.
+  Normal  Created    2m44s  kubelet            spec.containers{job}: Container created
+  Normal  Started    2m44s  kubelet            spec.containers{job}: Container started
+[exit 0]
+

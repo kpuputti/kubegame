@@ -1,0 +1,282 @@
+# scenario: get-events
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:22Z
+
+$ kubectl get events
+LAST SEEN   TYPE      REASON                    OBJECT                        MESSAGE
+12s         Warning   IPAddressWrongReference   ipaddress/10.96.55.182        IPAddress: 10.96.55.182 for Service default/web has a wrong reference; cleaning up
+4m3s        Normal    Scheduled                 pod/badimage-pod              Successfully assigned default/badimage-pod to kubegame-worker
+2m39s       Normal    Pulling                   pod/badimage-pod              Pulling image "nginx:9.99-does-not-exist"
+2m38s       Warning   Failed                    pod/badimage-pod              Failed to pull image "nginx:9.99-does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:9.99-does-not-exist": failed to resolve reference "docker.io/library/nginx:9.99-does-not-exist": docker.io/library/nginx:9.99-does-not-exist: not found
+2m38s       Warning   Failed                    pod/badimage-pod              Error: ErrImagePull
+79s         Normal    BackOff                   pod/badimage-pod              Back-off pulling image "nginx:9.99-does-not-exist"
+79s         Warning   Failed                    pod/badimage-pod              Error: ImagePullBackOff
+4m3s        Normal    Scheduled                 pod/complete-pod              Successfully assigned default/complete-pod to kubegame-worker2
+4m3s        Normal    Pulling                   pod/complete-pod              Pulling image "busybox:1.37"
+4m          Normal    Pulled                    pod/complete-pod              Successfully pulled image "busybox:1.37" in 666ms (2.917s including waiting). Image size: 1911167 bytes.
+4m          Normal    Created                   pod/complete-pod              Container created
+4m          Normal    Started                   pod/complete-pod              Container started
+4m3s        Normal    Scheduled                 pod/crash-pod                 Successfully assigned default/crash-pod to kubegame-worker2
+4m3s        Normal    Pulling                   pod/crash-pod                 Pulling image "busybox:1.37"
+4m1s        Normal    Pulled                    pod/crash-pod                 Successfully pulled image "busybox:1.37" in 2.25s (2.251s including waiting). Image size: 1911167 bytes.
+2m32s       Normal    Created                   pod/crash-pod                 Container created
+2m32s       Normal    Started                   pod/crash-pod                 Container started
+2m32s       Normal    Pulled                    pod/crash-pod                 Container image "busybox:1.37" already present on machine and can be accessed by the pod
+78s         Warning   BackOff                   pod/crash-pod                 Back-off restarting failed container app in pod crash-pod_default(cd8b8595-c071-4eda-bd73-b7274b395c77)
+4m3s        Normal    Scheduled                 pod/creating-pod              Successfully assigned default/creating-pod to kubegame-worker
+115s        Warning   FailedMount               pod/creating-pod              MountVolume.SetUp failed for volume "config" : configmap "does-not-exist" not found
+6s          Normal    Scheduled                 pod/curl-test                 Successfully assigned default/curl-test to kubegame-worker
+6s          Normal    Pulled                    pod/curl-test                 Container image "busybox:1.37" already present on machine and can be accessed by the pod
+6s          Normal    Created                   pod/curl-test                 Container created
+6s          Normal    Started                   pod/curl-test                 Container started
+4s          Normal    Scheduled                 pod/curl-test2                Successfully assigned default/curl-test2 to kubegame-worker
+4s          Normal    Pulled                    pod/curl-test2                Container image "busybox:1.37" already present on machine and can be accessed by the pod
+4s          Normal    Created                   pod/curl-test2                Container created
+4s          Normal    Started                   pod/curl-test2                Container started
+8s          Normal    Scheduled                 pod/dns-test                  Successfully assigned default/dns-test to kubegame-worker
+8s          Normal    Pulled                    pod/dns-test                  Container image "busybox:1.37" already present on machine and can be accessed by the pod
+8s          Normal    Created                   pod/dns-test                  Container created
+8s          Normal    Started                   pod/dns-test                  Container started
+4m3s        Normal    Scheduled                 pod/failed-pod                Successfully assigned default/failed-pod to kubegame-worker
+4m3s        Normal    Pulled                    pod/failed-pod                Container image "busybox:1.37" already present on machine and can be accessed by the pod
+4m3s        Normal    Created                   pod/failed-pod                Container created
+4m3s        Normal    Started                   pod/failed-pod                Container started
+4m21s       Normal    Scheduled                 pod/hello-run                 Successfully assigned default/hello-run to kubegame-worker
+4m21s       Normal    Pulling                   pod/hello-run                 Pulling image "nginx:1.27"
+4m12s       Normal    Pulled                    pod/hello-run                 Successfully pulled image "nginx:1.27" in 8.735s (8.735s including waiting). Image size: 68857691 bytes.
+4m12s       Normal    Created                   pod/hello-run                 Container created
+4m12s       Normal    Started                   pod/hello-run                 Container started
+4m5s        Normal    Killing                   pod/hello-run                 Stopping container hello-run
+4m8s        Normal    Scheduled                 pod/hello                     Successfully assigned default/hello to kubegame-worker
+4m7s        Normal    Pulled                    pod/hello                     Container image "nginx:1.27" already present on machine and can be accessed by the pod
+4m7s        Normal    Created                   pod/hello                     Container created
+4m7s        Normal    Started                   pod/hello                     Container started
+4m7s        Normal    Killing                   pod/hello                     Stopping container hello
+4m55s       Normal    Starting                  node/kubegame-control-plane   Starting kubelet.
+4m55s       Normal    NodeAllocatableEnforced   node/kubegame-control-plane   Updated Node Allocatable limit across pods
+4m55s       Normal    NodeHasSufficientMemory   node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeHasSufficientMemory
+4m55s       Normal    NodeHasNoDiskPressure     node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeHasNoDiskPressure
+4m55s       Normal    NodeHasSufficientPID      node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeHasSufficientPID
+4m49s       Normal    RegisteredNode            node/kubegame-control-plane   Node kubegame-control-plane event: Registered Node kubegame-control-plane in Controller
+4m47s       Normal    Starting                  node/kubegame-control-plane   
+4m38s       Normal    NodeReady                 node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeReady
+4m43s       Normal    NodeHasSufficientMemory   node/kubegame-worker          Node kubegame-worker status is now: NodeHasSufficientMemory
+4m43s       Normal    NodeHasNoDiskPressure     node/kubegame-worker          Node kubegame-worker status is now: NodeHasNoDiskPressure
+4m43s       Normal    NodeHasSufficientPID      node/kubegame-worker          Node kubegame-worker status is now: NodeHasSufficientPID
+4m43s       Normal    NodeAllocatableEnforced   node/kubegame-worker          Updated Node Allocatable limit across pods
+4m41s       Normal    Starting                  node/kubegame-worker          
+4m39s       Normal    RegisteredNode            node/kubegame-worker          Node kubegame-worker event: Registered Node kubegame-worker in Controller
+4m31s       Normal    NodeReady                 node/kubegame-worker          Node kubegame-worker status is now: NodeReady
+4m43s       Normal    NodeHasSufficientMemory   node/kubegame-worker2         Node kubegame-worker2 status is now: NodeHasSufficientMemory
+4m43s       Normal    NodeHasNoDiskPressure     node/kubegame-worker2         Node kubegame-worker2 status is now: NodeHasNoDiskPressure
+4m43s       Normal    NodeHasSufficientPID      node/kubegame-worker2         Node kubegame-worker2 status is now: NodeHasSufficientPID
+4m43s       Normal    NodeAllocatableEnforced   node/kubegame-worker2         Updated Node Allocatable limit across pods
+4m40s       Normal    Starting                  node/kubegame-worker2         
+4m39s       Normal    RegisteredNode            node/kubegame-worker2         Node kubegame-worker2 event: Registered Node kubegame-worker2 in Controller
+4m30s       Normal    NodeReady                 node/kubegame-worker2         Node kubegame-worker2 status is now: NodeReady
+4m21s       Normal    Scheduled                 pod/labelled                  Successfully assigned default/labelled to kubegame-worker2
+4m21s       Normal    Pulling                   pod/labelled                  Pulling image "nginx:1.27"
+4m12s       Normal    Pulled                    pod/labelled                  Successfully pulled image "nginx:1.27" in 9.098s (9.098s including waiting). Image size: 68857691 bytes.
+4m12s       Normal    Created                   pod/labelled                  Container created
+4m12s       Normal    Started                   pod/labelled                  Container started
+4m6s        Normal    Killing                   pod/labelled                  Stopping container labelled
+4m21s       Normal    Scheduled                 pod/once                      Successfully assigned default/once to kubegame-worker
+4m21s       Normal    Pulling                   pod/once                      Pulling image "busybox:1.37"
+4m10s       Normal    Pulled                    pod/once                      Successfully pulled image "busybox:1.37" in 2.573s (11.229s including waiting). Image size: 1911167 bytes.
+4m10s       Normal    Created                   pod/once                      Container created
+4m10s       Normal    Started                   pod/once                      Container started
+4m3s        Warning   FailedScheduling          pod/pending-pod               0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+12s         Normal    Scheduled                 pod/shop-74bb966c45-hd8nj     Successfully assigned default/shop-74bb966c45-hd8nj to kubegame-worker
+12s         Normal    Pulled                    pod/shop-74bb966c45-hd8nj     Container image "nginx:1.27" already present on machine and can be accessed by the pod
+12s         Normal    Created                   pod/shop-74bb966c45-hd8nj     Container created
+12s         Normal    Started                   pod/shop-74bb966c45-hd8nj     Container started
+12s         Normal    Scheduled                 pod/shop-74bb966c45-lsrgd     Successfully assigned default/shop-74bb966c45-lsrgd to kubegame-worker2
+12s         Normal    Pulled                    pod/shop-74bb966c45-lsrgd     Container image "nginx:1.27" already present on machine and can be accessed by the pod
+12s         Normal    Created                   pod/shop-74bb966c45-lsrgd     Container created
+12s         Normal    Started                   pod/shop-74bb966c45-lsrgd     Container started
+12s         Normal    SuccessfulCreate          replicaset/shop-74bb966c45    Created pod: shop-74bb966c45-hd8nj
+12s         Normal    SuccessfulCreate          replicaset/shop-74bb966c45    Created pod: shop-74bb966c45-lsrgd
+12s         Normal    ScalingReplicaSet         deployment/shop               Scaled up replica set shop-74bb966c45 from 0 to 2
+4m3s        Normal    Scheduled                 pod/slow-stop-pod             Successfully assigned default/slow-stop-pod to kubegame-worker2
+4m3s        Normal    Pulling                   pod/slow-stop-pod             Pulling image "busybox:1.37"
+3m59s       Normal    Pulled                    pod/slow-stop-pod             Successfully pulled image "busybox:1.37" in 698ms (3.609s including waiting). Image size: 1911167 bytes.
+3m59s       Normal    Created                   pod/slow-stop-pod             Container created
+3m59s       Normal    Started                   pod/slow-stop-pod             Container started
+75s         Normal    Killing                   pod/slow-stop-pod             Stopping container app
+71s         Normal    Scheduled                 pod/web-557577df75-2l2c7      Successfully assigned default/web-557577df75-2l2c7 to kubegame-worker2
+71s         Normal    Pulled                    pod/web-557577df75-2l2c7      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+71s         Normal    Created                   pod/web-557577df75-2l2c7      Container created
+71s         Normal    Started                   pod/web-557577df75-2l2c7      Container started
+69s         Normal    Killing                   pod/web-557577df75-2l2c7      Stopping container nginx
+13s         Normal    Scheduled                 pod/web-557577df75-5ftdq      Successfully assigned default/web-557577df75-5ftdq to kubegame-worker
+13s         Normal    Pulled                    pod/web-557577df75-5ftdq      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+13s         Normal    Created                   pod/web-557577df75-5ftdq      Container created
+12s         Normal    Started                   pod/web-557577df75-5ftdq      Container started
+18s         Normal    Scheduled                 pod/web-557577df75-5vg4n      Successfully assigned default/web-557577df75-5vg4n to kubegame-worker2
+17s         Normal    Pulled                    pod/web-557577df75-5vg4n      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+17s         Normal    Created                   pod/web-557577df75-5vg4n      Container created
+17s         Normal    Started                   pod/web-557577df75-5vg4n      Container started
+16s         Normal    Killing                   pod/web-557577df75-5vg4n      Stopping container nginx
+51s         Normal    Scheduled                 pod/web-557577df75-6hv68      Successfully assigned default/web-557577df75-6hv68 to kubegame-worker
+51s         Normal    Pulled                    pod/web-557577df75-6hv68      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+51s         Normal    Created                   pod/web-557577df75-6hv68      Container created
+51s         Normal    Started                   pod/web-557577df75-6hv68      Container started
+39s         Normal    Killing                   pod/web-557577df75-6hv68      Stopping container nginx
+60s         Normal    Scheduled                 pod/web-557577df75-6l4v6      Successfully assigned default/web-557577df75-6l4v6 to kubegame-worker
+59s         Normal    Pulled                    pod/web-557577df75-6l4v6      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+59s         Normal    Created                   pod/web-557577df75-6l4v6      Container created
+59s         Normal    Started                   pod/web-557577df75-6l4v6      Container started
+59s         Normal    Killing                   pod/web-557577df75-6l4v6      Stopping container nginx
+71s         Normal    Scheduled                 pod/web-557577df75-7552f      Successfully assigned default/web-557577df75-7552f to kubegame-worker
+71s         Normal    Pulled                    pod/web-557577df75-7552f      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+71s         Normal    Created                   pod/web-557577df75-7552f      Container created
+71s         Normal    Started                   pod/web-557577df75-7552f      Container started
+59s         Normal    Killing                   pod/web-557577df75-7552f      Stopping container nginx
+13s         Normal    Scheduled                 pod/web-557577df75-8phdb      Successfully assigned default/web-557577df75-8phdb to kubegame-worker2
+13s         Normal    Pulled                    pod/web-557577df75-8phdb      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+13s         Normal    Created                   pod/web-557577df75-8phdb      Container created
+12s         Normal    Started                   pod/web-557577df75-8phdb      Container started
+13s         Normal    Scheduled                 pod/web-557577df75-b64l6      Successfully assigned default/web-557577df75-b64l6 to kubegame-worker2
+12s         Normal    Pulled                    pod/web-557577df75-b64l6      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+12s         Normal    Created                   pod/web-557577df75-b64l6      Container created
+12s         Normal    Started                   pod/web-557577df75-b64l6      Container started
+18s         Normal    Scheduled                 pod/web-557577df75-dp9pj      Successfully assigned default/web-557577df75-dp9pj to kubegame-worker
+18s         Normal    Pulled                    pod/web-557577df75-dp9pj      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+18s         Normal    Created                   pod/web-557577df75-dp9pj      Container created
+18s         Normal    Started                   pod/web-557577df75-dp9pj      Container started
+15s         Normal    Killing                   pod/web-557577df75-dp9pj      Stopping container nginx
+51s         Normal    Scheduled                 pod/web-557577df75-l7lcb      Successfully assigned default/web-557577df75-l7lcb to kubegame-worker
+51s         Normal    Pulled                    pod/web-557577df75-l7lcb      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+51s         Normal    Created                   pod/web-557577df75-l7lcb      Container created
+51s         Normal    Started                   pod/web-557577df75-l7lcb      Container started
+45s         Normal    Killing                   pod/web-557577df75-l7lcb      Stopping container nginx
+51s         Normal    Scheduled                 pod/web-557577df75-mgk8f      Successfully assigned default/web-557577df75-mgk8f to kubegame-worker2
+51s         Normal    Pulled                    pod/web-557577df75-mgk8f      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+51s         Normal    Created                   pod/web-557577df75-mgk8f      Container created
+51s         Normal    Started                   pod/web-557577df75-mgk8f      Container started
+39s         Normal    Killing                   pod/web-557577df75-mgk8f      Stopping container nginx
+13s         Normal    Scheduled                 pod/web-557577df75-q7n46      Successfully assigned default/web-557577df75-q7n46 to kubegame-worker
+13s         Normal    Pulled                    pod/web-557577df75-q7n46      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+13s         Normal    Created                   pod/web-557577df75-q7n46      Container created
+12s         Normal    Started                   pod/web-557577df75-q7n46      Container started
+60s         Normal    Scheduled                 pod/web-557577df75-qdskx      Successfully assigned default/web-557577df75-qdskx to kubegame-worker2
+59s         Normal    Pulled                    pod/web-557577df75-qdskx      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+59s         Normal    Created                   pod/web-557577df75-qdskx      Container created
+59s         Normal    Started                   pod/web-557577df75-qdskx      Container started
+54s         Normal    Killing                   pod/web-557577df75-qdskx      Stopping container nginx
+17s         Normal    Scheduled                 pod/web-557577df75-tz6h5      Successfully assigned default/web-557577df75-tz6h5 to kubegame-worker
+17s         Normal    Pulled                    pod/web-557577df75-tz6h5      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+17s         Normal    Created                   pod/web-557577df75-tz6h5      Container created
+17s         Normal    Started                   pod/web-557577df75-tz6h5      Container started
+16s         Normal    Killing                   pod/web-557577df75-tz6h5      Stopping container nginx
+69s         Normal    Scheduled                 pod/web-557577df75-xcr5j      Successfully assigned default/web-557577df75-xcr5j to kubegame-worker2
+69s         Normal    Pulled                    pod/web-557577df75-xcr5j      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+69s         Normal    Created                   pod/web-557577df75-xcr5j      Container created
+69s         Normal    Started                   pod/web-557577df75-xcr5j      Container started
+54s         Normal    Killing                   pod/web-557577df75-xcr5j      Stopping container nginx
+71s         Normal    Scheduled                 pod/web-557577df75-zbsw7      Successfully assigned default/web-557577df75-zbsw7 to kubegame-worker
+71s         Normal    Pulled                    pod/web-557577df75-zbsw7      Container image "nginx:1.27" already present on machine and can be accessed by the pod
+71s         Normal    Created                   pod/web-557577df75-zbsw7      Container created
+71s         Normal    Started                   pod/web-557577df75-zbsw7      Container started
+59s         Normal    Killing                   pod/web-557577df75-zbsw7      Stopping container nginx
+71s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-7552f
+71s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-2l2c7
+71s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-zbsw7
+69s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-xcr5j
+60s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-qdskx
+60s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-6l4v6
+59s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-7552f
+59s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-zbsw7
+59s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-6l4v6
+54s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-xcr5j
+54s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-qdskx
+51s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-l7lcb
+51s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-6hv68
+51s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-mgk8f
+45s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-l7lcb
+39s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-mgk8f
+39s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-6hv68
+17s         Normal    SuccessfulCreate          replicaset/web-557577df75     (combined from similar events): Created pod: web-557577df75-tz6h5
+16s         Normal    SuccessfulDelete          replicaset/web-557577df75     Deleted pod: web-557577df75-tz6h5
+15s         Normal    SuccessfulDelete          replicaset/web-557577df75     (combined from similar events): Deleted pod: web-557577df75-dp9pj
+13s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-q7n46
+13s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-5ftdq
+13s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-8phdb
+13s         Normal    SuccessfulCreate          replicaset/web-557577df75     Created pod: web-557577df75-b64l6
+51s         Normal    Scheduled                 pod/web-6d8567df8-ltrvl       Successfully assigned default/web-6d8567df8-ltrvl to kubegame-worker2
+50s         Normal    Pulling                   pod/web-6d8567df8-ltrvl       Pulling image "nginx:1.28"
+45s         Normal    Pulled                    pod/web-6d8567df8-ltrvl       Successfully pulled image "nginx:1.28" in 5.395s (5.395s including waiting). Image size: 61257743 bytes.
+45s         Normal    Created                   pod/web-6d8567df8-ltrvl       Container created
+45s         Normal    Started                   pod/web-6d8567df8-ltrvl       Container started
+17s         Normal    Killing                   pod/web-6d8567df8-ltrvl       Stopping container nginx
+39s         Normal    Scheduled                 pod/web-6d8567df8-mgxrk       Successfully assigned default/web-6d8567df8-mgxrk to kubegame-worker
+39s         Normal    Pulled                    pod/web-6d8567df8-mgxrk       Container image "nginx:1.28" already present on machine and can be accessed by the pod
+39s         Normal    Created                   pod/web-6d8567df8-mgxrk       Container created
+39s         Normal    Started                   pod/web-6d8567df8-mgxrk       Container started
+17s         Normal    Killing                   pod/web-6d8567df8-mgxrk       Stopping container nginx
+45s         Normal    Scheduled                 pod/web-6d8567df8-q6lvr       Successfully assigned default/web-6d8567df8-q6lvr to kubegame-worker
+45s         Normal    Pulling                   pod/web-6d8567df8-q6lvr       Pulling image "nginx:1.28"
+39s         Normal    Pulled                    pod/web-6d8567df8-q6lvr       Successfully pulled image "nginx:1.28" in 5.442s (5.442s including waiting). Image size: 61257743 bytes.
+39s         Normal    Created                   pod/web-6d8567df8-q6lvr       Container created
+39s         Normal    Started                   pod/web-6d8567df8-q6lvr       Container started
+18s         Normal    Killing                   pod/web-6d8567df8-q6lvr       Stopping container nginx
+51s         Normal    SuccessfulCreate          replicaset/web-6d8567df8      Created pod: web-6d8567df8-ltrvl
+45s         Normal    SuccessfulCreate          replicaset/web-6d8567df8      Created pod: web-6d8567df8-q6lvr
+39s         Normal    SuccessfulCreate          replicaset/web-6d8567df8      Created pod: web-6d8567df8-mgxrk
+18s         Normal    SuccessfulDelete          replicaset/web-6d8567df8      Deleted pod: web-6d8567df8-q6lvr
+17s         Normal    SuccessfulDelete          replicaset/web-6d8567df8      Deleted pod: web-6d8567df8-mgxrk
+17s         Normal    SuccessfulDelete          replicaset/web-6d8567df8      Deleted pod: web-6d8567df8-ltrvl
+16s         Normal    Scheduled                 pod/web-8dbfd7fdb-2knlv       Successfully assigned default/web-8dbfd7fdb-2knlv to kubegame-worker
+16s         Normal    Pulled                    pod/web-8dbfd7fdb-2knlv       Container image "nginx:1.27" already present on machine and can be accessed by the pod
+16s         Normal    Created                   pod/web-8dbfd7fdb-2knlv       Container created
+16s         Normal    Started                   pod/web-8dbfd7fdb-2knlv       Container started
+15s         Normal    Killing                   pod/web-8dbfd7fdb-2knlv       Stopping container nginx
+16s         Normal    Scheduled                 pod/web-8dbfd7fdb-4wxf8       Successfully assigned default/web-8dbfd7fdb-4wxf8 to kubegame-worker
+15s         Normal    Pulled                    pod/web-8dbfd7fdb-4wxf8       Container image "nginx:1.27" already present on machine and can be accessed by the pod
+15s         Normal    Created                   pod/web-8dbfd7fdb-4wxf8       Container created
+15s         Normal    Started                   pod/web-8dbfd7fdb-4wxf8       Container started
+15s         Normal    Killing                   pod/web-8dbfd7fdb-4wxf8       Stopping container nginx
+17s         Normal    Scheduled                 pod/web-8dbfd7fdb-mtzxc       Successfully assigned default/web-8dbfd7fdb-mtzxc to kubegame-worker2
+16s         Normal    Pulled                    pod/web-8dbfd7fdb-mtzxc       Container image "nginx:1.27" already present on machine and can be accessed by the pod
+16s         Normal    Created                   pod/web-8dbfd7fdb-mtzxc       Container created
+16s         Normal    Started                   pod/web-8dbfd7fdb-mtzxc       Container started
+15s         Normal    Killing                   pod/web-8dbfd7fdb-mtzxc       Stopping container nginx
+17s         Normal    SuccessfulCreate          replicaset/web-8dbfd7fdb      Created pod: web-8dbfd7fdb-mtzxc
+16s         Normal    SuccessfulCreate          replicaset/web-8dbfd7fdb      Created pod: web-8dbfd7fdb-2knlv
+16s         Normal    SuccessfulCreate          replicaset/web-8dbfd7fdb      Created pod: web-8dbfd7fdb-4wxf8
+38s         Normal    Scheduled                 pod/web-cbb867b56-gv2td       Successfully assigned default/web-cbb867b56-gv2td to kubegame-worker2
+27s         Normal    Pulling                   pod/web-cbb867b56-gv2td       Pulling image "nginx:9.99-does-not-exist"
+26s         Warning   Failed                    pod/web-cbb867b56-gv2td       Failed to pull image "nginx:9.99-does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:9.99-does-not-exist": failed to resolve reference "docker.io/library/nginx:9.99-does-not-exist": docker.io/library/nginx:9.99-does-not-exist: not found
+26s         Warning   Failed                    pod/web-cbb867b56-gv2td       Error: ErrImagePull
+37s         Normal    BackOff                   pod/web-cbb867b56-gv2td       Back-off pulling image "nginx:9.99-does-not-exist"
+37s         Warning   Failed                    pod/web-cbb867b56-gv2td       Error: ImagePullBackOff
+38s         Normal    SuccessfulCreate          replicaset/web-cbb867b56      Created pod: web-cbb867b56-gv2td
+18s         Normal    SuccessfulDelete          replicaset/web-cbb867b56      Deleted pod: web-cbb867b56-gv2td
+51s         Normal    ScalingReplicaSet         deployment/web                Scaled up replica set web-557577df75 from 0 to 3
+60s         Normal    ScalingReplicaSet         deployment/web                Scaled up replica set web-557577df75 from 3 to 5
+59s         Normal    ScalingReplicaSet         deployment/web                Scaled down replica set web-557577df75 from 5 to 2
+54s         Normal    ScalingReplicaSet         deployment/web                Scaled down replica set web-557577df75 from 2 to 0
+51s         Normal    ScalingReplicaSet         deployment/web                Scaled up replica set web-6d8567df8 from 0 to 1
+45s         Normal    ScalingReplicaSet         deployment/web                Scaled down replica set web-557577df75 from 3 to 2
+45s         Normal    ScalingReplicaSet         deployment/web                Scaled up replica set web-6d8567df8 from 1 to 2
+39s         Normal    ScalingReplicaSet         deployment/web                Scaled down replica set web-557577df75 from 2 to 1
+39s         Normal    ScalingReplicaSet         deployment/web                Scaled up replica set web-6d8567df8 from 2 to 3
+15s         Normal    ScalingReplicaSet         deployment/web                (combined from similar events): Scaled down replica set web-557577df75 from 1 to 0
+13s         Normal    ScalingReplicaSet         deployment/web                Scaled up replica set web-557577df75 from 0 to 3
+13s         Normal    ScalingReplicaSet         deployment/web                Scaled up replica set web-557577df75 from 3 to 4
+[exit 0]
+
+$ kubectl get events --field-selector type=Warning
+LAST SEEN   TYPE      REASON                    OBJECT                    MESSAGE
+12s         Warning   IPAddressWrongReference   ipaddress/10.96.55.182    IPAddress: 10.96.55.182 for Service default/web has a wrong reference; cleaning up
+2m38s       Warning   Failed                    pod/badimage-pod          Failed to pull image "nginx:9.99-does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:9.99-does-not-exist": failed to resolve reference "docker.io/library/nginx:9.99-does-not-exist": docker.io/library/nginx:9.99-does-not-exist: not found
+2m38s       Warning   Failed                    pod/badimage-pod          Error: ErrImagePull
+79s         Warning   Failed                    pod/badimage-pod          Error: ImagePullBackOff
+78s         Warning   BackOff                   pod/crash-pod             Back-off restarting failed container app in pod crash-pod_default(cd8b8595-c071-4eda-bd73-b7274b395c77)
+115s        Warning   FailedMount               pod/creating-pod          MountVolume.SetUp failed for volume "config" : configmap "does-not-exist" not found
+4m3s        Warning   FailedScheduling          pod/pending-pod           0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+26s         Warning   Failed                    pod/web-cbb867b56-gv2td   Failed to pull image "nginx:9.99-does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:9.99-does-not-exist": failed to resolve reference "docker.io/library/nginx:9.99-does-not-exist": docker.io/library/nginx:9.99-does-not-exist: not found
+26s         Warning   Failed                    pod/web-cbb867b56-gv2td   Error: ErrImagePull
+37s         Warning   Failed                    pod/web-cbb867b56-gv2td   Error: ImagePullBackOff
+[exit 0]
+

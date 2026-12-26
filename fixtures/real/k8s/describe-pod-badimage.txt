@@ -1,0 +1,60 @@
+# scenario: describe-pod-badimage
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:06Z
+
+$ kubectl describe pod badimage-pod
+Name:             badimage-pod
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-worker/172.19.0.4
+Start Time:       Sat, 26 Dec 2026 13:46:19 +0200
+Labels:           <none>
+Annotations:      <none>
+Status:           Pending
+IP:               10.244.2.5
+IPs:
+  IP:  10.244.2.5
+Containers:
+  app:
+    Container ID:   
+    Image:          nginx:9.99-does-not-exist
+    Image ID:       
+    Port:           <none>
+    Host Port:      <none>
+    State:          Waiting
+      Reason:       ImagePullBackOff
+    Ready:          False
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-jzqh2 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-jzqh2:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age                  From               Message
+  ----     ------     ----                 ----               -------
+  Normal   Scheduled  2m47s                default-scheduler  Successfully assigned default/badimage-pod to kubegame-worker
+  Normal   Pulling    83s (x4 over 2m47s)  kubelet            spec.containers{app}: Pulling image "nginx:9.99-does-not-exist"
+  Warning  Failed     82s (x4 over 2m46s)  kubelet            spec.containers{app}: Failed to pull image "nginx:9.99-does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:9.99-does-not-exist": failed to resolve reference "docker.io/library/nginx:9.99-does-not-exist": docker.io/library/nginx:9.99-does-not-exist: not found
+  Warning  Failed     82s (x4 over 2m46s)  kubelet            spec.containers{app}: Error: ErrImagePull
+  Normal   BackOff    3s (x10 over 2m46s)  kubelet            spec.containers{app}: Back-off pulling image "nginx:9.99-does-not-exist"
+  Warning  Failed     3s (x10 over 2m46s)  kubelet            spec.containers{app}: Error: ImagePullBackOff
+[exit 0]
+

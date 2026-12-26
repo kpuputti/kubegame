@@ -1,0 +1,34 @@
+# scenario: delete-cascade
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:22Z
+
+$ kubectl delete deployment web
+deployment.apps "web" deleted from default namespace
+[exit 0]
+
+$ kubectl get pods
+NAME                    READY   STATUS        RESTARTS   AGE
+shop-74bb966c45-hd8nj   1/1     Running       0          13s
+shop-74bb966c45-lsrgd   1/1     Running       0          13s
+web-557577df75-5ftdq    1/1     Terminating   0          14s
+web-557577df75-8phdb    1/1     Terminating   0          14s
+web-557577df75-b64l6    1/1     Terminating   0          14s
+web-557577df75-q7n46    1/1     Terminating   0          14s
+[exit 0]
+
+$ kubectl get rs
+NAME              DESIRED   CURRENT   READY   AGE
+shop-74bb966c45   2         2         2       13s
+[exit 0]
+
+$ kubectl delete service web web-public lonely
+service "web" deleted from default namespace
+service "web-public" deleted from default namespace
+service "lonely" deleted from default namespace
+[exit 0]
+
+$ kubectl delete -f web-all.yaml
+deployment.apps "shop" deleted from default namespace
+service "shop" deleted from default namespace
+[exit 0]
+

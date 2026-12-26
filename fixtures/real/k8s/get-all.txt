@@ -1,0 +1,29 @@
+# scenario: get-all
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:22Z
+
+$ kubectl get all
+NAME                        READY   STATUS    RESTARTS   AGE
+pod/shop-74bb966c45-hd8nj   1/1     Running   0          12s
+pod/shop-74bb966c45-lsrgd   1/1     Running   0          12s
+pod/web-557577df75-5ftdq    1/1     Running   0          13s
+pod/web-557577df75-8phdb    1/1     Running   0          13s
+pod/web-557577df75-b64l6    1/1     Running   0          13s
+pod/web-557577df75-q7n46    1/1     Running   0          13s
+
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+service/kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP        4m56s
+service/lonely       ClusterIP   10.96.203.165   <none>        80/TCP         2s
+service/shop         NodePort    10.96.28.39     <none>        80:31724/TCP   12s
+service/web          ClusterIP   10.96.111.148   <none>        80/TCP         12s
+service/web-public   NodePort    10.96.178.241   <none>        80:31604/TCP   12s
+
+NAME                   READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/shop   2/2     2            2           12s
+deployment.apps/web    4/4     4            4           13s
+
+NAME                              DESIRED   CURRENT   READY   AGE
+replicaset.apps/shop-74bb966c45   2         2         2       12s
+replicaset.apps/web-557577df75    4         4         4       13s
+[exit 0]
+

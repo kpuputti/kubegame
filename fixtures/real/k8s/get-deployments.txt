@@ -1,0 +1,29 @@
+# scenario: get-deployments
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:11Z
+
+$ kubectl get deployments
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+web    0/3     3            0           0s
+[exit 0]
+
+$ kubectl get deploy web
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+web    3/3     3            3           1s
+[exit 0]
+
+$ kubectl get deployments
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+web    3/3     3            3           1s
+[exit 0]
+
+$ kubectl get deployments -o wide
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES       SELECTOR
+web    3/3     3            3           1s    nginx        nginx:1.27   app=web
+[exit 0]
+
+$ kubectl get deployment web --show-labels
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   LABELS
+web    3/3     3            3           1s    app=web
+[exit 0]
+

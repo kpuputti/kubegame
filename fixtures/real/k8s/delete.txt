@@ -1,0 +1,26 @@
+# scenario: delete
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:15Z
+
+$ kubectl delete pod hello
+pod "hello" deleted from default namespace
+[exit 0]
+
+$ kubectl delete pod hello
+Error from server (NotFound): pods "hello" not found
+[exit 1]
+
+$ kubectl delete -f hello-pod.yaml
+Error from server (NotFound): error when deleting "hello-pod.yaml": pods "hello" not found
+[exit 1]
+
+$ kubectl delete pod hello-run labelled once
+pod "hello-run" deleted from default namespace
+pod "labelled" deleted from default namespace
+pod "once" deleted from default namespace
+[exit 0]
+
+$ kubectl get pods
+No resources found in default namespace.
+[exit 0]
+

@@ -1,0 +1,65 @@
+# scenario: describe-pod-failed
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:06Z
+
+$ kubectl describe pod failed-pod
+Name:             failed-pod
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-worker/172.19.0.4
+Start Time:       Sat, 26 Dec 2026 13:46:19 +0200
+Labels:           <none>
+Annotations:      <none>
+Status:           Failed
+IP:               10.244.2.6
+IPs:
+  IP:  10.244.2.6
+Containers:
+  job:
+    Container ID:  containerd://56225d23ce6dac8e08f271026c06ec321a54762fb27b63a6f3b56d67a8b4fae8
+    Image:         busybox:1.37
+    Image ID:      docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      sh
+      -c
+      echo "oops"; exit 2
+    State:          Terminated
+      Reason:       Error
+      Exit Code:    2
+      Started:      Sat, 26 Dec 2026 13:46:19 +0200
+      Finished:     Sat, 26 Dec 2026 13:46:19 +0200
+    Ready:          False
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-zp2k9 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   False 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-zp2k9:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age    From               Message
+  ----    ------     ----   ----               -------
+  Normal  Scheduled  2m47s  default-scheduler  Successfully assigned default/failed-pod to kubegame-worker
+  Normal  Pulled     2m47s  kubelet            spec.containers{job}: Container image "busybox:1.37" already present on machine and can be accessed by the pod
+  Normal  Created    2m47s  kubelet            spec.containers{job}: Container created
+  Normal  Started    2m47s  kubelet            spec.containers{job}: Container started
+[exit 0]
+

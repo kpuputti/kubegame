@@ -1,0 +1,9 @@
+# scenario: run-env
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:01Z
+
+$ docker run -d -e GREETING=hej -p 18091:3000 --name kgfx-env kgfx-hello:1.0
+16189a070415c975cd4352bc257c86c54eca47748ba2be547898c6271ee0556b
+[exit 0]
+
+# curl http://localhost:18091/ -> hej

@@ -1,0 +1,162 @@
+# scenario: node-failure
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:57:31Z
+
+$ kubectl get pods -o wide
+NAME                     READY   STATUS    RESTARTS   AGE   IP            NODE               NOMINATED NODE   READINESS GATES
+spread-b85946c77-7458q   1/1     Running   0          1s    10.244.2.27   kubegame-worker    <none>           <none>
+spread-b85946c77-8bmvb   1/1     Running   0          1s    10.244.2.25   kubegame-worker    <none>           <none>
+spread-b85946c77-9dccg   1/1     Running   0          1s    10.244.1.18   kubegame-worker2   <none>           <none>
+spread-b85946c77-bsx86   1/1     Running   0          1s    10.244.2.26   kubegame-worker    <none>           <none>
+spread-b85946c77-dkw2g   1/1     Running   0          1s    10.244.1.19   kubegame-worker2   <none>           <none>
+spread-b85946c77-l9pl8   1/1     Running   0          1s    10.244.1.17   kubegame-worker2   <none>           <none>
+[exit 0]
+
+$ kubectl get nodes
+NAME                     STATUS     ROLES           AGE   VERSION
+kubegame-control-plane   Ready      control-plane   13m   v1.37.0
+kubegame-worker          Ready      <none>          12m   v1.37.0
+kubegame-worker2         NotReady   <none>          12m   v1.37.0
+[exit 0]
+
+$ kubectl get pods -o wide
+NAME                     READY   STATUS    RESTARTS   AGE   IP            NODE               NOMINATED NODE   READINESS GATES
+spread-b85946c77-7458q   1/1     Running   0          57s   10.244.2.27   kubegame-worker    <none>           <none>
+spread-b85946c77-8bmvb   1/1     Running   0          57s   10.244.2.25   kubegame-worker    <none>           <none>
+spread-b85946c77-9dccg   1/1     Running   0          57s   10.244.1.18   kubegame-worker2   <none>           <none>
+spread-b85946c77-bsx86   1/1     Running   0          57s   10.244.2.26   kubegame-worker    <none>           <none>
+spread-b85946c77-dkw2g   1/1     Running   0          57s   10.244.1.19   kubegame-worker2   <none>           <none>
+spread-b85946c77-l9pl8   1/1     Running   0          57s   10.244.1.17   kubegame-worker2   <none>           <none>
+[exit 0]
+
+$ kubectl describe node kubegame-worker2
+Name:               kubegame-worker2
+Roles:              <none>
+Labels:             beta.kubernetes.io/arch=arm64
+                    beta.kubernetes.io/os=linux
+                    kubernetes.io/arch=arm64
+                    kubernetes.io/hostname=kubegame-worker2
+                    kubernetes.io/os=linux
+Annotations:        node.alpha.kubernetes.io/ttl: 0
+                    volumes.kubernetes.io/controller-managed-attach-detach: true
+CreationTimestamp:  Sat, 26 Dec 2026 13:45:39 +0200
+Taints:             node.kubernetes.io/unreachable:NoExecute
+                    node.kubernetes.io/unreachable:NoSchedule
+Unschedulable:      false
+Lease:
+  HolderIdentity:  kubegame-worker2
+  AcquireTime:     <unset>
+  RenewTime:       Sat, 26 Dec 2026 13:57:24 +0200
+Conditions:
+  Type             Status    LastHeartbeatTime                 LastTransitionTime                Reason              Message
+  ----             ------    -----------------                 ------------------                ------              -------
+  MemoryPressure   Unknown   Sat, 26 Dec 2026 13:56:31 +0200   Sat, 26 Dec 2026 13:58:18 +0200   NodeStatusUnknown   Kubelet stopped posting node status.
+  DiskPressure     Unknown   Sat, 26 Dec 2026 13:56:31 +0200   Sat, 26 Dec 2026 13:58:18 +0200   NodeStatusUnknown   Kubelet stopped posting node status.
+  PIDPressure      Unknown   Sat, 26 Dec 2026 13:56:31 +0200   Sat, 26 Dec 2026 13:58:18 +0200   NodeStatusUnknown   Kubelet stopped posting node status.
+  Ready            Unknown   Sat, 26 Dec 2026 13:56:31 +0200   Sat, 26 Dec 2026 13:58:18 +0200   NodeStatusUnknown   Kubelet stopped posting node status.
+Addresses:
+  InternalIP:  172.19.0.3
+  Hostname:    kubegame-worker2
+Capacity:
+  cpu:                8
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  hugepages-32Mi:     0
+  hugepages-64Ki:     0
+  memory:             16341604Ki
+  pods:               110
+Allocatable:
+  cpu:                8
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  hugepages-32Mi:     0
+  hugepages-64Ki:     0
+  memory:             16341604Ki
+  pods:               110
+System Info:
+  Machine ID:                 51a500de531b44f3a04a509fcd2a0c06
+  System UUID:                30f8893d-b4e1-416b-9b67-7de7bd78cd2b
+  Boot ID:                    95fe3ca8-39cb-49c0-b1fc-afc4e32ed75b
+  Kernel Version:             6.8.0-117-generic
+  OS Image:                   Debian GNU/Linux 13 (trixie)
+  Operating System:           linux
+  Architecture:               arm64
+  Container Runtime Version:  containerd://2.3.4
+  Kubelet Version:            v1.37.0
+PodCIDR:                      10.244.1.0/24
+PodCIDRs:                     10.244.1.0/24
+ProviderID:                   kind://docker/kubegame/kubegame-worker2
+Non-terminated Pods:          (5 in total)
+  Namespace                   Name                      CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
+  ---------                   ----                      ------------  ----------  ---------------  -------------  ---
+  default                     spread-b85946c77-9dccg    0 (0%)        0 (0%)      0 (0%)           0 (0%)         57s
+  default                     spread-b85946c77-dkw2g    0 (0%)        0 (0%)      0 (0%)           0 (0%)         57s
+  default                     spread-b85946c77-l9pl8    0 (0%)        0 (0%)      0 (0%)           0 (0%)         57s
+  kube-system                 kindnet-gn2pq             100m (1%)     0 (0%)      50Mi (0%)        0 (0%)         12m
+  kube-system                 kube-proxy-c2lrr          0 (0%)        0 (0%)      0 (0%)           0 (0%)         12m
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests   Limits
+  --------           --------   ------
+  cpu                100m (1%)  0 (0%)
+  memory             50Mi (0%)  0 (0%)
+  ephemeral-storage  0 (0%)     0 (0%)
+  hugepages-1Gi      0 (0%)     0 (0%)
+  hugepages-2Mi      0 (0%)     0 (0%)
+  hugepages-32Mi     0 (0%)     0 (0%)
+  hugepages-64Ki     0 (0%)     0 (0%)
+Events:
+  Type    Reason          Age   From             Message
+  ----    ------          ----  ----             -------
+  Normal  RegisteredNode  12m   node-controller  Node kubegame-worker2 event: Registered Node kubegame-worker2 in Controller
+  Normal  NodeReady       12m   kubelet          Node kubegame-worker2 status is now: NodeReady
+  Normal  NodeNotReady    9s    node-controller  Node kubegame-worker2 status is now: NodeNotReady
+[exit 0]
+
+$ kubectl get pods -o wide
+NAME                     READY   STATUS        RESTARTS   AGE     IP            NODE               NOMINATED NODE   READINESS GATES
+spread-b85946c77-29tp6   1/1     Running       0          29s     10.244.2.29   kubegame-worker    <none>           <none>
+spread-b85946c77-7458q   1/1     Running       0          6m17s   10.244.2.27   kubegame-worker    <none>           <none>
+spread-b85946c77-8bmvb   1/1     Running       0          6m17s   10.244.2.25   kubegame-worker    <none>           <none>
+spread-b85946c77-9dccg   1/1     Terminating   0          6m17s   10.244.1.18   kubegame-worker2   <none>           <none>
+spread-b85946c77-bsx86   1/1     Running       0          6m17s   10.244.2.26   kubegame-worker    <none>           <none>
+spread-b85946c77-dcxg2   1/1     Running       0          29s     10.244.2.28   kubegame-worker    <none>           <none>
+spread-b85946c77-dkw2g   1/1     Terminating   0          6m17s   10.244.1.19   kubegame-worker2   <none>           <none>
+spread-b85946c77-jdvj4   1/1     Running       0          29s     10.244.2.30   kubegame-worker    <none>           <none>
+spread-b85946c77-l9pl8   1/1     Terminating   0          6m17s   10.244.1.17   kubegame-worker2   <none>           <none>
+[exit 0]
+
+$ kubectl get deployment spread
+NAME     READY   UP-TO-DATE   AVAILABLE   AGE
+spread   6/6     6            6           6m17s
+[exit 0]
+
+$ kubectl get events --field-selector involvedObject.kind=Node
+LAST SEEN   TYPE     REASON                    OBJECT                        MESSAGE
+18m         Normal   Starting                  node/kubegame-control-plane   Starting kubelet.
+18m         Normal   NodeAllocatableEnforced   node/kubegame-control-plane   Updated Node Allocatable limit across pods
+18m         Normal   NodeHasSufficientMemory   node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeHasSufficientMemory
+18m         Normal   NodeHasNoDiskPressure     node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeHasNoDiskPressure
+18m         Normal   NodeHasSufficientPID      node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeHasSufficientPID
+18m         Normal   RegisteredNode            node/kubegame-control-plane   Node kubegame-control-plane event: Registered Node kubegame-control-plane in Controller
+18m         Normal   Starting                  node/kubegame-control-plane   
+18m         Normal   NodeReady                 node/kubegame-control-plane   Node kubegame-control-plane status is now: NodeReady
+18m         Normal   NodeHasSufficientMemory   node/kubegame-worker          Node kubegame-worker status is now: NodeHasSufficientMemory
+18m         Normal   NodeHasNoDiskPressure     node/kubegame-worker          Node kubegame-worker status is now: NodeHasNoDiskPressure
+18m         Normal   NodeHasSufficientPID      node/kubegame-worker          Node kubegame-worker status is now: NodeHasSufficientPID
+18m         Normal   NodeAllocatableEnforced   node/kubegame-worker          Updated Node Allocatable limit across pods
+18m         Normal   Starting                  node/kubegame-worker          
+18m         Normal   RegisteredNode            node/kubegame-worker          Node kubegame-worker event: Registered Node kubegame-worker in Controller
+17m         Normal   NodeReady                 node/kubegame-worker          Node kubegame-worker status is now: NodeReady
+18m         Normal   NodeHasSufficientMemory   node/kubegame-worker2         Node kubegame-worker2 status is now: NodeHasSufficientMemory
+18m         Normal   NodeHasNoDiskPressure     node/kubegame-worker2         Node kubegame-worker2 status is now: NodeHasNoDiskPressure
+18m         Normal   NodeHasSufficientPID      node/kubegame-worker2         Node kubegame-worker2 status is now: NodeHasSufficientPID
+18m         Normal   NodeAllocatableEnforced   node/kubegame-worker2         Updated Node Allocatable limit across pods
+18m         Normal   Starting                  node/kubegame-worker2         
+18m         Normal   RegisteredNode            node/kubegame-worker2         Node kubegame-worker2 event: Registered Node kubegame-worker2 in Controller
+17m         Normal   NodeReady                 node/kubegame-worker2         Node kubegame-worker2 status is now: NodeReady
+5m30s       Normal   NodeNotReady              node/kubegame-worker2         Node kubegame-worker2 status is now: NodeNotReady
+[exit 0]
+

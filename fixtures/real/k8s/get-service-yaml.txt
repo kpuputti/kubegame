@@ -1,0 +1,68 @@
+# scenario: get-service-yaml
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:13Z
+
+$ kubectl get svc web -o yaml
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: "2026-12-26T11:50:10Z"
+  labels:
+    app: web
+  name: web
+  namespace: default
+  resourceVersion: "1896"
+  uid: 7ce08758-896b-44fb-89ae-b2f43993ffd7
+spec:
+  clusterIP: 10.96.111.148
+  clusterIPs:
+  - 10.96.111.148
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - port: 80
+    protocol: TCP
+    targetPort: 80
+  selector:
+    app: web
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}
+[exit 0]
+
+$ kubectl get svc web-public -o yaml
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: "2026-12-26T11:50:10Z"
+  labels:
+    app: web
+  name: web-public
+  namespace: default
+  resourceVersion: "1904"
+  uid: eeffd440-d6d7-4cd2-8945-17113914e7f9
+spec:
+  clusterIP: 10.96.178.241
+  clusterIPs:
+  - 10.96.178.241
+  externalTrafficPolicy: Cluster
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - nodePort: 31604
+    port: 80
+    protocol: TCP
+    targetPort: 80
+  selector:
+    app: web
+  sessionAffinity: None
+  type: NodePort
+status:
+  loadBalancer: {}
+[exit 0]
+

@@ -24,7 +24,10 @@ NAME   READY   STATUS ...     <- combined stdout + stderr
 [exit 0]                      <- exit code
 ```
 
-Lines starting with `# ` after a block are notes (e.g. what `curl` returned).
+Arguments with spaces or shell characters are shown in single quotes, so
+the command line can be pasted into a shell (or the simulator's terminal)
+as is. Lines starting with `# ` after a block are notes (e.g. what `curl`
+returned).
 
 ## Re-capturing
 

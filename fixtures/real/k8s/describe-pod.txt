@@ -1,0 +1,59 @@
+# scenario: describe-pod
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:14Z
+
+$ kubectl describe pod hello-run
+Name:             hello-run
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-worker/172.19.0.4
+Start Time:       Sat, 26 Dec 2026 13:46:01 +0200
+Labels:           run=hello-run
+Annotations:      <none>
+Status:           Running
+IP:               10.244.2.2
+IPs:
+  IP:  10.244.2.2
+Containers:
+  hello-run:
+    Container ID:   containerd://059bc918d74812d690154e48bc16ac05e8d90a4a5fbb09218ce4f5b78aa1d357
+    Image:          nginx:1.27
+    Image ID:       docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d
+    Port:           <none>
+    Host Port:      <none>
+    State:          Running
+      Started:      Sat, 26 Dec 2026 13:46:10 +0200
+    Ready:          True
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-z66zr (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-z66zr:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  13s   default-scheduler  Successfully assigned default/hello-run to kubegame-worker
+  Normal  Pulling    13s   kubelet            spec.containers{hello-run}: Pulling image "nginx:1.27"
+  Normal  Pulled     4s    kubelet            spec.containers{hello-run}: Successfully pulled image "nginx:1.27" in 8.735s (8.735s including waiting). Image size: 68857691 bytes.
+  Normal  Created    4s    kubelet            spec.containers{hello-run}: Container created
+  Normal  Started    4s    kubelet            spec.containers{hello-run}: Container started
+[exit 0]
+

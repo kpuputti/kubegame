@@ -1,0 +1,24 @@
+# scenario: history
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:44:59Z
+
+$ docker history kgfx-hello:1.0
+IMAGE          CREATED          CREATED BY                                      SIZE      COMMENT
+2f812dc08c1a   1 second ago     CMD ["node" "server.js"]                        0B        buildkit.dockerfile.v0
+<missing>      1 second ago     EXPOSE 3000/tcp                                 0B        buildkit.dockerfile.v0
+<missing>      1 second ago     ENV PORT=3000                                   0B        buildkit.dockerfile.v0
+<missing>      1 second ago     COPY server.js . # buildkit                     12.3kB    buildkit.dockerfile.v0
+<missing>      1 second ago     RUN /bin/sh -c npm install --omit=dev # buil…   2.73MB    buildkit.dockerfile.v0
+<missing>      1 second ago     COPY package.json . # buildkit                  12.3kB    buildkit.dockerfile.v0
+<missing>      13 minutes ago   WORKDIR /app                                    8.19kB    buildkit.dockerfile.v0
+<missing>      10 days ago      CMD ["node"]                                    0B        buildkit.dockerfile.v0
+<missing>      10 days ago      ENTRYPOINT ["docker-entrypoint.sh"]             0B        buildkit.dockerfile.v0
+<missing>      10 days ago      COPY docker-entrypoint.sh /usr/local/bin/ # …   20.5kB    buildkit.dockerfile.v0
+<missing>      10 days ago      RUN /bin/sh -c apk add --no-cache --virtual …   5.49MB    buildkit.dockerfile.v0
+<missing>      10 days ago      ENV YARN_VERSION=1.22.22                        0B        buildkit.dockerfile.v0
+<missing>      10 days ago      RUN /bin/sh -c addgroup -g 1000 node     && …   161MB     buildkit.dockerfile.v0
+<missing>      10 days ago      ENV NODE_VERSION=24.24.0                        0B        buildkit.dockerfile.v0
+<missing>      10 days ago      CMD ["/bin/sh"]                                 0B        buildkit.dockerfile.v0
+<missing>      10 days ago      ADD alpine-minirootfs-3.25.1-aarch64.tar.gz …   9.31MB    buildkit.dockerfile.v0
+[exit 0]
+

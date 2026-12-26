@@ -59,6 +59,20 @@ header() { # file scenario
   } >"$1"
 }
 
+# Print args the way a learner would type them: words with spaces or shell
+# characters in single quotes.
+shell_words() {
+  local w out=()
+  for w in "$@"; do
+    if [[ "$w" =~ [[:space:]\(\)\'\"\;\&\|\<\>\$\*] ]]; then
+      out+=("'${w//\'/\'\\\'\'}'")
+    else
+      out+=("$w")
+    fi
+  done
+  echo "${out[*]}"
+}
+
 # kc <scenario> <kubectl args...>: run kubectl and append a block.
 kc() {
   local scenario="$1"
@@ -69,7 +83,7 @@ kc() {
   out="$(cd "$MANIFESTS" && k "$@" 2>&1)"
   code=$?
   {
-    echo "\$ kubectl $*"
+    echo "\$ kubectl $(shell_words "$@")"
     [ -n "$out" ] && echo "$out"
     echo "[exit $code]"
     echo
@@ -94,7 +108,7 @@ dc() {
       ;;
   esac
   {
-    echo "\$ docker $*"
+    echo "\$ docker $(shell_words "$@")"
     [ -n "$out" ] && echo "$out"
     echo "[exit $code]"
     echo

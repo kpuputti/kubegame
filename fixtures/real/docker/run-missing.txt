@@ -1,0 +1,11 @@
+# scenario: run-missing
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:04Z
+
+$ docker run -d nope-not-an-image:1.0
+Unable to find image 'nope-not-an-image:1.0' locally
+docker: Error response from daemon: pull access denied for nope-not-an-image, repository does not exist or may require 'docker login'
+
+Run 'docker run --help' for more information
+[exit 125]
+

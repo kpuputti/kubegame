@@ -1,0 +1,112 @@
+# scenario: get-endpoints
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:13Z
+
+$ kubectl get endpoints
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAME         ENDPOINTS                                                  AGE
+kubernetes   172.19.0.2:6443                                            4m47s
+shop         10.244.1.16:80,10.244.2.20:80                              3s
+web          10.244.1.14:80,10.244.1.15:80,10.244.2.18:80 + 1 more...   3s
+web-public   10.244.1.14:80,10.244.1.15:80,10.244.2.18:80 + 1 more...   3s
+[exit 0]
+
+$ kubectl get endpoints web
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAME   ENDPOINTS                                                  AGE
+web    10.244.1.14:80,10.244.1.15:80,10.244.2.18:80 + 1 more...   3s
+[exit 0]
+
+$ kubectl get endpointslices
+NAME               ADDRESSTYPE   PORTS   ENDPOINTS                                         AGE
+kubernetes         IPv4          6443    172.19.0.2                                        4m47s
+shop-n2d4c         IPv4          80      10.244.1.16,10.244.2.20                           3s
+web-mfszq          IPv4          80      10.244.2.18,10.244.1.14,10.244.2.19 + 1 more...   3s
+web-public-j6jdp   IPv4          80      10.244.1.14,10.244.2.18,10.244.2.19 + 1 more...   3s
+[exit 0]
+
+$ kubectl get endpointslices -l kubernetes.io/service-name=web -o yaml
+apiVersion: v1
+items:
+- addressType: IPv4
+  apiVersion: discovery.k8s.io/v1
+  endpoints:
+  - addresses:
+    - 10.244.2.18
+    conditions:
+      ready: true
+      serving: true
+      terminating: false
+    nodeName: kubegame-worker
+    targetRef:
+      kind: Pod
+      name: web-557577df75-q7n46
+      namespace: default
+      uid: d515c9f1-3017-4f57-b440-20a84a5f005d
+  - addresses:
+    - 10.244.1.14
+    conditions:
+      ready: true
+      serving: true
+      terminating: false
+    nodeName: kubegame-worker2
+    targetRef:
+      kind: Pod
+      name: web-557577df75-8phdb
+      namespace: default
+      uid: 68f5b91e-d53b-450f-8673-569304695255
+  - addresses:
+    - 10.244.2.19
+    conditions:
+      ready: true
+      serving: true
+      terminating: false
+    nodeName: kubegame-worker
+    targetRef:
+      kind: Pod
+      name: web-557577df75-5ftdq
+      namespace: default
+      uid: feb95d8e-d3a2-41bc-acec-6d3437ad8b1e
+  - addresses:
+    - 10.244.1.15
+    conditions:
+      ready: true
+      serving: true
+      terminating: false
+    nodeName: kubegame-worker2
+    targetRef:
+      kind: Pod
+      name: web-557577df75-b64l6
+      namespace: default
+      uid: f663c478-7d4d-4eaa-919c-584ab8057c44
+  kind: EndpointSlice
+  metadata:
+    annotations:
+      endpoints.kubernetes.io/last-change-trigger-time: "2026-12-26T11:50:10Z"
+    creationTimestamp: "2026-12-26T11:50:10Z"
+    generateName: web-
+    generation: 1
+    labels:
+      app: web
+      endpointslice.kubernetes.io/managed-by: endpointslice-controller.k8s.io
+      kubernetes.io/service-name: web
+    name: web-mfszq
+    namespace: default
+    ownerReferences:
+    - apiVersion: v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Service
+      name: web
+      uid: 7ce08758-896b-44fb-89ae-b2f43993ffd7
+    resourceVersion: "1898"
+    uid: 24e8ff38-7dff-4931-9a58-0364c7ea4c60
+  ports:
+  - name: ""
+    port: 80
+    protocol: TCP
+kind: List
+metadata:
+  resourceVersion: ""
+[exit 0]
+

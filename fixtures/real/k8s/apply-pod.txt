@@ -1,0 +1,25 @@
+# scenario: apply-pod
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:14Z
+
+$ kubectl apply -f hello-pod.yaml
+pod/hello created
+[exit 0]
+
+$ kubectl apply -f hello-pod.yaml
+pod/hello unchanged
+[exit 0]
+
+$ kubectl apply -f errors/pod-update.yaml
+The Pod "hello" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`,`spec.initContainers[*].image`,`spec.activeDeadlineSeconds`,`spec.tolerations` (only additions to existing tolerations),`spec.terminationGracePeriodSeconds` (allow it to be set to 1 if it was previously negative)
+@@ -104,7 +104,7 @@
+     {
+      "Name": "",
+      "HostPort": 0,
+-     "ContainerPort": 80,
++     "ContainerPort": 8080,
+      "Protocol": "TCP",
+      "HostIP": ""
+     }
+[exit 1]
+

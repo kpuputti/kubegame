@@ -1,0 +1,25 @@
+# scenario: get-nodes
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:00Z
+
+$ kubectl get nodes
+NAME                     STATUS   ROLES           AGE   VERSION
+kubegame-control-plane   Ready    control-plane   35s   v1.37.0
+kubegame-worker          Ready    <none>          21s   v1.37.0
+kubegame-worker2         Ready    <none>          21s   v1.37.0
+[exit 0]
+
+$ kubectl get nodes -o wide
+NAME                     STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION              CONTAINER-RUNTIME
+kubegame-control-plane   Ready    control-plane   35s   v1.37.0   172.19.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (arm64)   containerd://2.3.4
+kubegame-worker          Ready    <none>          21s   v1.37.0   172.19.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (arm64)   containerd://2.3.4
+kubegame-worker2         Ready    <none>          21s   v1.37.0   172.19.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (arm64)   containerd://2.3.4
+[exit 0]
+
+$ kubectl get nodes --show-labels
+NAME                     STATUS   ROLES           AGE   VERSION   LABELS
+kubegame-control-plane   Ready    control-plane   35s   v1.37.0   beta.kubernetes.io/arch=arm64,beta.kubernetes.io/os=linux,kubernetes.io/arch=arm64,kubernetes.io/hostname=kubegame-control-plane,kubernetes.io/os=linux,node-role.kubernetes.io/control-plane=,node.kubernetes.io/exclude-from-external-load-balancers=
+kubegame-worker          Ready    <none>          21s   v1.37.0   beta.kubernetes.io/arch=arm64,beta.kubernetes.io/os=linux,kubernetes.io/arch=arm64,kubernetes.io/hostname=kubegame-worker,kubernetes.io/os=linux
+kubegame-worker2         Ready    <none>          21s   v1.37.0   beta.kubernetes.io/arch=arm64,beta.kubernetes.io/os=linux,kubernetes.io/arch=arm64,kubernetes.io/hostname=kubegame-worker2,kubernetes.io/os=linux
+[exit 0]
+

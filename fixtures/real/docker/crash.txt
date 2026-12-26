@@ -1,0 +1,48 @@
+# scenario: crash
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:15Z
+
+$ docker build --progress=plain -t kgfx-crasher:1.0 .
+#0 building with "colima" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 169B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/busybox:1.37
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/1] FROM docker.io/library/busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+#4 resolve docker.io/library/busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028 done
+#4 CACHED
+
+#5 exporting to image
+#5 exporting layers done
+#5 exporting manifest sha256:91a4a67e3eef27b2395917125ed9eaef48ee47ee6786b6f210db0ab6c5dfff75 done
+#5 exporting config sha256:c7d3f2554039e21d5bbeec08c00c657ae8eae2423c362816114c41d7352b6d73 done
+#5 exporting attestation manifest sha256:567e97eaba2d35ee21dd8fc8706062b78619236fc80e6a3cfc835aeb9daade9f done
+#5 exporting manifest list sha256:eb1fcb44156cb6e435333f4bca804b09dc504c1b380b8532d870c0e56fcb67de done
+#5 naming to docker.io/library/kgfx-crasher:1.0 done
+#5 unpacking to docker.io/library/kgfx-crasher:1.0 done
+#5 DONE 0.0s
+[exit 0]
+
+$ docker run --name kgfx-crash kgfx-crasher:1.0
+connecting to database at db:5432
+error: connection refused
+[exit 3]
+
+$ docker ps -a --filter name=kgfx-crash
+CONTAINER ID   IMAGE              COMMAND                  CREATED        STATUS                              PORTS     NAMES
+e14739eb89bf   kgfx-crasher:1.0   "sh -c 'echo 'connec…"   1 second ago   Exited (3) Less than a second ago             kgfx-crash
+[exit 0]
+
+$ docker logs kgfx-crash
+connecting to database at db:5432
+error: connection refused
+[exit 0]
+

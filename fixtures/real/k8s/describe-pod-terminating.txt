@@ -1,0 +1,64 @@
+# scenario: describe-pod-terminating
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:08Z
+
+$ kubectl describe pod slow-stop-pod
+Name:                      slow-stop-pod
+Namespace:                 default
+Priority:                  0
+Service Account:           default
+Node:                      kubegame-worker2/172.19.0.3
+Start Time:                Sat, 26 Dec 2026 13:46:19 +0200
+Labels:                    <none>
+Annotations:               <none>
+Status:                    Terminating (lasts <invalid>)
+Termination Grace Period:  30s
+IP:                        10.244.1.5
+IPs:
+  IP:  10.244.1.5
+Containers:
+  app:
+    Container ID:  containerd://b9eef34c40202548630fc9bd23ffae242fd339265fabefcbd5c018278c5d14ed
+    Image:         busybox:1.37
+    Image ID:      docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      sleep
+      3600
+    State:          Running
+      Started:      Sat, 26 Dec 2026 13:46:23 +0200
+    Ready:          True
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-llx5t (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-llx5t:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age    From               Message
+  ----    ------     ----   ----               -------
+  Normal  Scheduled  2m49s  default-scheduler  Successfully assigned default/slow-stop-pod to kubegame-worker2
+  Normal  Pulling    2m49s  kubelet            spec.containers{app}: Pulling image "busybox:1.37"
+  Normal  Pulled     2m45s  kubelet            spec.containers{app}: Successfully pulled image "busybox:1.37" in 698ms (3.609s including waiting). Image size: 1911167 bytes.
+  Normal  Created    2m45s  kubelet            spec.containers{app}: Container created
+  Normal  Started    2m45s  kubelet            spec.containers{app}: Container started
+  Normal  Killing    1s     kubelet            spec.containers{app}: Stopping container app
+[exit 0]
+

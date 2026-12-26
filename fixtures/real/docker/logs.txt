@@ -1,0 +1,10 @@
+# scenario: logs
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:01Z
+
+$ docker logs kgfx-web
+listening on port 3000
+GET /
+GET /orders
+[exit 0]
+

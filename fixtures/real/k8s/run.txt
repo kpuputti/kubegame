@@ -1,0 +1,20 @@
+# scenario: run
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:01Z
+
+$ kubectl run hello-run --image=nginx:1.27
+pod/hello-run created
+[exit 0]
+
+$ kubectl run hello-run --image=nginx:1.27
+Error from server (AlreadyExists): pods "hello-run" already exists
+[exit 1]
+
+$ kubectl run labelled --image=nginx:1.27 --labels=app=shop,tier=frontend --port=80
+pod/labelled created
+[exit 0]
+
+$ kubectl run once --image=busybox:1.37 --restart=Never -- echo hi there
+pod/once created
+[exit 0]
+

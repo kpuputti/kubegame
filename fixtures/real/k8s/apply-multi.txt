@@ -1,0 +1,14 @@
+# scenario: apply-multi
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:10Z
+
+$ kubectl apply -f web-all.yaml
+deployment.apps/shop created
+service/shop created
+[exit 0]
+
+$ kubectl apply -f web-all.yaml
+deployment.apps/shop unchanged
+service/shop unchanged
+[exit 0]
+

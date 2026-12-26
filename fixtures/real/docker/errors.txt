@@ -1,0 +1,26 @@
+# scenario: errors
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:20Z
+
+$ docker frobnicate
+docker: unknown command: docker frobnicate
+
+Run 'docker --help' for more information
+[exit 1]
+
+$ docker run --frobnicate busybox:1.37
+unknown flag: --frobnicate
+
+Usage:  docker run [OPTIONS] IMAGE [COMMAND] [ARG...]
+
+Run 'docker run --help' for more information
+[exit 125]
+
+$ docker logs kgfx-nope
+Error response from daemon: No such container: kgfx-nope
+[exit 1]
+
+$ docker stop kgfx-nope
+Error response from daemon: No such container: kgfx-nope
+[exit 1]
+
