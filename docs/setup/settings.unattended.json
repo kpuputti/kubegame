@@ -1,6 +1,7 @@
 {
   "env": {
-    "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
+    "KUBECONFIG": "/Users/kpuputti/code/projects/kubegame/.kube/config"
   },
   "permissions": {
     "allow": [
@@ -48,6 +49,9 @@
       "Bash(./scripts/*)"
     ],
     "deny": [
+      "Read(~/.kube/**)",
+      "Edit(~/.kube/**)",
+      "Write(~/.kube/**)",
       "Bash(git push *)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
@@ -64,6 +68,18 @@
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/kube-guard.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

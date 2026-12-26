@@ -57,7 +57,7 @@ Applies to every lesson in M6–M10.
 
 ## M1: Ground truth
 
-- [ ] `scripts/capture-fixtures.sh`: creates a kind cluster (node image matching v1.38 if available, otherwise the closest; record the version), runs every scenario the sim will support, saves output to `fixtures/real/<scenario>.txt` with a header (versions, command), then deletes the cluster.
+- [ ] `scripts/capture-fixtures.sh`: refuses to run unless `KUBECONFIG` is the project-local `.kube/config`; passes `--context kind-kubegame` to every kubectl call; creates a kind cluster named `kubegame` (node image matching v1.38 if available, otherwise the closest; record the version), runs every scenario the sim will support, saves output to `fixtures/real/<scenario>.txt` with a header (versions, command), then deletes the cluster.
 - [ ] Scenarios cover: `get` (pods, nodes, deployments, replicasets, services, endpoints, events; `-o wide`, `-o yaml`, `--show-labels`, `-l`), `describe` for each kind, `run`, `create deployment`, `expose`, `apply -f` (create, unchanged, configured), `scale`, `set image`, `rollout status/history/undo`, `delete`, `logs` / `logs --previous`, pod lifecycle (Pending, ContainerCreating, Running, CrashLoopBackOff, ErrImagePull/ImagePullBackOff, Completed, Terminating), node failure, common error messages (unknown resource, not found, invalid YAML, missing required field, immutable field).
 - [ ] Docker scenarios: `build` (with cache hits), `images`, `run -d -p`, `ps`, `ps -a`, `logs`, `stop`, `rm`, `tag`, crash exit, port conflict error. Small sample app under `fixtures/apps/`.
 - [ ] `docs/FIXTURES.md` explains how to re-capture and how output is normalised (names, ages, IPs, hashes).

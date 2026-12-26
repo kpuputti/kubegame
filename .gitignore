@@ -4,6 +4,7 @@ coverage/
 test-results/
 playwright-report/
 .claude/state/
+.kube/
 .claude/settings.local.json
 .kpuputti-tmp/
 .DS_Store
