@@ -102,15 +102,19 @@ export function interpretScript(script: string, env: EnvVar[] = []): ContainerBe
   return finish(lines, t, exitCode);
 }
 
+// `sh` and `sleep` running as PID 1 have no SIGTERM handler, and the kernel
+// doesn't apply default signal actions to PID 1, so they ignore SIGTERM and
+// are SIGKILLed when the grace period ends.
 function finish(steps: Step[], exitAt: number, exitCode: number): ContainerBehaviour {
   const startupLogs = steps.filter((s) => s.at === 0).map((s) => s.line);
   const later = steps.filter((s) => s.at > 0).map((s) => s.line);
-  if (exitAt === FOREVER) return { startupLogs: [...startupLogs, ...later] };
+  if (exitAt === FOREVER) return { startupLogs: [...startupLogs, ...later], ignoresSigterm: true };
   return {
     startupLogs,
     exitLogs: later,
     exitAfterSeconds: Math.max(0, Math.round(exitAt)),
     exitCode,
+    ignoresSigterm: true,
   };
 }
 

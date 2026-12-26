@@ -7,16 +7,16 @@ import { behaviourFor, findImage, fullyQualified, imageIdFor, LOG_STAMP, normali
 import { podsOnNode, setCondition } from '../kinds/pod';
 import { nextUint32 } from '../rng';
 import { listObjects, putObject, removeObject } from '../store';
-import { toRfc3339 } from '../time';
+import { goDuration, toRfc3339 } from '../time';
 import type { Container, ContainerRuntime, ContainerStatus, Node, Pod, PodRuntime, SimState } from '../types';
 
 /**
  * Seconds a crashed container keeps showing as Terminated (STATUS "Error")
  * before the kubelet reports it as waiting in CrashLoopBackOff. Measured on
- * a v1.37 kind cluster: see docs/SIMPLIFICATIONS.md and
+ * a v1.37 kind cluster (73-80s after each crash): see
  * fixtures/real/k8s/crashloop-timeline.txt.
  */
-export const CRASH_STATUS_LAG_SECONDS = 60;
+export const CRASH_STATUS_LAG_SECONDS = 75;
 /** ErrImagePull shows for a few seconds before ImagePullBackOff. */
 const ERR_IMAGE_PULL_SECONDS = 5;
 const INITIAL_BACKOFF = 10;
@@ -172,7 +172,7 @@ function syncContainer(
       cs.state = {
         waiting: {
           reason: 'CrashLoopBackOff',
-          message: `back-off ${crt.backoffSeconds}s restarting failed container=${c.name} pod=${pod.metadata.name}_${pod.metadata.namespace ?? 'default'}(${pod.metadata.uid})`,
+          message: `back-off ${goDuration(crt.backoffUntil - t.finishedAt)} restarting failed container=${c.name} pod=${pod.metadata.name}_${pod.metadata.namespace ?? 'default'}(${pod.metadata.uid})`,
         },
       };
     }

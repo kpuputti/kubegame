@@ -7,6 +7,7 @@ import { isPodReady, isTerminating } from '../kinds/pod';
 import { canonicalJson, randomSuffix, randomUid } from '../names';
 import { matchesMap } from '../selectors';
 import { getObject, listObjects, putObject, removeObject } from '../store';
+import { toRfc3339 } from '../time';
 import type {
   EndpointAddress,
   EndpointSlice,
@@ -56,6 +57,9 @@ function address(pod: Pod): EndpointAddress {
   };
 }
 
+/** Set by the real controllers to the time of the change that triggered the update. */
+const TRIGGER_TIME = 'endpoints.kubernetes.io/last-change-trigger-time';
+
 export function runEndpointsController(state: SimState): void {
   const services = listObjects(state, 'Service', 'all');
   const live = new Set(services.map((s) => `${s.metadata.namespace}/${s.metadata.name}`));
@@ -101,7 +105,8 @@ export function runEndpointsController(state: SimState): void {
           uid: randomUid(state.rng),
           resourceVersion: '0',
           creationTimestamp: state.time,
-          labels: { ...svc.metadata.labels },
+          labels: { ...svc.metadata.labels, 'endpoints.kubernetes.io/managed-by': 'endpoint-controller' },
+          annotations: { [TRIGGER_TIME]: toRfc3339(state.time) },
         },
         ...(subsets.length ? { subsets } : {}),
       } satisfies Endpoints;
@@ -109,6 +114,7 @@ export function runEndpointsController(state: SimState): void {
     } else if (canonicalJson(ep.subsets ?? []) !== canonicalJson(subsets)) {
       if (subsets.length) ep.subsets = subsets;
       else delete ep.subsets;
+      ep.metadata.annotations = { ...ep.metadata.annotations, [TRIGGER_TIME]: toRfc3339(state.time) };
       putObject(state, ep);
     } else {
       syncSlice(state, svc, pods);
@@ -160,6 +166,11 @@ function syncSlice(state: SimState, svc: Service, pods: Pod[]): void {
     ) {
       existing.endpoints = endpoints;
       existing.ports = ports;
+      existing.metadata.generation = (existing.metadata.generation ?? 1) + 1;
+      existing.metadata.annotations = {
+        ...existing.metadata.annotations,
+        [TRIGGER_TIME]: toRfc3339(state.time),
+      };
       putObject(state, existing);
     }
     return;
@@ -174,6 +185,8 @@ function syncSlice(state: SimState, svc: Service, pods: Pod[]): void {
       uid: randomUid(state.rng),
       resourceVersion: '0',
       creationTimestamp: state.time,
+      generation: 1,
+      annotations: { [TRIGGER_TIME]: toRfc3339(state.time) },
       labels: {
         'endpointslice.kubernetes.io/managed-by': 'endpointslice-controller.k8s.io',
         [SERVICE_NAME_LABEL]: svc.metadata.name,

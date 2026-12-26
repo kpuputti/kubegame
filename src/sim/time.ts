@@ -50,6 +50,16 @@ export function humanDuration(totalSeconds: number): string {
   return `${Math.floor(hours / 24 / 365)}y`;
 }
 
+/** Go's time.Duration.String() for whole seconds: "10s", "1m20s", "5m0s", "1h0m0s". */
+export function goDuration(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  if (s < 60) return `${s}s`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return h > 0 ? `${h}h${m}m${sec}s` : `${m}m${sec}s`;
+}
+
 /** Docker's "2 seconds ago" style (go-units HumanDuration). */
 export function dockerHumanDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));

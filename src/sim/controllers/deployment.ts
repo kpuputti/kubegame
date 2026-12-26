@@ -205,7 +205,15 @@ function syncDeployment(state: SimState, d: Deployment): void {
     }
 
     if (strategy === 'Recreate') {
-      const oldActive = oldRSs.filter((rs) => replicas(rs) > 0 || rs.status.replicas > 0);
+      // Wait until every pod of the old ReplicaSets is gone (not just scaled down).
+      const oldUids = new Set(oldRSs.map((rs) => rs.metadata.uid));
+      const oldPodsLeft = listObjects(state, 'Pod', d.metadata.namespace ?? 'default').some(
+        (p) =>
+          p.metadata.ownerReferences?.some((r) => oldUids.has(r.uid)) &&
+          p.status.phase !== 'Succeeded' &&
+          p.status.phase !== 'Failed',
+      );
+      const oldActive = oldRSs.filter((rs) => replicas(rs) > 0 || oldPodsLeft);
       for (const rs of oldRSs)
         if (replicas(rs) > 0)
           progressed = scaleRS(state, d, rs, 0, 'Recreate: stop old pods first') || progressed;

@@ -32,18 +32,21 @@ export function randomUid(rng: RngState): string {
 }
 
 /**
- * Deterministic pod-template-hash: real Kubernetes hashes the pod template
- * with FNV-32a and encodes it with SAFE_ALPHABET, giving 8-10 chars. We hash
- * the canonical JSON of the template (plus a collision count) the same way.
+ * Deterministic pod-template-hash. Real Kubernetes takes the FNV-32a hash of
+ * the template, prints it as a decimal number and maps each digit character
+ * through SAFE_ALPHABET (rand.SafeEncodeString), so hashes look like
+ * "557577df75": only the characters 4-9, b, c, d and f appear. We hash the
+ * canonical JSON of the template (plus a collision count) the same way.
  */
 export function templateHash(template: unknown, collisionCount = 0): string {
-  let h = hashString(canonicalJson(template) + (collisionCount ? `#${collisionCount}` : ''));
+  const h = hashString(canonicalJson(template) + (collisionCount ? `#${collisionCount}` : ''));
+  return safeEncode(String(h));
+}
+
+/** rand.SafeEncodeString: each byte b becomes SAFE_ALPHABET[b % 27]. */
+export function safeEncode(s: string): string {
   let out = '';
-  while (out.length < 10) {
-    out += SAFE_ALPHABET[h % SAFE_ALPHABET.length];
-    h = Math.floor(h / SAFE_ALPHABET.length);
-    if (h === 0) h = hashString(out);
-  }
+  for (let i = 0; i < s.length; i++) out += SAFE_ALPHABET[s.charCodeAt(i) % SAFE_ALPHABET.length];
   return out;
 }
 

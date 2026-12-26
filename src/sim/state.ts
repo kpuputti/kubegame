@@ -105,6 +105,10 @@ export function addNode(state: SimState, input: NodeSpecInput, index: number): N
       uid: randomUid(state.rng),
       resourceVersion: '0',
       creationTimestamp: created,
+      annotations: {
+        'node.alpha.kubernetes.io/ttl': '0',
+        'volumes.kubernetes.io/controller-managed-attach-detach': 'true',
+      },
       labels: {
         'beta.kubernetes.io/arch': 'amd64',
         'beta.kubernetes.io/os': 'linux',
@@ -148,9 +152,9 @@ export function addNode(state: SimState, input: NodeSpecInput, index: number): N
       ],
       nodeInfo: {
         kubeletVersion: state.config.kubernetesVersion,
-        containerRuntimeVersion: 'containerd://2.2.0',
-        osImage: 'Debian GNU/Linux 12 (bookworm)',
-        kernelVersion: '6.8.0-generic',
+        containerRuntimeVersion: 'containerd://2.3.4',
+        osImage: 'Debian GNU/Linux 13 (trixie)',
+        kernelVersion: '6.8.0-117-generic',
         operatingSystem: 'linux',
         architecture: 'amd64',
       },
