@@ -179,6 +179,39 @@ export function appAnswer(state: SimState, pod: Pod, port: number, path: string,
   return answer !== 'refused' && answer.status === 200 ? { status: 200, body } : failed;
 }
 
+/** A copy of `state` with its own RNG, so a check can follow requests without changing the sim. */
+function probeCopy(state: SimState): SimState {
+  return { ...state, rng: [...state.rng] };
+}
+
+/** What the app in `pod` answers on `port`, without changing `state` (for checks such as puzzle goals). */
+export function probeApp(state: SimState, pod: Pod, port: number, path = '/'): AppAnswer {
+  return appAnswer(probeCopy(state), pod, port, path);
+}
+
+/**
+ * What each ready endpoint of `svc` answers on the Service's first port. No
+ * load balancing: every endpoint is asked once. Doesn't change `state`.
+ */
+export function endpointAnswers(
+  state: SimState,
+  svc: Service,
+  path = '/',
+): { pod: Pod; answer: AppAnswer }[] {
+  const sp = svc.spec.ports[0];
+  if (!sp) return [];
+  const ep = getObject(state, 'Endpoints', svc.metadata.name, svc.metadata.namespace);
+  const probe = probeCopy(state);
+  return (ep?.subsets ?? [])
+    .flatMap((s) => s.addresses ?? [])
+    .flatMap((a) => {
+      const pod = a.targetRef && getObject(state, 'Pod', a.targetRef.name, svc.metadata.namespace);
+      if (!pod) return [];
+      const port = resolveTargetPort(sp, pod);
+      return [{ pod, answer: port === undefined ? ('refused' as const) : appAnswer(probe, pod, port, path) }];
+    });
+}
+
 export type OutsideAnswer = AppAnswer | 'no-route';
 
 /**

@@ -6,8 +6,9 @@ import type { DockerContainer } from '../sim/docker/types';
 import { isPodReady, isTerminating } from '../sim/kinds/pod';
 import { tokenize } from '../cli/tokenize';
 import { matchesLabelQuery, matchesMap, parseLabelQuery } from '../sim/selectors';
+import { endpointAnswers, probeApp } from '../sim/netTools';
 import { getObject, listObjects } from '../sim/store';
-import type { Labels, Pod, SimState } from '../sim/types';
+import type { Labels, Pod, Service, SimState } from '../sim/types';
 import type { PuzzleContext, Rule } from './types';
 
 /** Pods (not terminating) whose labels include all of `labels`. */
@@ -27,6 +28,53 @@ export function deploymentReady(state: SimState, name: string, replicas: number)
     (d.status?.readyReplicas ?? 0) === replicas &&
     (d.status?.updatedReplicas ?? 0) === replicas &&
     (d.status?.replicas ?? 0) === replicas
+  );
+}
+
+/** Is this Pod owned (as controller) by a ReplicaSet that Deployment `name` owns? */
+export function ownedByDeployment(state: SimState, pod: Pod, name: string): boolean {
+  const rsRef = pod.metadata.ownerReferences?.find((r) => r.controller && r.kind === 'ReplicaSet');
+  const rs = rsRef && getObject(state, 'ReplicaSet', rsRef.name, pod.metadata.namespace);
+  return (
+    rs?.metadata.ownerReferences?.some((r) => r.controller && r.kind === 'Deployment' && r.name === name) ??
+    false
+  );
+}
+
+/** Live (not terminating) Pods of Deployment `name`. */
+export function deploymentPods(state: SimState, name: string): Pod[] {
+  return listObjects(state, 'Pod').filter((p) => !isTerminating(p) && ownedByDeployment(state, p, name));
+}
+
+/**
+ * Every live Pod of Deployment `name` answers HTTP 200 on `port` (an app that
+ * calls another one only does when that call works). At least one Pod.
+ */
+export function deploymentServes(state: SimState, name: string, port: number, path = '/'): boolean {
+  const pods = deploymentPods(state, name);
+  return (
+    pods.length > 0 &&
+    pods.every((p) => {
+      const a = probeApp(state, p, port, path);
+      return a !== 'refused' && a.status === 200;
+    })
+  );
+}
+
+/** `svc` has at least one endpoint, every endpoint is a Pod of Deployment `deployment`, and each answers HTTP 200. */
+export function serviceServesDeployment(
+  state: SimState,
+  svc: Service,
+  deployment: string,
+  path = '/',
+): boolean {
+  const answers = endpointAnswers(state, svc, path);
+  return (
+    answers.length > 0 &&
+    answers.every(
+      ({ pod, answer }) =>
+        ownedByDeployment(state, pod, deployment) && answer !== 'refused' && answer.status === 200,
+    )
   );
 }
 

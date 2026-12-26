@@ -1,10 +1,20 @@
 import { expect, it } from 'vitest';
 import { createState } from '../sim/state';
 import { dockerMachine, WEB_IMAGE } from '../content/world';
+import { sproutwiseImages } from '../content/images';
+import {
+  sproutApiDeployment,
+  sproutApiService,
+  sproutWebDeployment,
+  sproutWebNodePort,
+} from '../content/manifests';
+import { getObject } from '../sim/store';
 import {
   container,
+  deploymentServes,
   envOf,
   nodeReady,
+  serviceServesDeployment,
   publishes,
   publishesToNetwork,
   running,
@@ -113,4 +123,50 @@ it('selectedExactly judges each get pods -l / --selector by what it listed at th
     'kubectl label pod c app=web',
   ]);
   expect(selectedExactly(relabelled, ['c'])).toBe(false);
+});
+
+const sproutCluster = (apiUrl: string, extra: Record<string, string> = {}) =>
+  runLines(
+    createState({ seed: 3, images: sproutwiseImages() }),
+    [
+      ...['api.yaml', 'web.yaml', ...Object.keys(extra)].map((f) => `@write ${f}`),
+      ...['api.yaml', 'web.yaml', ...Object.keys(extra)].map((f) => `kubectl apply -f ${f}`),
+      '@wait 30',
+    ],
+    {
+      files: {
+        'api.yaml': sproutApiDeployment(2, '2.0'),
+        'web.yaml': sproutWebDeployment(2, '1.1', apiUrl),
+        ...extra,
+      },
+    },
+  ).state;
+
+it('deploymentServes needs every Pod to answer 200, including its upstream call', () => {
+  const svcs = { 'api-svc.yaml': sproutApiService() };
+  const good = sproutCluster('http://sprout-api', svcs);
+  expect(deploymentServes(good, 'sprout-web', 3000)).toBe(true);
+  expect(deploymentServes(good, 'sprout-api', 8080)).toBe(true);
+  expect(deploymentServes(good, 'sprout-api', 80)).toBe(false);
+  expect(deploymentServes(good, 'nope', 80)).toBe(false);
+  // No Service for the API: the website answers 502.
+  expect(deploymentServes(sproutCluster('http://sprout-api'), 'sprout-web', 3000)).toBe(false);
+});
+
+it('serviceServesDeployment checks every endpoint and leaves the RNG alone', () => {
+  const state = sproutCluster('http://sprout-api', {
+    'api-svc.yaml': sproutApiService(),
+    'web-svc.yaml': sproutWebNodePort(30080),
+  });
+  const rng = [...state.rng];
+  const web = getObject(state, 'Service', 'sprout-web')!;
+  expect(serviceServesDeployment(state, web, 'sprout-web')).toBe(true);
+  expect(serviceServesDeployment(state, web, 'sprout-api')).toBe(false);
+  expect(state.rng).toEqual(rng);
+  const wrongPort = sproutCluster('http://sprout-api', {
+    'web-svc.yaml': sproutWebNodePort().replace('targetPort: 3000', 'targetPort: 80'),
+  });
+  expect(
+    serviceServesDeployment(wrongPort, getObject(wrongPort, 'Service', 'sprout-web')!, 'sprout-web'),
+  ).toBe(false);
 });

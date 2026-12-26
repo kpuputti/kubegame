@@ -1,5 +1,5 @@
 import { tokenize } from '../../../cli/tokenize';
-import { deploymentReady, useAManifest } from '../../../lessons/goals';
+import { deploymentReady, ownedByDeployment, useAManifest } from '../../../lessons/goals';
 import { advanceBy, runLines } from '../../../lessons/scenario';
 import type { PuzzleDef } from '../../../lessons/types';
 import { normaliseImageRef } from '../../../sim/images';
@@ -34,19 +34,6 @@ spec:
 
 /** Theo's draft: the template's label doesn't match the selector. */
 const THEOS_DRAFT = manifest('sprout-website');
-
-/** Is this Pod owned (as controller) by a ReplicaSet that the sprout-web Deployment owns? */
-const ownedBySproutWeb = (state: SimState, podName: string): boolean => {
-  const pod = getObject(state, 'Pod', podName);
-  const rsRef = pod?.metadata.ownerReferences?.find((r) => r.controller && r.kind === 'ReplicaSet');
-  if (!rsRef) return false;
-  const rs = getObject(state, 'ReplicaSet', rsRef.name);
-  return (
-    rs?.metadata.ownerReferences?.some(
-      (r) => r.controller && r.kind === 'Deployment' && r.name === 'sprout-web',
-    ) ?? false
-  );
-};
 
 /** Live Pods running the website image, whatever their labels. */
 const webPods = (state: SimState) =>
@@ -141,7 +128,7 @@ export const puzzle: PuzzleDef = {
       label: 'Every Pod running the website image belongs to the Deployment (web-1 and api-2 are gone)',
       check: ({ state }) => {
         const pods = webPods(state);
-        return pods.length > 0 && pods.every((p) => ownedBySproutWeb(state, p.metadata.name));
+        return pods.length > 0 && pods.every((p) => ownedByDeployment(state, p, 'sprout-web'));
       },
     },
     {
