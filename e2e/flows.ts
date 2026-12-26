@@ -283,6 +283,8 @@ export const LESSON_06: LessonFlow = {
   steps: 4,
   solve: async (page) => {
     await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await typeCommand(page, 'kubectl describe pod sprout-api');
+    await expect(terminalOutput(page)).toContainText('sprot-api:1.0: not found');
     await replaceEditorText(page, POD_FIXED);
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'READY 1/1 (done)' })).toBeVisible({
