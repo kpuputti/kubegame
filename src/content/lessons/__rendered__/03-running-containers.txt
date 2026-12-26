@@ -1,0 +1,88 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+$ docker run -d --name api registry.sproutwise.example/sprout-api:1.1
+a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
+$ docker ps
+CONTAINER ID   IMAGE                                        COMMAND                  CREATED                  STATUS                  PORTS      NAMES
+a9fa6c9c0a4b   registry.sproutwise.example/sprout-api:1.1   "docker-entrypoint.s…"   Less than a second ago   Up Less than a second   8080/tcp   api
+$ docker logs api
+sprout-api 1.1 starting
+loaded 3 watering schedules
+listening on port 8080
+
+## Transcript 2
+
+$ docker run -d --name api registry.sproutwise.example/sprout-api:1.1
+a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
+$ curl http://localhost:8080
+curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server
+$ docker stop api
+api
+$ docker rm api
+api
+$ docker run -d --name api -p 8080:8080 registry.sproutwise.example/sprout-api:1.1
+03848663029f5f50b42a8a636793b67ac14f2bdf85dd98163e14e2680393a659
+$ docker ps
+CONTAINER ID   IMAGE                                        COMMAND                  CREATED                  STATUS                  PORTS                                         NAMES
+03848663029f   registry.sproutwise.example/sprout-api:1.1   "docker-entrypoint.s…"   Less than a second ago   Up Less than a second   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp   api
+$ curl http://localhost:8080
+{"status":"ok","plants":3}
+
+## Transcript 3
+
+$ docker run -d --name web -p 80:3000 registry.sproutwise.example/sprout-web:1.0
+a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
+… 3 seconds later
+$ docker ps
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+$ docker ps -a
+CONTAINER ID   IMAGE                                        COMMAND                  CREATED         STATUS                     PORTS     NAMES
+a9fa6c9c0a4b   registry.sproutwise.example/sprout-web:1.0   "docker-entrypoint.s…"   3 seconds ago   Exited (1) 3 seconds ago             web
+$ docker logs web
+error: API_URL is not set. Set it to the address of sprout-api.
+
+## Transcript 4
+
+$ docker run -d --name web -p 80:3000 registry.sproutwise.example/sprout-web:1.0
+a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
+… 3 seconds later
+$ docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 registry.sproutwise.example/sprout-web:1.0
+docker: Error response from daemon: Conflict. The container name "/web" is already in use by container "a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6". You have to remove (or rename) that container to be able to reuse that name.
+
+Run 'docker run --help' for more information
+$ docker rm web
+web
+$ docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 registry.sproutwise.example/sprout-web:1.0
+03848663029f5f50b42a8a636793b67ac14f2bdf85dd98163e14e2680393a659
+$ docker logs web
+sprout-web 1.0 starting
+using API at http://pebble:8080
+listening on port 3000
+$ curl http://localhost
+<!doctype html><title>Sproutwise</title><h1>Your plants</h1><script src="/config.js"></script>
+
+## DockerView 1
+
+Images: registry.sproutwise.example/sprout-api:1.1 (1 layer blocks), registry.sproutwise.example/sprout-web:1.0 (1 layer blocks). Containers: api running on 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, web running on 0.0.0.0:80->3000/tcp, [::]:80->3000/tcp.
+
+## Puzzle start state
+
+$ docker ps -a
+CONTAINER ID   IMAGE                                        COMMAND                  CREATED             STATUS                         PORTS      NAMES
+21e8cd787324   registry.sproutwise.example/sprout-web:1.0   "docker-entrypoint.s…"   About an hour ago   Exited (1) About an hour ago              web
+6beda35ff734   registry.sproutwise.example/sprout-api:1.1   "docker-entrypoint.s…"   About an hour ago   Up About an hour               8080/tcp   api
+$ docker logs web
+error: API_URL is not set. Set it to the address of sprout-api.
+$ docker logs api
+sprout-api 1.1 starting
+loaded 3 watering schedules
+listening on port 8080
+
+## Quiz outcomes
+
+no-publish: the simulation ends with option "refused"
+crash-ps: the simulation ends with option "gone"
+fix-env: the starting command prints:
+23a40d35fa39208c2719602baff21d97c66970d41099a1411ab66195cd03d9fb

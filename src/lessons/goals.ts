@@ -76,3 +76,18 @@ export function container(state: SimState, name: string): DockerContainer | unde
 export function finishedOk(c: DockerContainer | undefined): boolean {
   return c?.state === 'exited' && (c.exitCode ?? 0) === 0;
 }
+
+export function running(c: DockerContainer | undefined): boolean {
+  return c?.state === 'running';
+}
+
+/** The container publishes `containerPort` on host port `hostPort` (any host address). */
+export function publishes(c: DockerContainer | undefined, hostPort: number, containerPort: number): boolean {
+  return !!c?.ports.some((p) => p.hostPort === hostPort && p.containerPort === containerPort);
+}
+
+/** The value of an environment variable in the container (image ENV or -e), if set. */
+export function envOf(c: DockerContainer | undefined, name: string): string | undefined {
+  const entry = c?.env.findLast((e) => e.startsWith(`${name}=`));
+  return entry?.slice(name.length + 1);
+}

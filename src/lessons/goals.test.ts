@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { createState } from '../sim/state';
-import { useAManifest } from './goals';
+import { dockerMachine, WEB_IMAGE } from '../content/world';
+import { container, envOf, publishes, running, useAManifest } from './goals';
 import { runLines } from './scenario';
 
 const POD = `apiVersion: v1
@@ -33,4 +34,16 @@ it('useAManifest allows apply, reads, deletes and failed commands', () => {
 
 it('useAManifest flags a successful imperative change', () => {
   expect(broken(['kubectl run web --image=nginx:1.27'])).toMatch(/changed the cluster without a manifest/);
+});
+
+it('Docker helpers read a container: running, published ports, env', () => {
+  const { state } = runLines(dockerMachine(1, undefined, { apps: true }), [
+    `docker run -d --name web -p 8000:3000 -e API_URL=http://a -e API_URL=http://b ${WEB_IMAGE}`,
+  ]);
+  const web = container(state, 'web');
+  expect(running(web)).toBe(true);
+  expect(publishes(web, 8000, 3000)).toBe(true);
+  expect(publishes(web, 3000, 3000)).toBe(false);
+  expect(envOf(web, 'API_URL')).toBe('http://b');
+  expect(envOf(web, 'MISSING')).toBeUndefined();
 });

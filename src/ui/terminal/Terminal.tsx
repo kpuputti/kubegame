@@ -33,6 +33,8 @@ export function Terminal({ session, cwd = '~/workspace', autoFocus = false, clas
   const scrollRef = useRef<HTMLDivElement>(null);
   const typingRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const revealTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  // Lines entered while a slow command's output is still playing: run in order afterwards (type-ahead).
+  const typeAhead = useRef<string[]>([]);
   // After Escape, the next Tab leaves the terminal instead of completing (no keyboard trap).
   const tabLeaves = useRef(false);
   const inputId = useId();
@@ -106,6 +108,14 @@ export function Terminal({ session, cwd = '~/workspace', autoFocus = false, clas
     [session, startReveal],
   );
 
+  // Type-ahead: once the output has finished playing, run the next queued line.
+  useEffect(() => {
+    if (reveal !== null) return;
+    const next = typeAhead.current.shift();
+    if (next !== undefined) runLine(next);
+    // snap.entries: a queued line that finished at once (no output to play) still triggers the next one.
+  }, [reveal, runLine, snap.entries]);
+
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     const history = session.commandHistory();
     const leaving = tabLeaves.current;
@@ -117,9 +127,14 @@ export function Terminal({ session, cwd = '~/workspace', autoFocus = false, clas
     }
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (reveal) return;
       const line = input;
       setInput('');
+      if (reveal) {
+        clearInterval(typingRef.current);
+        setHistoryIndex(null);
+        typeAhead.current.push(line);
+        return;
+      }
       runLine(line);
     } else if (e.key === 'Tab') {
       e.preventDefault();
@@ -240,7 +255,6 @@ export function Terminal({ session, cwd = '~/workspace', autoFocus = false, clas
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
-            readOnly={reveal !== null}
           />
         </div>
         <p id={helpId} className="visually-hidden">

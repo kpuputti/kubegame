@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test } from 'vitest';
 import { createState } from '../../sim/state';
+import { dockerMachine, API_IMAGE } from '../../content/world';
 import { SimSession } from '../sim/session';
 import { Terminal } from './Terminal';
 
@@ -53,4 +54,27 @@ test('up arrow recalls history', async () => {
   await user.type(input, 'kubectl get pods{Enter}');
   await user.keyboard('{ArrowUp}');
   expect(input).toHaveProperty('value', 'kubectl get pods');
+});
+
+// Regression: lines typed while a slow command's output was still playing (docker stop: 10 s) were lost.
+test('keeps lines typed while output is still playing and runs them afterwards', async () => {
+  const session = new SimSession(dockerMachine(1, undefined, { apps: true, pulled: [API_IMAGE] }));
+  render(<Terminal session={session} autoFocus />);
+  const input = screen.getByRole('textbox', { name: 'Terminal input' });
+  const user = userEvent.setup();
+  await user.type(input, `docker run -d --name api ${API_IMAGE}{Enter}`);
+  await user.type(input, 'docker stop api{Enter}');
+  await user.type(input, 'docker rm api{Enter}');
+  await user.type(input, 'docker ps -a{Enter}');
+  await waitFor(
+    () =>
+      expect(session.commandHistory()).toEqual([
+        `docker run -d --name api ${API_IMAGE}`,
+        'docker stop api',
+        'docker rm api',
+        'docker ps -a',
+      ]),
+    { timeout: 5000 },
+  );
+  expect(session.state.docker!.containers).toEqual([]);
 });
