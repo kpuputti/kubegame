@@ -132,7 +132,7 @@ Applies to every lesson in M6–M10.
 ## M9: Workloads
 
 - [x] Lesson 7: Labels and selectors (definition of done).
-- [ ] Lesson 8: ReplicaSets and Deployments (definition of done).
+- [x] Lesson 8: ReplicaSets and Deployments (definition of done).
 - [ ] Lesson 9: Scaling and rolling updates (definition of done).
 - [ ] **Gate**: playthrough of lessons 6→9 in sequence.
 
