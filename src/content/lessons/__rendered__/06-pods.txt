@@ -102,6 +102,21 @@ $ kubectl logs hello
 
 ## Transcript 4
 
+$ kubectl run crashy --image=busybox:1.37 -- sh -c 'echo starting; exit 1'
+pod/crashy created
+… 5 seconds later
+$ kubectl get pods
+NAME     READY   STATUS   RESTARTS     AGE
+crashy   0/1     Error    1 (2s ago)   5s
+… 4 minutes 45 seconds later
+$ kubectl get pods
+NAME     READY   STATUS             RESTARTS        AGE
+crashy   0/1     CrashLoopBackOff   5 (2m11s ago)   4m50s
+$ kubectl logs crashy --previous
+starting
+
+## Transcript 5
+
 $ kubectl run oops --image=nginx:1.27-typo
 pod/oops created
 … 40 seconds later
@@ -165,17 +180,6 @@ Events:
   Normal   BackOff    1s (x3 over 33s)  kubelet            spec.containers{oops}: Back-off pulling image "nginx:1.27-typo"
   Warning  Failed     1s (x3 over 33s)  kubelet            spec.containers{oops}: Error: ImagePullBackOff
 
-## Transcript 5
-
-$ kubectl run crashy --image=busybox:1.37 -- sh -c 'echo starting; exit 1'
-pod/crashy created
-… 4 minutes 50 seconds later
-$ kubectl get pods
-NAME     READY   STATUS             RESTARTS        AGE
-crashy   0/1     CrashLoopBackOff   5 (2m11s ago)   4m50s
-$ kubectl logs crashy --previous
-starting
-
 ## Transcript 6
 
 --- hello.yaml ---
@@ -198,6 +202,29 @@ pod/hello unchanged
 $ kubectl get pods
 NAME    READY   STATUS    RESTARTS   AGE
 hello   1/1     Running   0          20s
+
+## Transcript 7
+
+--- hello.yaml ---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello
+spec:
+  containers:
+    - name: hello
+      image: nginx:1.27
+---
+$ kubectl apply -f hello.yaml
+pod/hello created
+… 20 seconds later
+✎ edit hello.yaml: nginx:1.27 → nginx:1.28
+$ kubectl apply -f hello.yaml
+pod/hello configured
+… 20 seconds later
+$ kubectl get pods
+NAME    READY   STATUS    RESTARTS      AGE
+hello   1/1     Running   1 (19s ago)   40s
 
 ## Puzzle start state
 

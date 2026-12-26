@@ -80,3 +80,40 @@ per sim second (a 5-minute scenario took 36s; now capped at about 6s, test).
 
 The review rendering is now a committed file snapshot,
 `src/content/lessons/__rendered__/06-pods.txt`, produced by the lesson tests.
+
+## Round 3 (final)
+
+### Technical reviewer: 0 critical, 1 major, 8 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | No "Simplified" callout for container commands, though the lesson passes one after `--` (SIMPLIFICATIONS "Container processes"). | Callout after the crashy example: only a few shell commands are understood; an unknown one keeps running quietly, where a real container would fail to start. |
+| 2 | minor | Error vs CrashLoopBackOff timing differs between versions (fixture from a v1.37 server). | Wording no longer depends on timing: right after an exit STATUS *can* show `Error`; while the kubelet waits it shows `CrashLoopBackOff`. Both are true on every version. No v1.38 kind node image is available locally to check further. |
+| 3 | minor | Pending explanation in crash-phase too narrow. | "still getting its containers set up, such as waiting for a node or an image". |
+| 4 | minor | Labels can change on a Pod too. | "one of the few fields in a Pod's `spec` you can change". |
+| 5 | minor | ImagePullBackOff cap is compiled in, not a default. | Dropped "by default" there; kept it for CrashLoopBackOff. |
+| 6 | minor | Images callout implies any nginx tag works. | Names tags (`nginx:1.27`, `busybox:1.37`) and says "images and tags". |
+| 7 | minor | Event term mixes a reason with a message. | Reasons `Scheduled` and `Failed`, each explained. |
+| 8 | minor | containerPort reachability needs the app to listen on all addresses. | Added "as long as the app listens on all addresses (most do)". |
+| 9 | minor | No explanation yet of the worker-only cluster. | Deferred to lesson 5 (M7), which owns that callout; lesson 6's prerequisite becomes lesson 5 then (DECISIONS). Nothing in lesson 6 is false meanwhile. |
+
+### Learner reviewer: 0 critical, 2 major, 12 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | Step 3 overloaded. | DESIGN caps lessons at 4 steps, so instead of splitting, the crash-loop example and `logs --previous` moved into step 2 next to `logs`. Step 3 is now image pull failure plus phase/state/STATUS, comparing both examples. |
+| 2 | major | "kubelet restarts containers" vs "nobody replaces a deleted Pod" seems contradictory. | New sentence after the crash example (restarting a container inside the same Pod is not replacing a Pod), and the delete quiz's "new" explanation says the same. |
+| 3 | minor | Show `Error` before CrashLoopBackOff. | Crashy transcript now shows `get pods` after 5s (`Error`) and after 4m50s (`CrashLoopBackOff`). |
+| 4 | minor | `7s (x3 over 39s)` half explained. | Fully explained (count, first, most recent). |
+| 5 | minor | `nginx` short for `docker.io/library/nginx`. | One-sentence aside in step 2. |
+| 6 | minor | Link `--` to `docker run`; explain `sh -c`. | Both explained (args replace CMD; busybox has no entrypoint). |
+| 7 | minor | Why `--previous` is needed. | Plain `logs` shows the current container, which may have just started or not be running. |
+| 8 | minor | IP highlight hit the `IPs:` list line. | Highlight now matches the top-level `IP:` line only. |
+| 9 | minor | `key: value` unexplained; fix-missing-image prompt vague. | Sentence added; prompt says to add the missing line to the container. |
+| 10 | minor | No example of `configured`. | New transcript directive `@edit <file> <old> -> <new>` (tested); the "Changing a Pod" section shows apply → edit → `configured` → RESTARTS 1. |
+| 11 | minor | "exists only inside the cluster" unclear. | "isn't written down anywhere except in the cluster". |
+| 12 | minor | "registries" plural. | Callout says the simulator's registries, and that each words the error differently. |
+| 13 | minor | "applied" in the story is jargon before it's taught. | "sent it to the cluster". |
+| 14 | minor | kubectl never introduced. | Step 2 opens with what kubectl is. |
+
+All critical and major findings across three rounds are fixed. Nothing goes to BLOCKED.md.

@@ -34,12 +34,12 @@ export const meta: LessonMeta = {
     {
       term: 'Event',
       definition:
-        'A short record of something that happened to an object, such as "Scheduled" or "Failed to pull image". kubectl describe lists them at the bottom.',
+        'A short record of something that happened to an object, with a reason such as Scheduled (the Pod was placed on a node) or Failed (an image could not be pulled). kubectl describe lists them at the bottom.',
     },
     {
       term: 'ImagePullBackOff',
       definition:
-        'A container is waiting because its image could not be pulled. The kubelet keeps retrying, waiting longer each time (up to 5 minutes by default).',
+        'A container is waiting because its image could not be pulled. The kubelet keeps retrying, waiting longer each time (up to 5 minutes).',
     },
     {
       term: 'CrashLoopBackOff',

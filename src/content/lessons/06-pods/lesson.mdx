@@ -1,6 +1,6 @@
 <Story>
   <Line who="rosa">Kit says the cluster is ready! Can sprout-api move in today? I may have already told the investors.</Line>
-  <Line who="theo">The image is in the team registry. I wrote a YAML file for it and applied it, but sprout-api just sits there and never starts.</Line>
+  <Line who="theo">The image is in the team registry. I wrote a YAML file for it and sent it to the cluster, but sprout-api just sits there and never starts.</Line>
   <Line who="pebble">still serving sprout-api. fan noise: new and interesting</Line>
   <Line who="kit">Kubernetes never runs a container on its own: it wraps it in a Pod. Learn to read a Pod and Theo's mystery will solve itself.</Line>
 </Story>
@@ -29,7 +29,7 @@ So who makes the new Pod? In this lesson, nobody: you create Pods by hand, and a
 
 <Step id="run-and-look" title="Run a Pod and look inside">
 
-`kubectl run` creates a single Pod from an image. Then `kubectl get pods` lists your Pods. (Each terminal example in this lesson starts from a fresh, empty cluster.)
+`kubectl` is the command-line tool that talks to the cluster's API server. `kubectl run` creates a single Pod from an image, and `kubectl get pods` lists your Pods. (Each terminal example in this lesson starts from a fresh, empty cluster.)
 
 <Transcript
   lines={['kubectl run hello --image=nginx:1.27', 'kubectl get pods', '@wait 20', 'kubectl get pods', 'kubectl get pods -o wide']}
@@ -45,11 +45,13 @@ The columns:
 
 Add `-o wide` to also see the Pod's own IP address and the node it runs on.
 
+As with `docker run`, `nginx:1.27` is short for `docker.io/library/nginx:1.27`: the `nginx` image with the tag `1.27`, from Docker Hub.
+
 For the full story, use `kubectl describe pod`:
 
 <Transcript
   lines={['kubectl run hello --image=nginx:1.27', '@wait 20', 'kubectl describe pod hello']}
-  highlight={['Node:', 'Status:', '  IP:', 'State:', 'Restart Count:', 'Events:']}
+  highlight={['Node:', 'Status:', 'IP:          ', 'State:', 'Restart Count:', 'Events:']}
   caption="kubectl describe shows the Pod's details, its container and its events."
 />
 
@@ -65,6 +67,25 @@ When a Pod misbehaves, the events are the first place to look.
 To see what the app itself printed, use `kubectl logs`. It shows what the container wrote to its standard output and standard error:
 
 <Transcript lines={['kubectl run hello --image=nginx:1.27', '@wait 20', 'kubectl logs hello']} caption="nginx's startup messages. The last lines say it started its worker processes: it's ready for requests." />
+
+### When a container keeps exiting
+
+Some containers start and then keep exiting. Here's one. Everything after `--` becomes the container's arguments. Like the words after the image name in `docker run`, they replace the image's default `CMD`, and since `busybox` has no entrypoint, here they are the whole command. `sh -c '…'` runs a small shell script: it prints a line and exits with code 1, an error.
+
+<Transcript
+  lines={["kubectl run crashy --image=busybox:1.37 -- sh -c 'echo starting; exit 1'", '@wait 5', 'kubectl get pods', '@wait 285', 'kubectl get pods', 'kubectl logs crashy --previous']}
+  caption="A container that exits with an error is restarted again and again."
+/>
+
+The kubelet restarts the container each time it exits, waiting longer each time (up to 5 minutes). Right after an exit STATUS can show `Error`, the reason the container stopped. While the kubelet waits before the next restart it shows `CrashLoopBackOff`.
+
+Plain `kubectl logs` shows the current container, which may have only just started or may not be running at all. `--previous` shows what the container printed before it last stopped, which is usually where the error is.
+
+This is the kubelet restarting a container **inside the same Pod**, on the same node. It's not the same as replacing a Pod: if the Pod itself is deleted, nothing makes a new one.
+
+<Callout kind="simplified">
+The simulator understands only a few shell commands, such as `echo`, `sleep`, `exit` and `printenv`. A command it doesn't know keeps running quietly; on a real cluster the container would fail to start.
+</Callout>
 
 </Step>
 
@@ -83,17 +104,17 @@ There are no logs, because the container never ran. The events tell the story in
 - **ErrImagePull** means a pull attempt has just failed.
 - **ImagePullBackOff** means the kubelet is waiting before it tries again. Each wait is longer than the last, up to 5 minutes.
 
-In the events, `(x3 over 39s)` means the same thing happened 3 times in the last 39 seconds.
+In the events, an age such as `7s (x3 over 39s)` means the event has happened 3 times: first 39 seconds ago, and most recently 7 seconds ago.
 
 Kubernetes keeps retrying until you fix the image or delete the Pod. It can't know that the image will never appear.
 
 <Callout kind="simplified">
-The simulator's registry only has the images this course uses, such as `nginx`, `busybox`, `alpine` and Sproutwise's own. Any other image fails to pull, as a misspelt one would on a real cluster. (The exact error message depends on the registry.)
+The simulator's registries only have the images and tags this course uses, such as `nginx:1.27`, `busybox:1.37`, `alpine` and Sproutwise's own. Any other image or tag fails to pull, as a misspelt one would on a real cluster. (Each registry words the error a little differently.)
 </Callout>
 
 ### Phase, container state and STATUS
 
-`describe` showed `Status: Pending`, but `get pods` showed `ImagePullBackOff`. They answer different questions.
+`describe` showed `Status: Pending`, but `get pods` showed `ImagePullBackOff`. For `crashy` in the last step, `get pods` showed `CrashLoopBackOff`. These answer different questions.
 
 A Pod's **phase** (`Status` in `describe`, except while the Pod is being deleted) is a one-word summary of where the whole Pod is in its life:
 
@@ -106,22 +127,15 @@ A Pod can also end as `Succeeded` (all containers finished successfully and won'
 
 Each **container** also has its own state: `Waiting` (with a reason, such as `ContainerCreating` or `ImagePullBackOff`), `Running`, or `Terminated` (with a reason, such as `Completed` or `Error`, and an exit code).
 
-The **STATUS** column in `kubectl get pods` is kubectl's best one-word summary. It shows the phase unless a container has something more useful to report, such as a waiting reason or the reason it stopped. While a Pod is being deleted it shows `Terminating`. So `ImagePullBackOff` is the container's waiting reason, and because the container has never run, the Pod's phase is still `Pending`.
+The **STATUS** column in `kubectl get pods` is kubectl's best one-word summary. It shows the phase unless a container has something more useful to report, such as a waiting reason or the reason it stopped. While a Pod is being deleted it shows `Terminating`.
 
-One more you'll meet often is a container that starts and then keeps exiting. Everything after `--` is handed to the container as its arguments; for the small `busybox` image that means "run this shell command instead". It prints a line and exits with code 1, an error:
-
-<Transcript
-  lines={["kubectl run crashy --image=busybox:1.37 -- sh -c 'echo starting; exit 1'", '@wait 290', 'kubectl get pods', 'kubectl logs crashy --previous']}
-  caption="A container that exits with an error is restarted again and again."
-/>
-
-The kubelet restarts the container each time it exits, waiting longer each time (up to 5 minutes). STATUS shows `Error` after each exit and, once the waits get long, `CrashLoopBackOff`. The Pod's phase stays `Running` throughout, because the container keeps being restarted. `kubectl logs --previous` shows what the container printed before it last stopped.
+So `ImagePullBackOff` is the container's waiting reason, and because the container has never run, the Pod's phase is still `Pending`. `CrashLoopBackOff` is also a waiting reason, but that container has run, and the kubelet keeps restarting it, so the Pod stays `Running`.
 
 </Step>
 
 <Step id="manifest" title="Your first manifest">
 
-`kubectl run` is handy for a quick try, but what you asked for then exists only inside the cluster. A <Term>manifest</Term> is a file that describes the object you want. You can keep it next to your code, review changes to it, and apply it again whenever you like. It's the desired state from lesson 4, written down.
+`kubectl run` is handy for a quick try, but what you asked for isn't written down anywhere except in the cluster. A <Term>manifest</Term> is a file that describes the object you want. You can keep it next to your code, review changes to it, and apply it again whenever you like. It's the desired state from lesson 4, written down.
 
 A Pod manifest is written in YAML. Here is `hello.yaml`, and what happens when you apply it:
 
@@ -135,18 +149,24 @@ A Pod manifest is written in YAML. Here is `hello.yaml`, and what happens when y
 Most objects, Pods included, live in a namespace: a named group of objects inside the cluster. Real clusters have several. The simulator has only `default`, which is where your Pods go unless you say otherwise.
 </Callout>
 
-Indentation shows what belongs inside what, and `-` starts an item in a list. `metadata.name` means the `name` inside `metadata`, and error messages call the first container `containers[0]`. Line by line:
+Each line is a `key: value` pair. Indentation shows what belongs inside what, and `-` starts an item in a list. `metadata.name` means the `name` inside `metadata`, and error messages call the first container `containers[0]`. Line by line:
 
 - `apiVersion: v1` and `kind: Pod`: what kind of object this is. Pods are one of Kubernetes' built-in kinds, and their API version is `v1`.
 - `metadata.name`: the Pod's name. Two Pods can't share a name in the same namespace.
 - `spec`: what you want. Here, a list of `containers`, each with a `name` and an `image`.
-- `containerPort: 80` notes which port the app listens on. It's mostly documentation: other Pods can reach the app on its ports either way.
+- `containerPort: 80` notes which port the app listens on. It's mostly documentation: other Pods can reach the app on its ports either way, as long as the app listens on all addresses (most do).
 
 `kubectl apply -f` sends the manifest to the API server. The first time it creates the Pod. The second time nothing has changed, so it reports `unchanged`.
 
 ### Changing a Pod
 
-The container **image** is one of the few things you can change on an existing Pod. Change it in the manifest and apply again: kubectl reports `configured`, and the kubelet restarts the container with the new image. If the old image was failing to pull, the new one is tried straight away.
+The container **image** is one of the few fields in a Pod's `spec` you can change on an existing Pod. Change it in the manifest and apply again: kubectl reports `configured`, and the kubelet restarts the container with the new image. If the old image was failing to pull, the new one is tried straight away.
+
+<Transcript
+  files={{ 'hello.yaml': 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: hello\nspec:\n  containers:\n    - name: hello\n      image: nginx:1.27\n' }}
+  lines={['kubectl apply -f hello.yaml', '@wait 20', '@edit hello.yaml nginx:1.27 -> nginx:1.28', 'kubectl apply -f hello.yaml', '@wait 20', 'kubectl get pods']}
+  caption="Changing the image: configured, and the container restarts once with nginx 1.28."
+/>
 
 Most other changes, such as a port, are refused (`Forbidden: pod updates may not change fields other than ...`). Then delete the Pod, which stops its containers first, and apply the manifest again:
 

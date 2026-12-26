@@ -25,3 +25,23 @@ test('shows commands with simulator output, waits, files and highlighted lines',
   expect(marks).toHaveLength(1);
   expect(marks[0]!.textContent).toMatch(/^hello\s+1\/1\s+Running/);
 });
+
+test('shows an @edit as a note between commands', () => {
+  render(
+    <Transcript
+      files={{
+        'hello.yaml':
+          'apiVersion: v1\nkind: Pod\nmetadata:\n  name: hello\nspec:\n  containers:\n    - name: hello\n      image: nginx:1.27\n',
+      }}
+      lines={[
+        'kubectl apply -f hello.yaml',
+        '@edit hello.yaml nginx:1.27 -> nginx:1.28',
+        'kubectl apply -f hello.yaml',
+      ]}
+      caption="Changing the image"
+    />,
+  );
+  const session = screen.getByRole('group', { name: 'Changing the image' });
+  expect(session.textContent).toContain('edit hello.yaml: nginx:1.27 → nginx:1.28');
+  expect(session.textContent).toContain('pod/hello configured');
+});

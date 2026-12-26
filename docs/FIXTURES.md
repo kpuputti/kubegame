@@ -55,6 +55,22 @@ node image `kindest/node:v1.37.0` (no v1.38 kind node image existed when
 captured; kubectl v1.38 against a v1.37 server is within the supported
 version skew), Docker Engine 29.10.2 (BuildKit, containerd image store).
 
+## Hand-captured fixtures
+
+A lesson's real-world check sometimes needs behaviour the script doesn't
+capture. Those fixtures are captured by hand on the same kind cluster
+(`kind create cluster --name kubegame --image kindest/node:v1.37.0`, one
+node; every kubectl call with `--context kind-kubegame`), written in the
+same block format with a header saying they were captured by hand and what
+they show, and replayed in `playStory` like the others. Differences that
+come from the one-node cluster (node names, which images were already
+pulled, event order) go in `kubectlKnownDifferences.ts`.
+
+- `pod-image-change.txt` (lesson 6): fixing the image of a Pod in pull
+  back-off, and changing the image of a running Pod.
+- `pod-bad-repo.txt` (lesson 6): a misspelt Docker Hub repository
+  (`pull access denied`).
+
 ## Normalisation
 
 Golden tests (`src/cli/golden/`) normalise both real and simulated output

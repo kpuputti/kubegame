@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { buildTranscript, waitLabel } from '../../../lessons/transcript';
+import { buildTranscript, editLabel, waitLabel } from '../../../lessons/transcript';
 import styles from './Transcript.module.css';
 
 export interface TranscriptProps {
-  /** Commands, or `@wait <seconds>` to let sim time pass. Output comes from the simulator. */
+  /** Commands, `@wait <seconds>` or `@edit <file> <old> -> <new>`. Output comes from the simulator. */
   lines: string[];
   /** Files in the working directory (shown above the session), e.g. a manifest to apply. */
   files?: Record<string, string>;
@@ -56,6 +56,10 @@ export function Transcript({ lines, files, seed, nodes, caption, highlight = [] 
           e.kind === 'wait' ? (
             <p key={i} className={styles.wait}>
               … {waitLabel(e.seconds)}
+            </p>
+          ) : e.kind === 'edit' ? (
+            <p key={i} className={styles.wait}>
+              ✎ {editLabel(e)}
             </p>
           ) : (
             <div key={i} className={styles.entry}>

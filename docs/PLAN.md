@@ -112,8 +112,8 @@ Applies to every lesson in M6–M10.
 
 ## M6: Vertical slice: lesson 6 (Pods)
 
-- [ ] Lesson 6 meets the Lesson definition of done.
-- [ ] Retro: write down anything in the framework that was awkward, fix it now before more lessons exist.
+- [x] Lesson 6 meets the Lesson definition of done.
+- [x] Retro: write down anything in the framework that was awkward, fix it now before more lessons exist.
 - [ ] **Gate**: all of the above; demo lesson removed.
 
 ## M7: Container lessons

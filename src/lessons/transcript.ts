@@ -8,7 +8,9 @@ import type { SimState } from '../sim/types';
 import { advanceBy } from './scenario';
 
 export type TranscriptEntry =
-  { kind: 'command'; command: string; output: string; exitCode: number } | { kind: 'wait'; seconds: number };
+  | { kind: 'command'; command: string; output: string; exitCode: number }
+  | { kind: 'wait'; seconds: number }
+  | { kind: 'edit'; file: string; from: string; to: string };
 
 export interface TranscriptOptions {
   seed?: number;
@@ -19,8 +21,12 @@ export interface TranscriptOptions {
 }
 
 const WAIT = /^@wait\s+(\d+)$/;
+const EDIT = /^@edit\s+(\S+)\s+(.+?)\s+->\s+(.+)$/;
 
-/** Lines are commands, or `@wait <seconds>` to let sim time pass. */
+/**
+ * Lines are commands, `@wait <seconds>` to let sim time pass, or
+ * `@edit <file> <old> -> <new>` to change text in a working-directory file.
+ */
 export function buildTranscript(
   lines: readonly string[],
   options: TranscriptOptions = {},
@@ -38,6 +44,16 @@ export function buildTranscript(
       const seconds = Number(wait[1]);
       state = advanceBy(state, seconds);
       entries.push({ kind: 'wait', seconds });
+      continue;
+    }
+    const edit = EDIT.exec(line.trim());
+    if (edit) {
+      const [, file, from, to] = edit as unknown as [string, string, string, string];
+      const content = state.files[file];
+      if (content === undefined || !content.includes(from))
+        throw new Error(`@edit: ${file} has no "${from}" to replace`);
+      state = { ...state, files: { ...state.files, [file]: content.replace(from, to) } };
+      entries.push({ kind: 'edit', file, from, to });
       continue;
     }
     const r = runCommand(line, { state });
@@ -61,6 +77,11 @@ export function formatDuration(seconds: number): string {
     ...(s || !m ? [`${s} second${s === 1 ? '' : 's'}`] : []),
   ];
   return parts.join(' ');
+}
+
+/** "edit hello.yaml: nginx:1.27 → nginx:1.28". */
+export function editLabel(e: { file: string; from: string; to: string }): string {
+  return `edit ${e.file}: ${e.from} → ${e.to}`;
 }
 
 /** "30 seconds later", "4 minutes 20 seconds later". */

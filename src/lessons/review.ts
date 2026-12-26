@@ -6,7 +6,7 @@
 import { runCommand } from '../cli/run';
 import { applyFix } from './scenario';
 import { predictOutcome } from './testing';
-import { buildTranscript, waitLabel } from './transcript';
+import { buildTranscript, editLabel, waitLabel } from './transcript';
 import type { PuzzleDef, QuizDef } from './types';
 
 /** Evaluate a JS literal from lesson.mdx props (arrays and objects of strings). Test-only. */
@@ -27,7 +27,13 @@ export function renderForReview(source: string, puzzle: PuzzleDef, quiz: QuizDef
     for (const [name, content] of Object.entries(files ?? {}))
       out.push(`--- ${name} ---`, content.trimEnd(), '---');
     for (const e of buildTranscript(lines, files ? { files } : {})) {
-      out.push(e.kind === 'wait' ? `… ${waitLabel(e.seconds)}` : `$ ${e.command}\n${e.output}`);
+      out.push(
+        e.kind === 'wait'
+          ? `… ${waitLabel(e.seconds)}`
+          : e.kind === 'edit'
+            ? `✎ ${editLabel(e)}`
+            : `$ ${e.command}\n${e.output}`,
+      );
     }
     out.push('');
   }

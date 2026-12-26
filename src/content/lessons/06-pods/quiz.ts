@@ -81,7 +81,7 @@ export const quiz: QuizDef = {
           id: 'new',
           text: 'A new hello Pod, freshly started',
           explanation:
-            "That's what a controller would do, but a Pod made with kubectl run has no controller watching over it.",
+            "That's what a controller would do, but a Pod made with kubectl run has no controller watching over it. The kubelet restarts crashed containers inside a Pod, but it never recreates a deleted Pod.",
         },
         {
           id: 'terminating',
@@ -129,7 +129,7 @@ export const quiz: QuizDef = {
           id: 'pending',
           text: 'Pending',
           explanation:
-            'Pending is for a Pod whose containers have not run yet. This one has started many times.',
+            'Pending is for a Pod that is still getting its containers set up, such as waiting for a node or an image. This one has started many times.',
         },
       ],
       outcome: (state) => (getObject(state, 'Pod', 'crashy')?.status.phase ?? 'gone').toLowerCase(),
@@ -139,7 +139,7 @@ export const quiz: QuizDef = {
       kind: 'fix',
       mode: 'yaml',
       prompt:
-        'Theo wrote this manifest for a `notes` Pod that should run `nginx:1.27`. `kubectl apply` rejects it with `The Pod "notes" is invalid: spec.containers[0].image: Required value`. Fix it so the Pod starts.',
+        'Theo wrote this manifest for a `notes` Pod that should run `nginx:1.27`. `kubectl apply` rejects it with `The Pod "notes" is invalid: spec.containers[0].image: Required value`. Add the missing line to the container so the Pod starts.',
       stepRef: 'manifest',
       setup: () => createState({ seed: 63 }),
       file: 'notes.yaml',

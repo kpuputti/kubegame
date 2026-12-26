@@ -45,10 +45,11 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Lesson gate playthroughs run as Playwright specs with screenshots, because the DevTools MCP is disconnected in this session. They are also the lesson's e2e test (definition of done, step 6).
 - Lesson 6 has no prerequisites until lesson 5 exists (M8); set it to `05-…` then. Built first as the M6 vertical slice.
 - Sproutwise's images live on a fictional team registry `registry.sproutwise.example` (reserved `.example` domain, `src/content/images.ts`). It behaves like a plain registry: an unknown image is `not found`.
-- Explainer output comes from the simulator, never hand-written: `<Transcript lines={[…]} files={{…}} highlight={[…]} />` runs the lines on a fresh seeded cluster (`@wait N` lets time pass) and can highlight lines in long output. Output therefore always matches the golden-tested sim.
+- Explainer output comes from the simulator, never hand-written: `<Transcript lines={[…]} files={{…}} highlight={[…]} />` runs the lines on a fresh seeded cluster (`@wait N` lets time pass; `@edit <file> <old> -> <new>` changes a working-directory file and shows a note, so an apply → edit → apply flow needs no hand-written output) and can highlight lines in long output. Output therefore always matches the golden-tested sim.
 - MDX uses remark-gfm, so lessons can use Markdown tables.
 - Puzzle solutions and `runLines` accept `@wait N`, so a reference solution can wait for the cluster (e.g. read logs once a Pod runs).
 - The `useAManifest` rule (and lesson 6's own rule) allows deletes and ignores failed commands: deleting and re-applying is a manifest workflow, and a rejected command changed nothing.
 - Predict-the-outcome play-outs take at most about 6 seconds (several sim seconds per frame for long scenarios), so a 5-minute scenario doesn't keep the learner waiting.
 - Lesson 6's real-world check needed two behaviours not in the M1 capture (changing a Pod's image; a misspelt Docker Hub repository). They were captured by hand on a one-node kind cluster (`fixtures/real/k8s/pod-image-change.txt`, `pod-bad-repo.txt`), with golden scenarios and documented known differences for the one-node cluster.
 - Lesson e2e specs fail on console warnings as well as errors; the lazy routes got a `HydrateFallback` because React Router warned on a direct load.
+- Lesson 6 keeps 4 steps (DESIGN caps 2–4): the crash-loop example sits in step 2 beside `kubectl logs` rather than in its own step, to spread the load without a fifth step.
