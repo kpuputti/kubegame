@@ -7,6 +7,7 @@ import {
   LESSON_05,
   LESSON_06,
   LESSON_07,
+  LESSON_08,
   playLesson,
 } from './flows';
 import { collectErrors } from './helpers';
@@ -15,7 +16,7 @@ import { collectErrors } from './helpers';
 // lessons 1→3, M8: 1→6, and so on as lessons are added). Each lesson
 // unlocks the next; progress survives a reload.
 
-const COURSE = [LESSON_01, LESSON_02, LESSON_03, LESSON_04, LESSON_05, LESSON_06, LESSON_07];
+const COURSE = [LESSON_01, LESSON_02, LESSON_03, LESSON_04, LESSON_05, LESSON_06, LESSON_07, LESSON_08];
 
 test(`lessons 1 → ${COURSE.length} in sequence from a fresh profile`, async ({ page }) => {
   test.setTimeout(120_000 * COURSE.length);

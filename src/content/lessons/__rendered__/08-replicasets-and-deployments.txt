@@ -1,0 +1,319 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+$ kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web
+pod/web-1 created
+… 20 seconds later
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sprout-api-869c5749bf-7wcn8   1/1     Running   0          20s
+sprout-api-869c5749bf-kp85b   1/1     Running   0          20s
+sprout-api-869c5749bf-txb8w   1/1     Running   0          20s
+web-1                         1/1     Running   0          20s
+$ kubectl delete pod web-1 sprout-api-869c5749bf-7wcn8
+pod "web-1" deleted from default namespace
+pod "sprout-api-869c5749bf-7wcn8" deleted from default namespace
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sprout-api-869c5749bf-kp85b   1/1     Running   0          50s
+sprout-api-869c5749bf-p5frl   1/1     Running   0          30s
+sprout-api-869c5749bf-txb8w   1/1     Running   0          50s
+
+## Transcript 2
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl get deployments
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sprout-api   3/3     3            3           20s
+$ kubectl get replicasets
+NAME                    DESIRED   CURRENT   READY   AGE
+sprout-api-869c5749bf   3         3         3       20s
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sprout-api-869c5749bf-7wcn8   1/1     Running   0          20s
+sprout-api-869c5749bf-kp85b   1/1     Running   0          20s
+sprout-api-869c5749bf-txb8w   1/1     Running   0          20s
+
+## Transcript 3
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl describe rs sprout-api-869c5749bf
+Name:           sprout-api-869c5749bf
+Namespace:      default
+Selector:       app=sprout-api,pod-template-hash=869c5749bf
+Labels:         app=sprout-api
+                pod-template-hash=869c5749bf
+Annotations:    deployment.kubernetes.io/desired-replicas: 3
+                deployment.kubernetes.io/max-replicas: 4
+                deployment.kubernetes.io/revision: 1
+Controlled By:  Deployment/sprout-api
+Replicas:       3 current / 3 desired
+Pods Status:    3 Running / 0 Waiting / 0 Succeeded / 0 Failed
+Pod Template:
+  Labels:  app=sprout-api
+           pod-template-hash=869c5749bf
+  Containers:
+   sprout-api:
+    Image:         registry.sproutwise.example/sprout-api:1.1
+    Port:          <none>
+    Host Port:     <none>
+    Environment:   <none>
+    Mounts:        <none>
+  Volumes:         <none>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Events:
+  Type    Reason            Age   From                   Message
+  ----    ------            ----  ----                   -------
+  Normal  SuccessfulCreate  20s   replicaset-controller  Created pod: sprout-api-869c5749bf-kp85b
+  Normal  SuccessfulCreate  20s   replicaset-controller  Created pod: sprout-api-869c5749bf-7wcn8
+  Normal  SuccessfulCreate  20s   replicaset-controller  Created pod: sprout-api-869c5749bf-txb8w
+
+## Transcript 4
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl get pod sprout-api-869c5749bf-7wcn8 -o yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-03-02T09:00:00Z"
+  generateName: sprout-api-869c5749bf-
+  generation: 1
+  labels:
+    app: sprout-api
+    pod-template-hash: 869c5749bf
+  name: sprout-api-869c5749bf-7wcn8
+  namespace: default
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: sprout-api-869c5749bf
+    uid: bc5af252-ac28-4435-864d-2cbaf4613905
+  resourceVersion: "1070"
+  uid: 5b94e540-eca5-4fb1-84ce-4b5a33770bac
+spec:
+  containers:
+  - image: registry.sproutwise.example/sprout-api:1.1
+    imagePullPolicy: IfNotPresent
+    name: sprout-api
+    resources: {}
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-lbzpr
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: node-3
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-lbzpr
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-03-02T09:00:01Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-03-02T09:00:01Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-03-02T09:00:04Z"
+    observedGeneration: 1
+    status: "True"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-03-02T09:00:04Z"
+    observedGeneration: 1
+    status: "True"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-03-02T09:00:00Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - containerID: containerd://ce0d5ec473cf4965a8d5bafefd357513fe413c618621703b819eb05f40582aa1
+    image: registry.sproutwise.example/sprout-api:1.1
+    imageID: registry.sproutwise.example/sprout-api@sha256:b10dc27eb00dc0ebaf0dbf58b60dca5db50dc8cab40dc737b30dc5a4aa0db779
+    lastState: {}
+    name: sprout-api
+    ready: true
+    resources: {}
+    restartCount: 0
+    started: true
+    state:
+      running:
+        startedAt: "2026-03-02T09:00:04Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-lbzpr
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.4
+  hostIPs:
+  - ip: 172.18.0.4
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.2.2
+  podIPs:
+  - ip: 10.244.2.2
+  qosClass: BestEffort
+  resources: {}
+  startTime: "2026-03-02T09:00:01Z"
+
+## Transcript 5
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl delete deployment sprout-api
+deployment.apps "sprout-api" deleted from default namespace
+$ kubectl get rs
+No resources found in default namespace.
+$ kubectl get pods
+NAME                          READY   STATUS        RESTARTS   AGE
+sprout-api-869c5749bf-7wcn8   1/1     Terminating   0          20s
+sprout-api-869c5749bf-kp85b   1/1     Terminating   0          20s
+sprout-api-869c5749bf-txb8w   1/1     Terminating   0          20s
+… 30 seconds later
+$ kubectl get pods
+No resources found in default namespace.
+
+## Transcript 6
+
+--- sprout-web.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sprout-web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: sprout-web
+          image: registry.sproutwise.example/sprout-web:1.0
+---
+$ kubectl apply -f sprout-web.yaml
+The Deployment "sprout-web" is invalid: spec.template.metadata.labels: Invalid value: {"app":"web"}: `selector` does not match template `labels`
+✎ edit sprout-web.yaml: app: web → app: sprout-web
+$ kubectl apply -f sprout-web.yaml
+deployment.apps/sprout-web created
+
+## Transcript 7
+
+$ kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web
+pod/web-1 created
+… 20 seconds later
+$ kubectl apply -f sprout-web.yaml
+deployment.apps/sprout-web created
+… 20 seconds later
+$ kubectl get pods --show-labels
+NAME                          READY   STATUS    RESTARTS   AGE   LABELS
+sprout-web-646575c586-8hv88   1/1     Running   0          20s   app=sprout-web,pod-template-hash=646575c586
+sprout-web-646575c586-8m7kh   1/1     Running   0          20s   app=sprout-web,pod-template-hash=646575c586
+sprout-web-646575c586-wbcv2   1/1     Running   0          20s   app=sprout-web,pod-template-hash=646575c586
+web-1                         1/1     Running   0          40s   app=sprout-web
+
+## Puzzle start state
+
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+api-2                         1/1     Running   0          60s
+sprout-api-869c5749bf-7wcn8   1/1     Running   0          60s
+sprout-api-869c5749bf-kp85b   1/1     Running   0          60s
+sprout-api-869c5749bf-txb8w   1/1     Running   0          60s
+web-1                         1/1     Running   0          60s
+$ kubectl get rs
+NAME                    DESIRED   CURRENT   READY   AGE
+sprout-api-869c5749bf   3         3         3       60s
+$ kubectl get deployment sprout-web
+Error from server (NotFound): deployments.apps "sprout-web" not found
+
+--- editor: sprout-web.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sprout-web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: sprout-web
+          image: registry.sproutwise.example/sprout-web:1.0
+---
+
+## Quiz outcomes
+
+delete-deployment: the simulation ends with option "none"
+adopt: the simulation ends with option "three"
+fix-template: the starting yaml prints:
+The Deployment "sprout-web" is invalid: spec.template.metadata.labels: Invalid value: {"app":"web"}: `selector` does not match template `labels`

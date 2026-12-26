@@ -361,6 +361,64 @@ export const LESSON_07: LessonFlow = {
   },
 };
 
+/** A sprout-web Deployment, as lesson 8 writes it (template label `app: <templateApp>`). */
+export const webDeployment = (replicas: number, templateApp = 'sprout-web') => `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-web
+spec:
+  replicas: ${replicas}
+  selector:
+    matchLabels:
+      app: sprout-web
+  template:
+    metadata:
+      labels:
+        app: ${templateApp}
+    spec:
+      containers:
+        - name: sprout-web
+          image: ${WEB}
+`;
+
+export const LESSON_08: LessonFlow = {
+  link: /Lesson 8: ReplicaSets and Deployments/,
+  id: '08-replicasets-and-deployments',
+  title: 'ReplicaSets and Deployments',
+  steps: 4,
+  solve: async (page) => {
+    await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await typeCommand(page, 'kubectl describe pod sprout-api-869c5749bf-7wcn8');
+    await expect(terminalOutput(page)).toContainText('ReplicaSet/sprout-api-869c5749bf');
+    await replaceEditorText(page, webDeployment(3));
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'running sprout-web:1.0 (done)' })).toBeVisible(
+      { timeout: 30_000 },
+    );
+    await typeCommand(page, 'kubectl delete pod web-1 api-2');
+    await typeCommand(page, 'kubectl get pods');
+    const text = (await terminalOutput(page).textContent()) ?? '';
+    const name = /sprout-web-[a-z0-9]{8,10}-[a-z0-9]{5}/.exec(text)?.[0];
+    expect(name).toBeTruthy();
+    await typeCommand(page, `kubectl delete pod ${name}`);
+  },
+  quizTotal: 5,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('Which controller creates its replacement?')) {
+      await answerChoice(page, correct ? 'The ReplicaSet controller' : 'The Deployment controller, directly');
+    } else if (prompt.includes('kubectl delete deployment sprout-api')) {
+      await answerPredict(page, correct ? 'No Pods at all' : 'The same 3 Pods');
+    } else if (prompt.includes('hand-made Pod')) {
+      await answerPredict(page, correct ? 'Three: web-1 and two new Pods' : 'Two: web-1 is adopted');
+    } else if (prompt.includes('Applying this Deployment fails')) {
+      if (correct) await replaceEditorText(page, webDeployment(2));
+      await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    } else if (prompt.includes('Why do you normally write a Deployment')) {
+      await answerChoice(page, correct ? 'moves the Pods over' : 'ReplicaSets are deprecated');
+    } else unknown(prompt);
+  },
+};
+
 /** Play a lesson from the course map to "Lesson complete!" with every answer right. */
 export async function playLesson(page: Page, flow: LessonFlow) {
   await page.getByRole('link', { name: flow.link }).click();

@@ -1,0 +1,168 @@
+<Story>
+  <Line who="theo">I deleted web-2 last night to free up some memory. It never came back. I kind of assumed it would.</Line>
+  <Line who="rosa">When a sprout-api Pod goes away, a new one always shows up. Why doesn't the website get that?</Line>
+  <Line who="pebble">office playlist: 14 songs, all by the same band. complaints so far: 0</Line>
+  <Line who="kit">Something watches over sprout-api's Pods, and nothing watches web-2. Let's find the watcher and hire one for the website.</Line>
+</Story>
+
+<Step id="who" title="Who replaces a Pod?">
+
+Here are two Pods side by side: `web-1`, made by hand with `kubectl run`, and one of the `sprout-api` Deployment's Pods. Both get deleted:
+
+<Transcript
+  seed={8}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    'kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web',
+    '@wait 20',
+    'kubectl get pods',
+    'kubectl delete pod web-1 sprout-api-869c5749bf-7wcn8',
+    'kubectl get pods',
+  ]}
+  caption="web-1 is gone for good. The sprout-api Pod has a replacement with a new name."
+/>
+
+As lesson 6 said, nothing replaces a Pod you made by hand. Nobody asked for it to exist except you, and you just asked for it to go.
+
+Lesson 4 said a Deployment keeps its Pods running, and that strictly it hands the counting to a helper object called a ReplicaSet. Here are all three kinds of object:
+
+<Transcript
+  seed={8}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get deployments', 'kubectl get replicasets', 'kubectl get pods']}
+  caption="One Deployment, one ReplicaSet, three Pods. The names build on each other."
+/>
+
+Read the names from top to bottom:
+
+- The Deployment is `sprout-api`, the name in your manifest.
+- Its ReplicaSet is `sprout-api-869c5749bf`: the Deployment's name plus a hash of its Pod template.
+- Each Pod is the ReplicaSet's name plus five random characters, such as `-7wcn8`.
+
+`rs` is short for `replicasets`, so `kubectl get rs` works too. In `get replicasets`, DESIRED is how many Pods the ReplicaSet should have, CURRENT how many it has, and READY how many of those are ready.
+
+</Step>
+
+<Step id="replicaset" title="Inside a ReplicaSet">
+
+A <Term>ReplicaSet</Term> has one job: keep a set number of Pods running. `kubectl describe` shows how it does that:
+
+<Transcript
+  seed={8}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl describe rs sprout-api-869c5749bf']}
+  highlight={['Selector:', 'Controlled By:', 'Replicas:', 'Pod Template:', 'SuccessfulCreate']}
+  caption="The ReplicaSet's selector, its owner, its counts, the template it makes Pods from, and the Pods it created."
+/>
+
+Three parts do the work:
+
+1. **Replicas**: how many Pods there should be (`3 desired`).
+2. **Selector**: which Pods count. Here `app=sprout-api,pod-template-hash=869c5749bf`, the Deployment's selector plus the hash label from lesson 7.
+3. **Pod template**: what a new Pod looks like. Its labels match the selector, so every Pod it makes counts.
+
+The ReplicaSet controller (in the controller manager, lesson 5) runs the loop from lesson 4: count the Pods that match the selector, compare with replicas, then create Pods from the template or delete extras. The Events show it at work: `Created pod: …` for each one. Deleting a Pod lowers the count, so the controller makes a new one.
+
+### The Pod's side: owner references
+
+Each Pod also records who owns it. `kubectl describe pod` shows it as **Controlled By**, and the full object (`-o yaml`) has it under `metadata.ownerReferences`:
+
+<Transcript
+  seed={8}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl get pod sprout-api-869c5749bf-7wcn8 -o yaml']}
+  highlight={['ownerReferences:', 'kind: ReplicaSet', 'name: sprout-api-869c5749bf', 'controller: true']}
+  caption="The Pod's ownerReferences name its ReplicaSet."
+/>
+
+An <Term>owner reference</Term> names the owner's kind, name and `uid` (a unique ID that never repeats, even if a new object gets the same name). `controller: true` marks the one owner that manages it. A Pod made with `kubectl run` has no owner references at all: no controller is watching it, which is why `web-1` stayed gone.
+
+The ReplicaSet has an owner too: its describe output said `Controlled By: Deployment/sprout-api`. So the chain is Deployment → ReplicaSet → Pods.
+
+</Step>
+
+<Step id="owners" title="Owners and garbage collection">
+
+Owner references work in the other direction too. By default, when an owner is deleted, Kubernetes' <Term>garbage collection</Term> deletes the objects it owned. Delete the Deployment, and its ReplicaSet goes, and then the ReplicaSet's Pods:
+
+<Transcript
+  seed={8}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }}
+  lines={['kubectl apply -f sprout-api.yaml', '@wait 20', 'kubectl delete deployment sprout-api', 'kubectl get rs', 'kubectl get pods', '@wait 30', 'kubectl get pods']}
+  caption="Deleting the Deployment deletes its ReplicaSet, and then its Pods."
+/>
+
+The garbage collector is another controller in the controller manager. It notices objects whose owner no longer exists and deletes them. That's why you never have to clean up a Deployment's ReplicaSets or Pods by hand.
+
+### Why a Deployment on top?
+
+If a ReplicaSet keeps Pods running, why not write ReplicaSets? Because a ReplicaSet never changes the Pods it already has. Change the image in a ReplicaSet's template, and existing Pods keep the old one: only new Pods get the new template.
+
+A Deployment handles change for you. When you change its Pod template, it creates a new ReplicaSet for the new template and moves the Pods over to it a few at a time, keeping the old ReplicaSet around so you can go back. That's lesson 9. The `pod-template-hash` keeps the two ReplicaSets' Pods apart.
+
+So in practice you write Deployments and leave their ReplicaSets alone. If you change a Deployment's ReplicaSet by hand, for example its replicas, the Deployment controller sets it back to match the Deployment.
+
+</Step>
+
+<Step id="write" title="Write a Deployment">
+
+Here is a Deployment for the website, next to what you already know:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sprout-web
+  template:
+    metadata:
+      labels:
+        app: sprout-web
+    spec:
+      containers:
+        - name: sprout-web
+          image: registry.sproutwise.example/sprout-web:1.0
+```
+
+- `replicas` and `selector` are what the Deployment's ReplicaSet will use. `matchLabels` lists labels as `key: value` lines that must all match, like an equality selector with commas from lesson 7.
+- `template` is a <Term>Pod template</Term>: the `metadata` and `spec` of a Pod manifest from lesson 6, without a name. The ReplicaSet names each Pod itself.
+- The template's labels must match the selector. Otherwise the Deployment would make Pods it can't see, so the API server refuses it:
+
+<Transcript
+  seed={8}
+  files={{ 'sprout-web.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: sprout-web\n          image: registry.sproutwise.example/sprout-web:1.0\n' }}
+  lines={['kubectl apply -f sprout-web.yaml', '@edit sprout-web.yaml app: web -> app: sprout-web', 'kubectl apply -f sprout-web.yaml']}
+  caption="A template label that doesn't match the selector is rejected. Fixed, the Deployment is created."
+/>
+
+### Hand-made Pods aren't adopted
+
+What about the website Pods Theo made by hand, already labelled `app=sprout-web`? A ReplicaSet does adopt Pods that match its selector and have no owner. But a Deployment's ReplicaSet also requires its `pod-template-hash` label, which hand-made Pods don't have:
+
+<Transcript
+  seed={8}
+  showFiles={false}
+  files={{ 'sprout-web.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-web\n  template:\n    metadata:\n      labels:\n        app: sprout-web\n    spec:\n      containers:\n        - name: sprout-web\n          image: registry.sproutwise.example/sprout-web:1.0\n' }}
+  lines={[
+    'kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web',
+    '@wait 20',
+    'kubectl apply -f sprout-web.yaml',
+    '@wait 20',
+    'kubectl get pods --show-labels',
+  ]}
+  caption="Three new Pods from the Deployment, and web-1 still on its own."
+/>
+
+So moving hand-made Pods under a Deployment takes two steps: apply the Deployment, and once its Pods are ready, delete the hand-made ones with `kubectl delete pod web-1`. In that order, the website keeps running the whole time.
+
+</Step>
