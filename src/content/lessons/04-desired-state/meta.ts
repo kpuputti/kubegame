@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Desired state',
   summary:
     'Describe what you want instead of listing steps, and watch a loop keep the cluster matching your description.',
-  minutes: 10,
+  minutes: 14,
   prerequisites: ['03-running-containers'],
   objectives: [
     'Tell imperative commands from a declarative description.',
@@ -18,7 +18,7 @@ export const meta: LessonMeta = {
     {
       term: 'Imperative',
       definition:
-        'Saying what to do, step by step: "start this container", "stop that one". Nothing remembers the goal behind the steps.',
+        'Saying what to do, step by step: "start this container", "stop that one". Each command does one thing, once.',
     },
     {
       term: 'Declarative',
@@ -65,7 +65,7 @@ export const meta: LessonMeta = {
     },
     {
       command: 'kubectl delete pod <name>',
-      description: 'Delete a Pod. A Deployment notices and has it replaced.',
+      description: 'Delete a Pod. If a Deployment owns it, a replacement is created.',
     },
   ],
   sources: [
@@ -106,6 +106,9 @@ export const meta: LessonMeta = {
       url: 'https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#defaulttolerationseconds',
     },
     { title: 'kubectl apply', url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/' },
+    { title: 'Pod termination', url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/' },
+    { title: 'ReplicaSet', url: 'https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/' },
+    { title: 'docker container stop', url: 'https://docs.docker.com/reference/cli/docker/container/stop/' },
     {
       title: 'kubectl delete',
       url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/',

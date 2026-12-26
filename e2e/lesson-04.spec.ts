@@ -13,7 +13,7 @@ test('lesson 4: story → steps → puzzle with the editor → quiz (fail, retry
   const errors = collectErrors(page);
   await seedDone(page, ['01-works-on-my-laptop', '02-images-and-layers', '03-running-containers']);
   await page.getByRole('link', { name: LESSON_04.link }).click();
-  await expect(page.getByText('power supply: new. uptime 5 hours')).toBeVisible();
+  await expect(page.getByText('power supply failed 03:12. replaced 07:20. uptime 5 hours')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1-story.png` });
   await page.getByRole('button', { name: "Let's go" }).click();
 

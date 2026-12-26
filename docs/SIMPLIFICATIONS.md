@@ -35,8 +35,8 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | --- | --- | --- | --- |
 | Scheduler scoring | Many score plugins (balanced allocation, image locality, topology spread…). | Filters: unschedulable, taints/tolerations, nodeSelector, pod count, CPU/memory requests. Score: fewer pods from the same owner first, then fewer pods; ties broken by the seeded RNG. | Lesson 5 (one sentence) |
 | Node affinity, pod affinity, topology spread, priorities, preemption | Supported. | Not modelled. The FailedScheduling message keeps the real "preemption: …" suffix. | No |
-| Node heartbeat | Kubelet renews a Lease every 10s; node controller marks NotReady after `node-monitor-grace-period` (50s in v1.37). | Same 50s grace period, checked each sim second. | No |
-| Eviction after node failure | Taint-based eviction after the pod's `tolerationSeconds` (default 300s). Pods on a dead node stay `Terminating` until the node returns or is deleted. | Same: 300s default toleration, pods stay Terminating while the node is down and are removed when it comes back. | Lesson 11 |
+| Node heartbeat | Kubelet renews a Lease every 10s; node controller marks NotReady after `node-monitor-grace-period` (50s in v1.38). | Same 50s grace period, checked each sim second. | No |
+| Eviction after node failure | Taint-based eviction after the pod's `tolerationSeconds` (default 300s). Pods on a dead node stay `Terminating` until the node returns, the Node object is deleted, or someone force-deletes the Pod. | Same: 300s default toleration, pods stay Terminating while the node is down and are removed when it comes back. | No |
 | Node details | `describe node` shows the cloud/kind `ProviderID` and the kube-system pods on the node, whose CPU/memory requests count in "Allocated resources". | No `ProviderID`; with no system pods, allocated requests are only the learner's pods. | No |
 | Node names and IPs | kind names like `kubegame-worker2`, IPs from the Docker network. | `node-1`…`node-N`, InternalIP `172.18.0.(N+1)`, pod CIDR `10.244.N.0/24`. | No |
 
