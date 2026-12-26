@@ -57,11 +57,11 @@ Applies to every lesson in M6–M10.
 
 ## M1: Ground truth
 
-- [ ] `scripts/capture-fixtures.sh`: refuses to run unless `KUBECONFIG` is the project-local `.kube/config`; passes `--context kind-kubegame` to every kubectl call; creates a kind cluster named `kubegame` (node image matching v1.38 if available, otherwise the closest; record the version), runs every scenario the sim will support, saves output to `fixtures/real/<scenario>.txt` with a header (versions, command), then deletes the cluster.
-- [ ] Scenarios cover: `get` (pods, nodes, deployments, replicasets, services, endpoints, events; `-o wide`, `-o yaml`, `--show-labels`, `-l`), `describe` for each kind, `run`, `create deployment`, `expose`, `apply -f` (create, unchanged, configured), `scale`, `set image`, `rollout status/history/undo`, `delete`, `logs` / `logs --previous`, pod lifecycle (Pending, ContainerCreating, Running, CrashLoopBackOff, ErrImagePull/ImagePullBackOff, Completed, Terminating), node failure, common error messages (unknown resource, not found, invalid YAML, missing required field, immutable field).
-- [ ] Docker scenarios: `build` (with cache hits), `images`, `run -d -p`, `ps`, `ps -a`, `logs`, `stop`, `rm`, `tag`, crash exit, port conflict error. Small sample app under `fixtures/apps/`.
-- [ ] `docs/FIXTURES.md` explains how to re-capture and how output is normalised (names, ages, IPs, hashes).
-- [ ] **Gate**: fixtures exist for every scenario above; script re-runs cleanly; no cluster left running.
+- [x] `scripts/capture-fixtures.sh`: refuses to run unless `KUBECONFIG` is the project-local `.kube/config`; passes `--context kind-kubegame` to every kubectl call; creates a kind cluster named `kubegame` (node image matching v1.38 if available, otherwise the closest; record the version), runs every scenario the sim will support, saves output to `fixtures/real/<scenario>.txt` with a header (versions, command), then deletes the cluster.
+- [x] Scenarios cover: `get` (pods, nodes, deployments, replicasets, services, endpoints, events; `-o wide`, `-o yaml`, `--show-labels`, `-l`), `describe` for each kind, `run`, `create deployment`, `expose`, `apply -f` (create, unchanged, configured), `scale`, `set image`, `rollout status/history/undo`, `delete`, `logs` / `logs --previous`, pod lifecycle (Pending, ContainerCreating, Running, CrashLoopBackOff, ErrImagePull/ImagePullBackOff, Completed, Terminating), node failure, common error messages (unknown resource, not found, invalid YAML, missing required field, immutable field).
+- [x] Docker scenarios: `build` (with cache hits), `images`, `run -d -p`, `ps`, `ps -a`, `logs`, `stop`, `rm`, `tag`, crash exit, port conflict error. Small sample app under `fixtures/apps/`.
+- [x] `docs/FIXTURES.md` explains how to re-capture and how output is normalised (names, ages, IPs, hashes).
+- [x] **Gate**: fixtures exist for every scenario above; script re-runs cleanly; no cluster left running.
 
 ## M2: Simulator engine (`src/sim/`)
 
@@ -161,3 +161,4 @@ Applies to every lesson in M6–M10.
 <!-- One dated line per milestone gate passed, e.g. "2026-12-27 M0 passed: …" -->
 
 - 2026-12-26 M0 passed: Vite 8 + React 19 + TS 6 shell, hash router, dark tokens, lint/format/unit/build/e2e in `pnpm verify`; DevTools check at 1280 and 1920 clean.
+- 2026-12-26 M1 passed: capture script re-ran cleanly end to end (docker + k8s, ~25 min) against kind `kubegame` (node v1.37.0, kubectl v1.38.0, Docker 29.10.2); 20 docker + 55 kubectl fixture files incl. crash-loop timeline and node failure; no kind cluster left; no host containers in fixtures.
