@@ -26,7 +26,7 @@
 
 `kubectl scale` changes one field, the Deployment's `replicas`. The Deployment passes the new number to its ReplicaSet, and the ReplicaSet creates two Pods from its template. The three running Pods aren't touched, and there's no new ReplicaSet: the Pod template didn't change, so the same one carries on.
 
-Scaling down works the same way. The ReplicaSet picks which Pods to delete: Pods that aren't ready yet go first; among the rest it prefers Pods on nodes running more of its Pods (which keeps the rest spread out), then, roughly, the newest (Pods of about the same age count as equal, and then the pick is random):
+Scaling down works the same way. The ReplicaSet picks which Pods to delete, preferring Pods that aren't ready yet, then ones that leave the rest spread across nodes, then newer ones:
 
 <Transcript
   seed={9}
@@ -81,9 +81,9 @@ Here's what the Deployment did:
 2. Only once that new Pod was available did it scale the old ReplicaSet down by one.
 3. It repeated that, new ReplicaSet up by one, old one down by one, until the new ReplicaSet had 3 Pods and the old one 0.
 
-So there were always at least three available Pods. For a while, some Pods run 1.1 and some 2.0. Once a Service sends requests to these Pods (lesson 10), requests are spread across all of them. So the two versions must work side by side: a page loaded from a 2.0 Pod might send its next request to a 1.1 Pod.
+So there were always at least three available Pods. For a while, some Pods run 1.1 and some 2.0. Once a Service sends requests to these Pods (lesson 10), requests are spread across all of them. So the two versions must work side by side: a client that got an answer from a 2.0 Pod might get its next one from a 1.1 Pod.
 
-`kubectl rollout status` waits while the rollout runs and prints a line each time the Deployment's status changes, so the same message can repeat. "1 old replicas are pending termination" counts old Pods the Deployment hasn't removed yet. A Pod that is already `Terminating` is on its way out and no longer counted, so the count reaches 0 while old Pods are still stopping. `rollout status` returns once every Pod is updated and available and no old Pods are left to remove. The last `get pods` still shows the old Pods `Terminating` for up to 30 seconds, because sprout-api ignores the request to stop (lessons 3 and 4).
+`kubectl rollout status` waits while the rollout runs and prints a line each time the Deployment's status changes, so the same message can repeat. "old replicas are pending termination" counts old Pods the Deployment hasn't started removing yet, and `rollout status` returns once every Pod is updated and available. The last `get pods` still shows the old Pods `Terminating` for up to 30 seconds, because sprout-api ignores the request to stop (lessons 3 and 4).
 
 The old ReplicaSet isn't deleted. It stays at 0 replicas, keeping its Pod template, so you can go back to it (step 4). A Deployment keeps the 10 most recent old ReplicaSets unless you set `revisionHistoryLimit`.
 

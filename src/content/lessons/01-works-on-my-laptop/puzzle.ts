@@ -6,7 +6,7 @@ export const puzzle: PuzzleDef = {
   title: "Run the reminders on Rosa's laptop",
   brief:
     'This terminal is Rosa\'s laptop. Theo\'s script `remind.js` is here, but the laptop has no Node.js, so `node remind.js` fails with "command not found". ' +
-    `Theo packed the script into an image on the team registry: \`${REMINDERS_IMAGE}\`. ` +
+    `Theo took Kit's advice and packed the script into an image on the team registry: \`${REMINDERS_IMAGE}\`. ` +
     'Run the reminders from that image, run them again in a container named `morning`, then list every container.',
   setup: () => dockerMachine(1, 'reminders'),
   enabled: { kubectl: false, docker: true },

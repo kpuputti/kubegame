@@ -171,7 +171,18 @@ spec:
 ---
 
 --- editor: services.yaml ---
-# Theo: the Services go here. Put a line with only --- between the two manifests.
+# Theo: here's sprout-api's Service. Add a line with only --- below it,
+# then the website's NodePort Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sprout-api
+spec:
+  selector:
+    app: sprout-api
+  ports:
+    - port: 80
+      targetPort: 8080
 ---
 
 ## Quiz outcomes

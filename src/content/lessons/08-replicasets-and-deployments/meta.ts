@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'ReplicaSets and Deployments',
   summary:
     'Find out who replaces a Pod, how a Deployment owns a ReplicaSet that owns Pods, and replace hand-made Pods with a Deployment.',
-  minutes: 12,
+  minutes: 25,
   prerequisites: ['07-labels-and-selectors'],
   objectives: [
     "Explain why a hand-made Pod is never replaced, and which object replaces a Deployment's Pods.",

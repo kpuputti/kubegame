@@ -62,6 +62,8 @@ kubegame-worker          Ready    <none>          21s   v1.37.0
 kubegame-worker2         Ready    <none>          21s   v1.37.0
 ```
 
+(This capture used kind's v1.37 node image; the simulated cluster in this course runs v1.38.)
+
 The control-plane node's `ROLES` column says `control-plane`. On this cluster, the control plane programs from the table above even run as Pods, in a namespace (a named group of objects) called `kube-system` that Kubernetes keeps for its own parts. Some of the lines from `kubectl get pods -n kube-system`: the four control plane programs, and `kube-proxy`, one Pod on each of the kind cluster's three nodes, the control-plane node included:
 
 ```text
@@ -116,7 +118,7 @@ You saw in lesson 4 what happens when a node loses power. Here is who does what.
 
 - **Lease**: `RenewTime` is the last heartbeat, just before the power cut.
 - **Conditions**: normally the kubelet's reports about the node. The node controller set them all to `Unknown` when the kubelet went quiet.
-- **Taints**: marks that keep Pods away. The node controller added two with the key `node.kubernetes.io/unreachable`: the `NoSchedule` one keeps new Pods off, and the `NoExecute` one evicts (removes) the Pods already here. Every Pod gets an automatic 5-minute allowance for that taint (`kubectl describe pod` lists it under `Tolerations`), which is the wait you saw in lesson 4.
+- **Taints**: marks that keep Pods away. The node controller added two `unreachable` taints: one keeps new Pods off, and the other evicts (removes) the Pods already there after a 5-minute allowance, the wait you saw in lesson 4.
 - **Events**: `NodeNotReady`, from the node controller.
 
 After those 5 minutes a controller in the controller manager marks the Pod on `node-3` for deletion, the ReplicaSet controller creates a replacement, the scheduler puts it on a working node, and that node's kubelet starts it. Each part does one job, and nobody types anything. When `node-3` comes back, nothing moves back to it: Kubernetes never moves a running Pod.

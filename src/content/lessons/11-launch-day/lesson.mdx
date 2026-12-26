@@ -36,7 +36,7 @@ Here a node has failed:
 
 The Pod list alone would look fine. Its READY and STATUS columns show the container state node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane marks the Pod not ready (`kubectl describe pod NAME` shows `Ready False` under Conditions, a list of yes/no facts about the Pod, like a node's in lesson 5), so the Deployment counts only 2. About 5 minutes after the node turned NotReady, the Pod is replaced on another node, and the old one stays listed as Terminating until node-2 returns (lesson 4). Kubernetes doesn't repair machines: getting node-2 back is up to a person (or, in a cloud, the provider's node repair).
 
-Until it is evicted, every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. Lesson 6 said `Unknown` usually means the node can't be reached, yet in current Kubernetes these Pods keep showing their last status instead. A Pod that was being removed when the node went dark stays Terminating until the node comes back and its kubelet confirms the containers stopped. The other ways out are removing the node from the cluster (lesson 4; in a cloud this can happen automatically) or force-deleting the Pod, which drops its record without waiting for the node (beyond this course).
+Until it is evicted, every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. As lesson 6 mentioned, they don't turn `Unknown`. A Pod that was being removed when the node went dark stays Terminating until the node comes back and its kubelet confirms the containers stopped. The other ways out are removing the node from the cluster (lesson 4; in a cloud this can happen automatically) or force-deleting the Pod, which drops its record without waiting for the node (beyond this course).
 
 <Callout kind="simplified">
 When a real node comes back after losing power, its kubelet starts the containers of the Pods still bound to it again, so their RESTARTS count goes up. Here they carry on with the count they had.
@@ -55,7 +55,7 @@ When an app doesn't answer, follow one request along its way, and find the first
 3. → a sprout-web Pod, which needs to be running and listening on the `targetPort`
 4. → sprout-api through its Service name in `API_URL`, and the same checks again for the API's Service and Pods
 
-Here the website's Service points at nothing:
+Here the website answers with an error, and the trail leads one hop further, to sprout-api's Service:
 
 <Transcript
   seed={11}
@@ -63,7 +63,7 @@ Here the website's Service points at nothing:
   files={{
     'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n',
     'sprout-web.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-web\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: sprout-web\n  template:\n    metadata:\n      labels:\n        app: sprout-web\n    spec:\n      containers:\n        - name: sprout-web\n          image: registry.sproutwise.example/sprout-web:1.1\n          env:\n            - name: API_URL\n              value: http://sprout-api\n',
-    'services.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-api\nspec:\n  selector:\n    app: sprout-api\n  ports:\n    - port: 80\n      targetPort: 8080\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-web\nspec:\n  type: NodePort\n  selector:\n    app: web\n  ports:\n    - port: 80\n      targetPort: 3000\n      nodePort: 30080\n',
+    'services.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-api\nspec:\n  selector:\n    app: sprout-api\n  ports:\n    - port: 80\n      targetPort: 80\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-web\nspec:\n  type: NodePort\n  selector:\n    app: sprout-web\n  ports:\n    - port: 80\n      targetPort: 3000\n      nodePort: 30080\n',
   }}
   lines={[
     'kubectl apply -f sprout-api.yaml',
@@ -72,14 +72,15 @@ Here the website's Service points at nothing:
     '@wait 20',
     'curl http://172.18.0.2:30080',
     'kubectl describe service sprout-web',
-    'kubectl get pods -l app=web',
-    'kubectl get pods -l app=sprout-web',
+    'kubectl describe service sprout-api',
   ]}
-  highlight={['Could not connect', 'Selector:', 'Endpoints:', 'No resources found']}
-  caption="curl can't connect: the Service has no endpoints, because no Pod has the label in its selector."
+  highlight={["Can't reach", 'Endpoints:', 'TargetPort:']}
+  caption="The website answers, but can't reach sprout-api: its own Service has endpoints, and sprout-api's Service sends requests to port 80, where sprout-api doesn't listen."
 />
 
-The website's Pods are running fine; the break is one step before them. `kubectl get pods -l` with the Service's selector (lesson 7) lists the Pods the selector matches, and the ready ones among them are the Service's endpoints. Here it matches none. With the right label it finds both. (A wrong `targetPort` looks different: the Pods are still listed as endpoints, with the wrong port, and connections fail at the Pod. An empty Endpoints line points at the selector.)
+The NodePort reached the website, so the first two steps work, and sprout-web's Service lists both website Pods as endpoints. The page says the website couldn't reach sprout-api (through the Service name in its `API_URL`), so the next place to look is sprout-api's Service. Its Endpoints line lists the API Pods, so its selector is fine, but on port 80, and sprout-api listens on 8080 (lesson 10). The fix is `targetPort: 8080`.
+
+The two Service problems look different. A wrong `targetPort` still lists the Pods as endpoints, with the wrong port, and connections fail at the Pod. An empty Endpoints line means the selector matches no ready Pods: compare it with the Pods' labels, using `kubectl get pods --show-labels` or `kubectl get pods -l` with the Service's selector (lesson 7).
 
 A Service with no endpoints is one of the most common reasons an app "is down" while all its Pods are running. When requests fail but the Pods run, check the Service's endpoints early.
 

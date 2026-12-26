@@ -8,7 +8,7 @@ import { createState } from '../../../sim/state';
 import { getObject } from '../../../sim/store';
 import { SPROUT_API, sproutwiseImages } from '../../images';
 
-const IMAGE = `${SPROUT_API}:1.0`;
+const IMAGE = `${SPROUT_API}:1.1`;
 const FILE = 'sprout-api.yaml';
 
 const manifest = (image: string) => `apiVersion: v1
@@ -95,7 +95,7 @@ export const puzzle: PuzzleDef = {
       'When `kubectl get pods` shows READY 1/1, run `kubectl logs sprout-api`.',
   ],
   win: [
-    { who: 'theo', text: 'listening on port 8080. So it was one missing letter. Of course it was.' },
+    { who: 'theo', text: 'listening on port 8080. So it was one missing letter, of course.' },
     { who: 'rosa', text: 'sprout-api lives in the cluster now! Telling the investors.' },
   ],
   suggestions: [

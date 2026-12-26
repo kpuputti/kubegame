@@ -5,7 +5,7 @@ export const meta: LessonMeta = {
   order: 1,
   title: 'It works on my laptop',
   summary: 'Why programs break on other machines, and how images and containers carry everything along.',
-  minutes: 9,
+  minutes: 15,
   prerequisites: [],
   objectives: [
     'Explain what a running program depends on besides its code.',

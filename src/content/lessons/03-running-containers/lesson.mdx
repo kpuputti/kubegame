@@ -55,7 +55,7 @@ A container's ports and environment variables are set when it's created and can'
 
 <Transcript docker={{ apps: true, pulled: ['registry.sproutwise.example/sprout-web:1.0'] }} lines={['docker run -d --name web -p 80:3000 registry.sproutwise.example/sprout-web:1.0', '@wait 3', 'docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 registry.sproutwise.example/sprout-web:1.0', 'docker rm web', 'docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 registry.sproutwise.example/sprout-web:1.0', 'docker logs web', 'curl http://localhost']} highlight={['Conflict']} caption="The stopped container still holds the name web. After docker rm, the fixed container starts and serves the page." />
 
-The first retry fails with `Conflict`: a stopped container still exists and keeps its name until you remove (or rename) it. `docker rm web` removes it. After that the new container starts, its logs show the API address, and `curl` gets the page. (`curl` only fetches the page. In a browser, the page would then fetch the plants from `API_URL`.)
+The first retry fails with `Conflict`: a stopped container still exists and keeps its name until you remove (or rename) it. `docker rm web` removes it. After that the new container starts, its logs show the API address, and `curl` gets the page. (`curl` only fetches the page. In a browser, the page would then fetch the plants from `API_URL`, if the API allows pages from another address to read its answers, which a real API has to set up.)
 
 A container that's still running has to be stopped first. Here's an `api` that was started without `-p`:
 
@@ -63,6 +63,10 @@ A container that's still running has to be stopped first. Here's an `api` that w
 
 - `docker stop api` asks the app to exit. sprout-api doesn't react to that request, so after 10 seconds Docker forces it to stop. `Exited (137)` means it was forced, not that it failed.
 - `docker rm` and `docker stop` accept several names at once, such as `docker rm api web`.
+
+<Callout kind="simplified">
+Real Docker can also start a stopped container again (`start`, `restart`), run a command inside a running one (`exec`) and much more. The course's Docker covers the commands these lessons use and says so when you try one it doesn't support.
+</Callout>
 
 </Step>
 

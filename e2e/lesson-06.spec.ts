@@ -23,7 +23,7 @@ metadata:
 spec:
   containers:
     - name: sprout-api
-      image: registry.sproutwise.example/sprout-api:1.0
+      image: registry.sproutwise.example/sprout-api:1.1
       ports:
         - containerPort: 8080
 `;
@@ -70,7 +70,7 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
   ]);
   await page.getByRole('link', { name: /Lesson 6: Pods/ }).click();
 
-  await expect(page.getByText('Can sprout-api move in today?', { exact: false })).toBeVisible();
+  await expect(page.getByText('can sprout-api move in today?', { exact: false })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1-story.png` });
   await page.getByRole('button', { name: "Let's go" }).click();
 
@@ -78,7 +78,7 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
     'A Pod wraps your containers',
     'Run a Pod and look inside',
     "When a Pod won't start",
-    'Your first manifest',
+    'Your first Pod manifest',
   ];
   for (const [i, title] of steps.entries()) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
@@ -100,7 +100,7 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
   await typeCommand(page, 'kubectl get pods');
   await expect(terminalOutput(page)).toContainText('ImagePullBackOff');
   await typeCommand(page, 'kubectl describe pod sprout-api');
-  await expect(terminalOutput(page)).toContainText('sprot-api:1.0: not found');
+  await expect(terminalOutput(page)).toContainText('sprot-api:1.1: not found');
   await page.screenshot({ path: `${SHOTS}/3-puzzle-diagnosed.png` });
   await replaceEditorText(page, FIXED);
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -166,7 +166,7 @@ test('lesson 6 puzzle can be solved by typing, and the rule catches kubectl run'
 
   // Replacing the Pod by hand breaks the rule.
   await typeCommand(page, 'kubectl delete pod sprout-api');
-  await typeCommand(page, 'kubectl run sprout-api --image=registry.sproutwise.example/sprout-api:1.0');
+  await typeCommand(page, 'kubectl run sprout-api --image=registry.sproutwise.example/sprout-api:1.1');
   await expect(page.getByRole('alert')).toContainText('changed the Pod without the manifest');
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);

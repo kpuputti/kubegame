@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Launch day',
   summary:
     'Three problems at once on launch day: a failed node, a release that can’t pull its image and a Service that points at nothing. Find each one and fix it at the source.',
-  minutes: 15,
+  minutes: 20,
   prerequisites: ['10-services'],
   objectives: [
     'Check a cluster from the nodes up to the apps before changing anything.',

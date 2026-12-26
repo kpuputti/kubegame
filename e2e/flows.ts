@@ -63,7 +63,7 @@ metadata:
 spec:
   containers:
     - name: sprout-api
-      image: registry.sproutwise.example/sprout-api:1.0
+      image: registry.sproutwise.example/sprout-api:1.1
       ports:
         - containerPort: 8080
 `;
@@ -295,7 +295,7 @@ export const LESSON_06: LessonFlow = {
   solve: async (page) => {
     await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
     await typeCommand(page, 'kubectl describe pod sprout-api');
-    await expect(terminalOutput(page)).toContainText('sprot-api:1.0: not found');
+    await expect(terminalOutput(page)).toContainText('sprot-api:1.1: not found');
     await replaceEditorText(page, POD_FIXED);
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'READY 1/1 (done)' })).toBeVisible({
@@ -543,8 +543,8 @@ spec:
       nodePort: 30080
 `;
 
-/** Lesson 11's services.yaml with the selector put back. */
-export const LESSON_11_SERVICES = `apiVersion: v1
+/** sprout-api's ClusterIP Service. */
+const API_SERVICE = `apiVersion: v1
 kind: Service
 metadata:
   name: sprout-api
@@ -554,7 +554,10 @@ spec:
   ports:
     - port: 80
       targetPort: 8080
----
+`;
+
+/** Lesson 11's services.yaml with the selector put back. */
+export const LESSON_11_SERVICES = `${API_SERVICE}---
 ${WEB_NODE_PORT_SERVICE}`;
 
 /** Lesson 11's sprout-api.yaml back on the image that exists. */
@@ -589,12 +592,15 @@ export const LESSON_11: LessonFlow = {
         correct ? 'The sprout-web Service with no endpoints' : 'The stuck 2.1 rollout',
       );
     } else if (prompt.includes('lost power a minute ago')) {
-      await answerPredict(page, correct ? '1/1 Running, as before' : 'Terminating: the control plane');
+      await answerChoice(
+        page,
+        correct ? 'The control plane marked the Pod not ready' : 'The Deployment’s count is out of date',
+      );
+    } else if (prompt.includes('Fix the Service.')) {
+      if (correct) await replaceEditorText(page, API_SERVICE);
+      await page.getByRole('button', { name: 'Apply' }).click();
     } else if (prompt.includes('empty Endpoints line')) {
       await answerChoice(page, correct ? 'selector doesn' : 'image can');
-    } else if (prompt.includes('goes through this Service')) {
-      if (correct) await replaceEditorText(page, WEB_NODE_PORT_SERVICE);
-      await page.getByRole('button', { name: 'Apply' }).click();
     } else if (prompt.includes('A teammate runs')) {
       await answerPredict(
         page,

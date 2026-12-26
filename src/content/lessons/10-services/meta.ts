@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Services',
   summary:
     'See why Pod addresses make poor settings, give a group of Pods one stable address and DNS name with a Service, and open an app to the outside with a NodePort.',
-  minutes: 13,
+  minutes: 25,
   prerequisites: ['09-scaling-and-rolling-updates'],
   objectives: [
     'Explain why a Pod IP stops working when the Pod is replaced.',

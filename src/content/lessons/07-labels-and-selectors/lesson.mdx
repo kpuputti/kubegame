@@ -1,5 +1,5 @@
 <Story>
-  <Line who="rosa">The website is moving into the cluster too! Theo showed me the Pod list, and it's a jumble of names. Which ones are the website?</Line>
+  <Line who="rosa">The website is moving into the cluster too! Theo showed me the Pod list, and in that jumble of names, which ones are the website?</Line>
   <Line who="theo">I started some website and API copies by hand last night. I may have been creative with the names.</Line>
   <Line who="pebble">sprout-api moved out. new job: office playlist. requests so far: 1</Line>
   <Line who="kit">Names are for telling things apart. Labels are for grouping them. Let's give every Pod the right label.</Line>
@@ -22,6 +22,10 @@ That's what labels are for. A <Term>label</Term> is a key/value pair attached to
   ]}
   caption="web-1 got the run label from kubectl run; web-2 has the two labels we asked for."
 />
+
+<Callout kind="simplified">
+In lesson 3, `sprout-web:1.0` stopped at once without `API_URL`. To keep lessons 7 and 8 about labels and Deployments, the course's cluster runs it without that setting. A real image behaves the same everywhere, so on a real cluster these Pods would need `API_URL` too. Lesson 10 shows how to set it.
+</Callout>
 
 In a manifest, labels go under `metadata.labels`, next to the name:
 

@@ -167,7 +167,7 @@ Either side could change to make them match, but only before the Deployment exis
 
 ### Hand-made Pods aren't adopted
 
-What about the website Pods Theo made by hand, already labelled `app=sprout-web`? A ReplicaSet does adopt Pods that match its selector and have no controller owner. That's what happened in lesson 7 when the `app=debug` Pod got its label back. When the ReplicaSet let go of the Pod, it removed the owner reference from the Pod. The Pod kept its `pod-template-hash` label, so when its `app` label came back, it matched again and had no owner. But a Deployment's ReplicaSet requires that label, and hand-made Pods don't have it:
+What about the website Pods Theo made by hand, already labelled `app=sprout-web`? A ReplicaSet does adopt Pods with no owner that match its selector (that's how lesson 7's debug Pod came back). But a Deployment's ReplicaSet also requires the `pod-template-hash` label, and hand-made Pods don't have it:
 
 <Transcript
   seed={8}

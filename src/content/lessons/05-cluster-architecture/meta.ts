@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Cluster architecture',
   summary:
     'Tour the parts of a cluster, follow one command from kubectl to a running container, and see what each part does when a machine fails.',
-  minutes: 11,
+  minutes: 20,
   prerequisites: ['04-desired-state'],
   objectives: [
     'Tell the control plane from the worker nodes.',

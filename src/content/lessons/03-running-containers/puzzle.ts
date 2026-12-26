@@ -93,7 +93,7 @@ export const puzzle: PuzzleDef = {
     { who: 'pebble', text: '03:12 power supply: fail' },
     {
       who: 'theo',
-      text: 'Everything is down. I am not driving to the office at 3am. There has to be a better way.',
+      text: 'Everything is down, and I am not driving to the office at 3am. There has to be a better way.',
     },
   ],
   solution: [

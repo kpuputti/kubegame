@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Running containers',
   summary:
     'Run servers in the background, publish their ports, read their logs and fix a container that stops, then see why one machine is not enough.',
-  minutes: 12,
+  minutes: 20,
   prerequisites: ['02-images-and-layers'],
   objectives: [
     'Run a server container in the background with docker run -d and a name.',

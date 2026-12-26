@@ -247,7 +247,7 @@ IPs:
 Containers:
   sprout-api:
     Container ID:   
-    Image:          registry.sproutwise.example/sprot-api:1.0
+    Image:          registry.sproutwise.example/sprot-api:1.1
     Image ID:       
     Port:           8080/TCP
     Host Port:      0/TCP
@@ -280,10 +280,10 @@ Events:
   Type     Reason     Age                From               Message
   ----     ------     ----               ----               -------
   Normal   Scheduled  45s                default-scheduler  Successfully assigned default/sprout-api to node-3
-  Normal   Pulling    12s (x3 over 44s)  kubelet            spec.containers{sprout-api}: Pulling image "registry.sproutwise.example/sprot-api:1.0"
-  Warning  Failed     11s (x3 over 43s)  kubelet            spec.containers{sprout-api}: Failed to pull image "registry.sproutwise.example/sprot-api:1.0": rpc error: code = NotFound desc = failed to pull and unpack image "registry.sproutwise.example/sprot-api:1.0": failed to resolve reference "registry.sproutwise.example/sprot-api:1.0": registry.sproutwise.example/sprot-api:1.0: not found
+  Normal   Pulling    12s (x3 over 44s)  kubelet            spec.containers{sprout-api}: Pulling image "registry.sproutwise.example/sprot-api:1.1"
+  Warning  Failed     11s (x3 over 43s)  kubelet            spec.containers{sprout-api}: Failed to pull image "registry.sproutwise.example/sprot-api:1.1": rpc error: code = NotFound desc = failed to pull and unpack image "registry.sproutwise.example/sprot-api:1.1": failed to resolve reference "registry.sproutwise.example/sprot-api:1.1": registry.sproutwise.example/sprot-api:1.1: not found
   Warning  Failed     11s (x3 over 43s)  kubelet            spec.containers{sprout-api}: Error: ErrImagePull
-  Normal   BackOff    6s (x3 over 38s)   kubelet            spec.containers{sprout-api}: Back-off pulling image "registry.sproutwise.example/sprot-api:1.0"
+  Normal   BackOff    6s (x3 over 38s)   kubelet            spec.containers{sprout-api}: Back-off pulling image "registry.sproutwise.example/sprot-api:1.1"
   Warning  Failed     6s (x3 over 38s)   kubelet            spec.containers{sprout-api}: Error: ImagePullBackOff
 $ kubectl logs sprout-api
 Error from server (BadRequest): container "sprout-api" in pod "sprout-api" is waiting to start: trying and failing to pull image
@@ -296,7 +296,7 @@ metadata:
 spec:
   containers:
     - name: sprout-api
-      image: registry.sproutwise.example/sprot-api:1.0
+      image: registry.sproutwise.example/sprot-api:1.1
       ports:
         - containerPort: 8080
 ---

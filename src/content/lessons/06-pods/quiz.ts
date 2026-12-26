@@ -75,7 +75,7 @@ export const quiz: QuizDef = {
           text: 'No Pods at all',
           correct: true,
           explanation:
-            'Right. Nothing replaces a Pod you created by hand. Controllers that keep Pods running come in lesson 8.',
+            'Right. Nothing replaces a Pod you created by hand. You saw a controller that keeps Pods running in lesson 4; lesson 8 covers them in detail.',
         },
         {
           id: 'new',

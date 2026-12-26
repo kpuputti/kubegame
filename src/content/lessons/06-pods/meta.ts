@@ -5,7 +5,7 @@ export const meta: LessonMeta = {
   order: 6,
   title: 'Pods',
   summary: 'Run your first Pod, look inside it, fix one that will not start, and write your first manifest.',
-  minutes: 11,
+  minutes: 25,
   prerequisites: ['05-cluster-architecture'],
   objectives: [
     'Explain what a Pod is and how it relates to containers.',

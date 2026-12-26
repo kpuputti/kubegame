@@ -9,7 +9,7 @@
 
 Every Pod gets its own IP address (lesson 6 showed it with `kubectl get pods -o wide`), and any Pod in the cluster can reach any other Pod at that address (unless a rule limits traffic, which is beyond this course). In lesson 3, website 1.0 sent your browser off to fetch the plant list, so `API_URL` had to work from the visitor's computer. Website 1.1 is different: it fetches the plant list itself, inside its own container, from the URL in its `API_URL` environment variable. So now the address only has to work inside the cluster. Theo copied one sprout-api Pod's IP from `kubectl get pods -o wide`, added sprout-api's port, 8080 (lesson 3), and set `API_URL` to `http://10.244.0.2:8080`.
 
-To ask an app inside the cluster for a page, the transcript starts a throwaway Pod from the `busybox` image that runs `wget -qO-`, which fetches a URL and prints it. `-i` attaches your terminal to the Pod, so you see its output; `--rm` deletes the Pod when it's done, and `--restart=Never` makes it run once. kubectl also prints a notice that the session is recorded in the container's logs (so don't type passwords into it) and a hint about the command prompt.
+To ask an app inside the cluster for a page, the transcript starts a throwaway `busybox` Pod that runs `wget -qO-`, which fetches a URL and prints it. Together, `--rm -i --restart=Never` make the Pod run once, show you its output and delete itself. kubectl's two notices before the output (the session is recorded in the container's logs, so don't type passwords; a hint about the prompt) can be ignored here.
 
 <Callout kind="simplified">
 With commands as quick as these, real kubectl usually misses the start, warns that it couldn't attach, and prints the output from the Pod's logs, often twice. The simulator always prints it once.
@@ -86,7 +86,7 @@ spec:
 - CLUSTER-IP is the Service's address, picked when it's created. It stays the same for as long as the Service exists, whatever happens to its Pods.
 - `kubernetes` is a Service the cluster makes for itself: the address of the API server.
 - In `describe`, `Port: <unset> 80/TCP` means the port has no name (a name is optional with one port, and required when a Service has several); the port itself is 80. You can ignore the other lines for now.
-- **Endpoints** are the addresses of the Pods that match the selector, each with the `targetPort`. The control plane keeps this list up to date in objects called <Term>EndpointSlices</Term>: after the delete, 10.244.0.2 is gone and the replacement's 10.244.1.3 is in. EndpointSlices also note whether each Pod is ready. A Pod that isn't ready gets no requests, and `describe` leaves it out of its Endpoints line. A slice is named after its Service plus a few random characters, like a Pod's name (the `kubernetes` slice is kept by the API server itself, so it has none).
+- **Endpoints** are the addresses of the ready Pods that match the selector, each with the `targetPort`. The control plane keeps the list up to date in objects called <Term>EndpointSlices</Term>: after the delete, 10.244.0.2 is gone and the replacement's 10.244.1.3 is in. An EndpointSlice lists every matching Pod and notes whether each is ready; a Pod that isn't ready gets no requests, and `describe` leaves it out of its Endpoints line. A slice is named after its Service plus a few random characters, like a Pod's name (the `kubernetes` slice is kept by the API server itself, so it has none).
 - If the selector finds no ready Pods, the Service has no endpoints: `describe` shows an empty Endpoints line, and connections to the Service are refused.
 
 No Pod has the address 10.96.135.9. On every node, kube-proxy (lesson 5) sets up network rules that send a connection to the Service's address and `port` on to one of its endpoints (with the default settings, picked at random for each connection). Each dot below is a sample request from a client in the cluster, on its way through svc/sprout-api (`svc` is short for Service) to a Pod:
@@ -130,7 +130,7 @@ A Service's IP is still a number to copy around, and if the Service is deleted a
   caption="The full name resolves to the Service's address, 10.96.135.9, and the short name sprout-api reaches the API."
 />
 
-`nslookup` asks the DNS server (10.96.0.10) for a name. The DNS server runs as Pods in the `kube-system` namespace, behind a Service at 10.96.0.10; `kubectl get` lists one namespace (here `default`) unless you pass `-n` with another, so you don't see it. Inside a Pod, the short name works too: each Pod's DNS settings add `.default.svc.cluster.local` (then `.svc.cluster.local` and `.cluster.local`) to the end of a short name and try each, so `sprout-api` from a Pod in `default` finds the Service. (busybox's `nslookup` reports every name it tried, failures included, so give it the full name; apps like `wget` just use the first match.) `http://sprout-api` means port 80, HTTP's default, which is the Service's `port`; the Service forwards it to 8080 on a Pod.
+`nslookup` asks the cluster's DNS server (10.96.0.10) for a name. That server runs as Pods in the `kube-system` namespace, which `kubectl get` doesn't list unless you pass `-n kube-system`. Inside the cluster the short name works too: a Pod in `default` that asks for `sprout-api` gets the Service, because its DNS settings try the short name with `.default.svc.cluster.local` added. (busybox's `nslookup` reports every name it tried, so the transcript gives it the full name.) `http://sprout-api` means port 80, HTTP's default, which is the Service's `port`; the Service forwards it to 8080 on a Pod.
 
 That's the fix for the website: give `API_URL` the Service's name. In sprout-web's Pod template:
 
@@ -194,12 +194,12 @@ The node port is picked from 30000–32767 (the default range) unless you set `n
 
 In `get services`, `80:31643/TCP` means port 80 on the cluster IP and port 31643 on every node. In `get nodes -o wide`, INTERNAL-IP is each node's address; EXTERNAL-IP is `<none>` because these nodes only have addresses on the local network, which is where Rosa's laptop is. Any node works, even one where no sprout-web Pod runs: the rules kube-proxy set up on that node forward the connection.
 
-`kubectl expose` makes a Service without a file, with the Deployment's name and selector (`--name` picks another name): `kubectl expose deployment sprout-web --type=NodePort --port=80 --target-port=3000`.
+`kubectl expose` makes a Service without a file, with the Deployment's name and selector (`--name` picks another name). Unlike a Dockerfile's `EXPOSE` (lesson 2), which only documents a port, it creates a working Service: `kubectl expose deployment sprout-web --type=NodePort --port=80 --target-port=3000`.
 
 One file can hold several manifests: put a line containing only `---` between them, and `kubectl apply -f` applies them all.
 
 <Callout kind="simplified">
-The course terminal is on the same network as the nodes, like a Linux machine running kind in Docker, so `curl` reaches the node addresses directly. Cluster IPs aren't reachable from outside the cluster, and on kind neither are Pod IPs, this terminal included. With Docker Desktop (on Mac, Windows or Linux), the node addresses aren't reachable from your computer, and kind needs extra port mappings in its config to reach a NodePort. In the cloud, node addresses are usually private: a `LoadBalancer` Service, a Gateway or an Ingress takes outside traffic instead. They're beyond this course, and the simulator doesn't support them.
+The course terminal is on the same network as the nodes, like a Linux machine running kind in Docker, so `curl` reaches node addresses directly; cluster IPs, and on kind Pod IPs, aren't reachable from it. With Docker Desktop, kind needs extra port mappings to reach a NodePort. In the cloud, node addresses are usually private, and outside traffic comes in through a `LoadBalancer` Service, a Gateway or an Ingress, which are beyond this course and not in the simulator.
 </Callout>
 
 </Step>

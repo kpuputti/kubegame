@@ -18,7 +18,11 @@ const SERVICES_FILE = 'services.yaml';
 /** One sprout-api 1.1 Pod's address before the 2.0 rollout replaced it (puzzle.test.ts checks this). */
 export const STALE_URL = 'http://10.244.2.2:8080';
 
-const SERVICES_START = '# Theo: the Services go here. Put a line with only --- between the two manifests.\n';
+/** Theo started the file with sprout-api's Service; the learner adds the website's NodePort Service. */
+const SERVICES_START =
+  "# Theo: here's sprout-api's Service. Add a line with only --- below it,\n" +
+  "# then the website's NodePort Service.\n" +
+  sproutApiService();
 
 const IP_HOST = /^\d+\.\d+\.\d+\.\d+$/;
 
@@ -31,7 +35,7 @@ export const puzzle: PuzzleDef = {
   title: 'Investor demo',
   brief:
     "The website's plant list says it can't reach the plant service: Theo's `sprout-web.yaml` points `API_URL` at one sprout-api Pod's IP, and that Pod was replaced in yesterday's 2.0 rollout. " +
-    'Give sprout-api a Service called `sprout-api`, point the website at it by name, then open the website to the outside with a NodePort Service. ' +
+    'Theo has started `services.yaml` with a Service for sprout-api. Create it, point the website at it by name, then open the website to the outside with a NodePort Service. ' +
     "Finish by loading the plant list from the terminal with `curl`, the way Rosa's laptop on the office network will. Both files are open in the editor.",
   setup: () => {
     const start = createState({
@@ -101,7 +105,7 @@ export const puzzle: PuzzleDef = {
   ],
   hints: [
     'Run `kubectl get pods -o wide` and `kubectl get services`. Is there still a Pod at the address in `sprout-web.yaml`? A Service gives sprout-api an address that stays put, and a name in DNS.',
-    'In `services.yaml`, write a Service `sprout-api` (selector `app: sprout-api`, `port: 80`, `targetPort: 8080`), then `---`, then a Service `sprout-web` with `type: NodePort` (selector `app: sprout-web`, `port: 80`, `targetPort: 3000`). Apply it. In `sprout-web.yaml`, set the value of `API_URL` to `http://sprout-api` and apply that too. `kubectl get services` shows the node port after `80:`, and `kubectl get nodes -o wide` the node IPs.',
+    "In `services.yaml`, below Theo's sprout-api Service, add `---` and a Service `sprout-web` with `type: NodePort` (selector `app: sprout-web`, `port: 80`, `targetPort: 3000`). Apply it. In `sprout-web.yaml`, set the value of `API_URL` to `http://sprout-api` and apply that too. `kubectl get services` shows the node port after `80:`, and `kubectl get nodes -o wide` the node IPs.",
     'Without files: `kubectl expose deployment sprout-api --port=80 --target-port=8080` and `kubectl expose deployment sprout-web --type=NodePort --port=80 --target-port=3000`. ' +
       'In the editor, change `http://10.244.2.2:8080` in `sprout-web.yaml` to `http://sprout-api` and press Apply. When `kubectl rollout status deployment/sprout-web` says the rollout finished, run `kubectl get services` and `curl http://172.18.0.2:PORT` with the number after `80:` for sprout-web.',
   ],

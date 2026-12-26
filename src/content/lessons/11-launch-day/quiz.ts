@@ -2,7 +2,6 @@ import { serviceServesDeployment } from '../../../lessons/goals';
 import { advanceBy, runLines } from '../../../lessons/scenario';
 import type { QuizDef } from '../../../lessons/types';
 import { normaliseImageRef } from '../../../sim/images';
-import { isTerminating } from '../../../sim/kinds/pod';
 import { createState } from '../../../sim/state';
 import { getObject, listObjects } from '../../../sim/store';
 import { SPROUT_API, sproutwiseImages } from '../../images';
@@ -32,43 +31,31 @@ export const quiz: QuizDef = {
   questions: [
     {
       id: 'node-down',
-      kind: 'predict',
+      kind: 'choice',
       prompt:
-        'sprout-api runs one Pod on each of three nodes. node-2 lost power a minute ago. What does `kubectl get pods -o wide` show for the Pod on node-2?',
+        'sprout-api runs one Pod on each of three nodes. node-2 lost power a minute ago. `kubectl get pods` still shows the Pod on node-2 as `1/1 Running`, but `kubectl get deployments` shows sprout-api `2/3`. Why do they disagree?',
       stepRef: 'look',
-      setup: () =>
-        advanceBy(
-          runLines(running(111, { [API_FILE]: sproutApiDeployment(3, '2.0') }), ['@node-down node-2']).state,
-          60,
-        ),
-      run: ['kubectl get pods -o wide'],
-      seconds: 1,
       options: [
         {
-          id: 'running',
-          text: '1/1 Running, as before: that’s the last thing node-2 reported',
+          id: 'last-report',
+          text: 'The control plane marked the Pod not ready, but its READY and STATUS columns still show what node-2 last reported',
           correct: true,
           explanation:
-            'Right. The READY and STATUS columns show the container state node-2’s kubelet last sent, and it has gone quiet. The control plane marks the Pod not ready, which is why `kubectl get deployments` shows 2/3, and `kubectl get nodes` shows NotReady. About 5 minutes after the node turns NotReady, the Pod is replaced on another node.',
+            'Right. node-2’s kubelet has gone quiet, so nobody updates the container state. The control plane sets the Pod’s `Ready` condition to False (see `kubectl describe pod`), and the Deployment counts only ready Pods. That’s why triage starts with the nodes and the Deployments, not the Pod list.',
         },
         {
-          id: 'terminating',
-          text: 'Terminating: the control plane deletes it as soon as the node stops answering',
+          id: 'replacing',
+          text: 'The Deployment is already starting a replacement, and the 2 counts the Pods that finished starting',
           explanation:
-            'The control plane waits about 5 minutes before it evicts Pods from a NotReady node (lesson 4), in case the node comes back.',
+            'There’s no replacement yet: the control plane waits about 5 minutes after the node turns NotReady before it evicts the Pod (lesson 4). The 3 is the Pods you asked for and the 2 is the ready ones.',
         },
         {
-          id: 'gone',
-          text: 'It’s gone, and a new Pod runs on another node',
+          id: 'stale',
+          text: 'The Deployment’s count is out of date and will go back to 3/3 on its own',
           explanation:
-            'Not yet: the replacement comes about 5 minutes after the node turns NotReady. A minute in, the old Pod is still listed with the status node-2 last reported. Even after the replacement starts, the old Pod stays listed as Terminating until node-2 returns.',
+            'The Deployment’s count is the up-to-date one. It’s the Pod list that shows old news, because node-2 can’t report anymore.',
         },
       ],
-      outcome: (state) => {
-        const pod = listObjects(state, 'Pod').find((p) => p.spec.nodeName === 'node-2');
-        if (!pod) return 'gone';
-        return isTerminating(pod) ? 'terminating' : 'running';
-      },
     },
     {
       id: 'no-endpoints',
@@ -131,28 +118,24 @@ export const quiz: QuizDef = {
       kind: 'fix',
       mode: 'yaml',
       prompt:
-        'The website’s Pods are labelled `app=sprout-web`. Rosa’s link goes through this Service on port 30080, and the Service has no endpoints. Fix it.',
+        'The website loads but says it can’t reach the plant service. Following the request, you find that this sprout-api Service has an empty Endpoints line. sprout-api’s Pods are labelled `app=sprout-api` and listen on port 8080. Fix the Service.',
       stepRef: 'follow',
       setup: () =>
         running(113, {
           [API_FILE]: sproutApiDeployment(3, '2.0'),
-          'api-service.yaml': sproutApiService(),
           'sprout-web.yaml': sproutWebDeployment(2, '1.1', 'http://sprout-api'),
+          'web-service.yaml': sproutWebNodePort(30080),
         }),
-      file: 'sprout-web-service.yaml',
-      initial: sproutWebNodePort(30080).replace(/selector:\n {4}app: sprout-web/, 'selector:\n    app: web'),
+      file: 'api-service.yaml',
+      initial: sproutApiService().replace(/selector:\n {4}app: sprout-api/, 'selector:\n    app: api'),
       seconds: 10,
       check: (state) => {
-        const svc = getObject(state, 'Service', 'sprout-web');
-        return (
-          svc !== undefined &&
-          svc.spec.ports.some((p) => p.nodePort === 30080) &&
-          serviceServesDeployment(state, svc, 'sprout-web')
-        );
+        const svc = getObject(state, 'Service', 'sprout-api');
+        return svc !== undefined && serviceServesDeployment(state, svc, 'sprout-api');
       },
-      reference: sproutWebNodePort(30080),
+      reference: sproutApiService(),
       explanation:
-        'The selector is how a Service finds its Pods. With `app: sprout-web`, both website Pods become endpoints, and port 30080 reaches them again.',
+        'The selector is how a Service finds its Pods. With `app: sprout-api`, the API Pods become endpoints on port 8080, and the website reaches sprout-api through the Service name again.',
     },
     {
       id: 'apply-again',

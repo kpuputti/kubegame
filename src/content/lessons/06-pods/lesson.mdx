@@ -1,5 +1,5 @@
 <Story>
-  <Line who="rosa">Kit says the cluster is ready! Can sprout-api move in today? I may have already told the investors.</Line>
+  <Line who="rosa">Kit says the cluster is ready, so can sprout-api move in today? I may have already told the investors.</Line>
   <Line who="theo">The image is in the team registry. I wrote a YAML file for it and sent it to the cluster, but sprout-api just sits there and never starts.</Line>
   <Line who="pebble">still serving sprout-api. fan noise: new and interesting</Line>
   <Line who="kit">Kubernetes never runs a container on its own: it wraps it in a Pod. Learn to read a Pod and Theo's mystery will solve itself.</Line>
@@ -77,7 +77,7 @@ Some containers start and then keep exiting. Here's one. Everything after `--` b
   caption="A container that exits with an error is restarted again and again."
 />
 
-The kubelet restarts the container each time it exits, waiting longer each time (up to 5 minutes). Right after an exit STATUS can show `Error`, the reason the container stopped. While the kubelet waits before the next restart it shows `CrashLoopBackOff`.
+The kubelet restarts the container each time it exits, waiting longer each time (up to 5 minutes). Right after an exit, and through the short early waits, STATUS shows `Error`, the reason the container stopped. During the longer waits before a restart it shows `CrashLoopBackOff`.
 
 Plain `kubectl logs` shows the current container, which may have only just started or may not be running at all. `--previous` shows what the container printed before it last stopped, which is usually where the error is.
 
@@ -123,7 +123,7 @@ A Pod's **phase** (`Status` in `describe`, except while the Pod is being deleted
 | `Pending` | The cluster has accepted the Pod, but one or more of its containers isn't set up and ready to run yet. This includes waiting for a node and downloading images. |
 | `Running` | The Pod is on a node, its containers have been created, and at least one is running (or starting or restarting). |
 
-A Pod can also end as `Succeeded` (all containers finished successfully and won't be restarted) or `Failed` (all containers stopped for good, and at least one failed). `Unknown` means the cluster can't find out, usually because it can't reach the node.
+A Pod can also end as `Succeeded` (all containers finished successfully and won't be restarted) or `Failed` (all containers stopped for good, and at least one failed). `Unknown` means the cluster can't find out the Pod's state. You'll rarely see it in current Kubernetes: as lesson 4 showed, a Pod on a node that stopped answering keeps the last status the node reported until it is replaced.
 
 Each **container** also has its own state: `Waiting` (with a reason, such as `ContainerCreating` or `ImagePullBackOff`), `Running`, or `Terminated` (with a reason, such as `Completed` or `Error`, and an exit code).
 
@@ -133,7 +133,7 @@ So `ImagePullBackOff` is the container's waiting reason, and because the contain
 
 </Step>
 
-<Step id="manifest" title="Your first manifest">
+<Step id="manifest" title="Your first Pod manifest">
 
 `kubectl run` is handy for a quick try, but what you asked for isn't written down anywhere except in the cluster. A <Term>manifest</Term> is a file that describes the object you want. You can keep it next to your code, review changes to it, and apply it again whenever you like. It's the desired state from lesson 4, written down.
 

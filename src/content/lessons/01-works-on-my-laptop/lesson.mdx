@@ -1,6 +1,6 @@
 <Story>
   <Line who="rosa">I promised the gardening club a demo of Sproutwise's watering reminders tomorrow! I tried Theo's reminder script on my laptop and it just said "command not found".</Line>
-  <Line who="theo">It works on my laptop. You need Node.js. The right version. And probably some packages.</Line>
+  <Line who="theo">It works on my laptop! You need Node.js, the right version, and probably some packages.</Line>
   <Line who="rosa">I don't know what any of those are.</Line>
   <Line who="pebble">uptime 412 days. fan: brave</Line>
   <Line who="kit">Theo's laptop has things set up that his code quietly relies on. Let's pack all of it with the script into an image, and run that as a container.</Line>
@@ -36,7 +36,7 @@ That is what containers do. Two words to learn:
 
 Step by step:
 
-1. Docker didn't have the image `busybox:1.37` yet, so it downloaded (**pulled**) it from a <Term>registry</Term>, a server that stores images. Without a registry in the name, Docker uses Docker Hub, Docker's public registry; `library/` is where Docker Hub keeps its official images. The lines starting with short IDs (letters and digits) are download progress, one ID per piece of the image (lesson 2 explains the pieces). `Digest` is a checksum of the image, and "Downloaded newer image" just means Docker now has it.
+1. Docker didn't have the image `busybox:1.37` yet, so it downloaded (**pulled**) it from a <Term>registry</Term>, a server that stores images. Without a registry in the name, Docker uses Docker Hub, Docker's public registry. You can ignore the other lines for now: they are download progress, one short ID per piece of the image (lesson 2 explains the pieces), and a checksum.
 2. It started a container from the image and ran `echo hello from a container` inside it.
 3. `echo` printed its line and finished, so the container stopped.
 

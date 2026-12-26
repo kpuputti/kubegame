@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Labels and selectors',
   summary:
     'Tag Pods with labels, find them with selectors, and see how Kubernetes objects find their Pods the same way.',
-  minutes: 10,
+  minutes: 20,
   prerequisites: ['06-pods'],
   objectives: [
     'Add, change and remove labels on Pods, in a manifest and with kubectl label.',

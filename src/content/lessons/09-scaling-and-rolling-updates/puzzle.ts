@@ -50,7 +50,7 @@ export const puzzle: PuzzleDef = {
   title: 'Newsletter day',
   brief:
     'The newsletter traffic is here, and Theo started the 2.0 release a minute ago with `kubectl set image`. Its new Pod never got going. ' +
-    'Kit wants a known-good state first: roll his stuck release back to 1.1. Then scale sprout-api to 5 replicas, ship 2.0 properly and watch the rollout finish. ' +
+    'Kit wants a known-good state first: roll Theo’s stuck release back to 1.1. Then scale sprout-api to 5 replicas, ship 2.0 properly and watch the rollout finish. ' +
     'The registry has the tags `1.1` and `2.0`.',
   setup: () => {
     const start = createState({

@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Desired state',
   summary:
     'Describe what you want instead of listing steps, and watch a loop keep the cluster matching your description.',
-  minutes: 12,
+  minutes: 20,
   prerequisites: ['03-running-containers'],
   objectives: [
     'Tell imperative commands from a declarative description.',

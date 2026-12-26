@@ -116,9 +116,9 @@ export const puzzle: PuzzleDef = {
     },
   ],
   hints: [
-    'Start with the machines and work up: `kubectl get nodes`, `kubectl get deployments`, `kubectl get pods -o wide`, then `kubectl describe` on whatever looks wrong. For the website, `kubectl describe service sprout-web`: does its Endpoints line list any Pod addresses?',
-    `Three problems: the sprout-web Service selects \`app=web\`, while the website's Pods are labelled \`app=sprout-web\` (\`kubectl get pods --show-labels\`); that one is the outage. sprout-api's new Pods can't pull \`sprout-api:2.1\` (the registry has 2.0), but the old Pods keep serving (lesson 9); the rollout had just started removing one old Pod (with 5 replicas, maxUnavailable is 1). And ${DOWN_NODE} is NotReady (lesson 4: someone has to plug it back in); sprout-api can't reach 5 ready Pods until it's back, or until its Pods there are replaced about 5 minutes after it turned NotReady.`,
-    `In \`${SERVICES_FILE}\`, change the sprout-web Service's selector to \`app: sprout-web\` and press Apply, then run \`curl http://172.18.0.2:${LINK_PORT}\`: the site is back. Press "Plug ${DOWN_NODE} back in". In \`${API_FILE}\`, change \`2.1\` to \`2.0\` and press Apply, and wait until \`kubectl rollout status deployment/sprout-api\` says the rollout finished.`,
+    'Start with the machines and work up: `kubectl get nodes`, `kubectl get deployments`, `kubectl get pods -o wide`, then `kubectl describe` on whatever looks wrong.',
+    `One problem is a machine, one is this morning's release (\`kubectl describe pod\` on a Pod that isn't ready), and one sits between the NodePort and the website's Pods: does \`kubectl describe service sprout-web\` list any Pod addresses under Endpoints? Compare its selector with \`kubectl get pods --show-labels\`.`,
+    `The sprout-web Service selects \`app=web\`, but the website's Pods are labelled \`app=sprout-web\`: that's the outage. In \`${SERVICES_FILE}\`, change the selector to \`app: sprout-web\`, press Apply, and run \`curl http://172.18.0.2:${LINK_PORT}\`: the site is back. Then press "Plug ${DOWN_NODE} back in" (sprout-api can't reach 5 ready Pods while its Pod there still counts). Last, the new Pods can't pull \`sprout-api:2.1\` (the registry has 2.0; the old Pods kept serving meanwhile): in \`${API_FILE}\`, change \`2.1\` to \`2.0\`, press Apply, and wait until \`kubectl rollout status deployment/sprout-api\` says the rollout finished.`,
   ],
   win: [
     { who: 'rosa', text: 'The presenter opened the plant list live on air, and she loved it! We launched!' },
@@ -129,7 +129,7 @@ export const puzzle: PuzzleDef = {
     { who: 'pebble', text: 'uptime 41 days. neighbour: back online' },
     {
       who: 'kit',
-      text: 'You looked first, fixed one part at a time, and kept the files in step: from one laptop to a cluster that got through launch day. A real launch would put a load balancer in front, so anyone can reach the site and the link doesn’t depend on one machine.',
+      text: 'You looked first, fixed one part at a time, and kept the files in step: from one laptop to a cluster that got through launch day.',
     },
   ],
   suggestions: ['kubectl get nodes', 'kubectl get deployments', 'kubectl get pods -o wide'],

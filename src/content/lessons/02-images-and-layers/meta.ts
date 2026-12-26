@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Images and layers',
   summary:
     'Write a Dockerfile, see the layers it makes and the cache that reuses them, and push the image to a registry.',
-  minutes: 11,
+  minutes: 20,
   prerequisites: ['01-works-on-my-laptop'],
   objectives: [
     'Read and write a simple Dockerfile.',

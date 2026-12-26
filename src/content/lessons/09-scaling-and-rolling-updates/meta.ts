@@ -6,7 +6,7 @@ export const meta: LessonMeta = {
   title: 'Scaling and rolling updates',
   summary:
     'Scale a Deployment, ship a new version with a rolling update, tune how fast it goes, and roll back a release that went wrong.',
-  minutes: 12,
+  minutes: 25,
   prerequisites: ['08-replicasets-and-deployments'],
   objectives: [
     'Scale a Deployment with kubectl scale or by changing replicas, and explain why the manifest should say the same.',

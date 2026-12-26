@@ -117,7 +117,7 @@ export const puzzle: PuzzleDef = {
     { who: 'rosa', text: 'Three website Pods, one command. I can read this!' },
     {
       who: 'theo',
-      text: 'web-old was running the API all along. And api-2 was the website. I take no questions.',
+      text: 'web-old was running the API all along, and api-2 was the website. I take no questions.',
     },
     {
       who: 'kit',
