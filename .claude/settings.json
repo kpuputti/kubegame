@@ -1,12 +1,95 @@
 {
   "env": {
-    "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
+    "KUBECONFIG": "/Users/kpuputti/code/projects/kubegame/.kube/config"
   },
   "permissions": {
     "allow": [
-      "mcp__chrome-devtools__take_screenshot",
-      "mcp__chrome-devtools__list_console_messages",
-      "Bash(claude mcp list)"
+      "Edit",
+      "Write",
+      "WebFetch",
+      "WebSearch",
+      "mcp__chrome-devtools",
+      "Bash(claude mcp list)",
+      "Bash(pnpm *)",
+      "Bash(npx *)",
+      "Bash(npm *)",
+      "Bash(node *)",
+      "Bash(python3 *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git checkout *)",
+      "Bash(git branch *)",
+      "Bash(git restore *)",
+      "Bash(git stash *)",
+      "Bash(git mv *)",
+      "Bash(git rm *)",
+      "Bash(git clone *)",
+      "Bash(git tag *)",
+      "Bash(kubectl *)",
+      "Bash(kind *)",
+      "Bash(docker *)",
+      "Bash(curl *)",
+      "Bash(mkdir *)",
+      "Bash(touch *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(rm *)",
+      "Bash(chmod *)",
+      "Bash(ln *)",
+      "Bash(sed *)",
+      "Bash(awk *)",
+      "Bash(jq *)",
+      "Bash(tee *)",
+      "Bash(sleep *)",
+      "Bash(kill *)",
+      "Bash(lsof *)",
+      "Bash(bash scripts/*)",
+      "Bash(./scripts/*)"
+    ],
+    "deny": [
+      "Read(~/.kube/**)",
+      "Edit(~/.kube/**)",
+      "Write(~/.kube/**)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(gh *)",
+      "Bash(sudo *)",
+      "Bash(brew *)",
+      "Bash(npm publish *)",
+      "Bash(pnpm publish *)",
+      "Bash(npm install -g *)",
+      "Bash(pnpm add -g *)",
+      "Bash(colima *)",
+      "Bash(docker system prune *)",
+      "Bash(docker volume prune *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/kube-guard.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/keep-going.sh",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }
