@@ -1,5 +1,6 @@
 // kubectl entry point: dispatch a subcommand against a copy of the sim state.
 
+import { settleControllers } from '../../sim/tick';
 import type { SimState } from '../../sim/types';
 import { notSupported, type CommandResult } from '../types';
 import { runApply } from './commands/apply';
@@ -117,6 +118,10 @@ export function runKubectl(state: SimState, words: string[]): CommandResult {
     if (!(e instanceof KubectlError)) throw e;
     ctx.err(e.message);
     exitCode = e.exitCode;
+  }
+  // Controllers react to API writes right away (see settleControllers).
+  if (ctx.apiCalls.some((c) => c.verb !== 'get' && c.verb !== 'list')) {
+    ctx.events.push(...settleControllers(ctx.state));
   }
   return {
     state: ctx.state,

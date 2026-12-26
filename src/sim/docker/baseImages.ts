@@ -2,7 +2,7 @@
 // lines, sizes and digests for node:24-alpine and busybox:1.37 come from
 // fixtures/real/docker; the others are realistic approximations.
 
-import { LOG_STAMP, nginxStartupLogs } from '../images';
+import { LOG_STAMP, NGINX_WELCOME, nginxStartupLogs } from '../images';
 import { digestOf } from './hash';
 import type { DockerBehaviour, DockerFs, DockerImageConfig, DockerLayer, RegistryImage } from './types';
 
@@ -65,31 +65,6 @@ const NODE_ENTRYPOINT: DockerFs = {
       '#!/bin/sh\nset -e\n\n# Run command with node if the first argument contains a "-" or is not a system command.\nif [ "${1#-}" != "${1}" ] || [ -z "$(command -v "${1}")" ] || { [ -f "${1}" ] && ! [ -x "${1}" ]; }; then\n  set -- node "$@"\nfi\n\nexec "$@"\n',
   },
 };
-
-export const NGINX_WELCOME = `<!DOCTYPE html>
-<html>
-<head>
-<title>Welcome to nginx!</title>
-<style>
-html { color-scheme: light dark; }
-body { width: 35em; margin: 0 auto;
-font-family: Tahoma, Verdana, Arial, sans-serif; }
-</style>
-</head>
-<body>
-<h1>Welcome to nginx!</h1>
-<p>If you see this page, the nginx web server is successfully installed and
-working. Further configuration is required.</p>
-
-<p>For online documentation and support please refer to
-<a href="http://nginx.org/">nginx.org</a>.<br/>
-Commercial support is available at
-<a href="http://nginx.com/">nginx.com</a>.</p>
-
-<p><em>Thank you for using nginx.</em></p>
-</body>
-</html>
-`;
 
 function nodeAlpine(): BaseSpec {
   return {

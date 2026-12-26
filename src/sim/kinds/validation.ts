@@ -8,6 +8,7 @@ export type FieldError =
   | { type: 'Invalid'; field: string; value: unknown; detail: string }
   | { type: 'Unsupported'; field: string; value: string; supported: string[] }
   | { type: 'Duplicate'; field: string; value: unknown }
+  | { type: 'NotFound'; field: string; value: unknown }
   | { type: 'Forbidden'; field: string; detail: string };
 
 /** Go-ish rendering of a value in an error message. */
@@ -30,6 +31,8 @@ export function formatFieldError(e: FieldError): string {
       return `${e.field}: Unsupported value: ${JSON.stringify(e.value)}: supported values: ${e.supported.map((s) => JSON.stringify(s)).join(', ')}`;
     case 'Duplicate':
       return `${e.field}: Duplicate value: ${renderValue(e.value)}`;
+    case 'NotFound':
+      return `${e.field}: Not found: ${renderValue(e.value)}`;
     case 'Forbidden':
       return `${e.field}: Forbidden: ${e.detail}`;
   }

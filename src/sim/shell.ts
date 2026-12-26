@@ -3,11 +3,25 @@
 // so pods whose command is a shell one-liner behave like they would for
 // real (print lines, run for a while, exit with a code). Only `echo`,
 // `sleep`, `exit`, `true`, `false`, `printenv` and `$VAR` expansion are
-// understood; anything else is treated as a long-running process.
+// understood, plus busybox `nslookup` and `wget` when the caller passes a
+// network resolver; anything else is treated as a long-running process.
 
 import type { ContainerBehaviour, EnvVar } from './types';
 
 const FOREVER = Number.POSITIVE_INFINITY;
+
+/** Result of a network tool run: its output lines, exit status and how long it took. */
+export interface NetResult {
+  lines: string[];
+  status: number;
+  seconds?: number;
+}
+
+/** Answers busybox's network tools against the simulated cluster. */
+export interface NetResolver {
+  nslookup(args: string[]): NetResult;
+  wget(args: string[]): NetResult;
+}
 
 /** Images that have a shell and the usual utilities. */
 const SHELL_IMAGES = /^(busybox|alpine|ubuntu|debian)(:|$)/;
@@ -25,17 +39,21 @@ export function stripRegistry(image: string): string {
  * default. Returns undefined when the command isn't something we can
  * interpret (the caller then falls back to the image's behaviour).
  */
-export function interpretCommand(argv: string[], env: EnvVar[] = []): ContainerBehaviour | undefined {
+export function interpretCommand(
+  argv: string[],
+  env: EnvVar[] = [],
+  net?: NetResolver,
+): ContainerBehaviour | undefined {
   if (argv.length === 0) return undefined;
   const [cmd, ...rest] = argv;
   if ((cmd === 'sh' || cmd === '/bin/sh' || cmd === 'bash' || cmd === '/bin/bash') && rest[0] === '-c') {
-    return interpretScript(rest[1] ?? '', env);
+    return interpretScript(rest[1] ?? '', env, net);
   }
   if (cmd === 'sh' || cmd === '/bin/sh') {
     // A shell with no script and no TTY reads EOF from stdin and exits 0.
     return { startupLogs: [], exitAfterSeconds: 0, exitCode: 0 };
   }
-  return interpretScript(argv.map(quoteArg).join(' '), env);
+  return interpretScript(argv.map(quoteArg).join(' '), env, net);
 }
 
 function quoteArg(a: string): string {
@@ -47,8 +65,17 @@ interface Step {
   line: string;
 }
 
-export function interpretScript(script: string, env: EnvVar[] = []): ContainerBehaviour | undefined {
+export function interpretScript(
+  script: string,
+  env: EnvVar[] = [],
+  net?: NetResolver,
+): ContainerBehaviour | undefined {
   const vars = Object.fromEntries(env.map((e) => [e.name, e.value ?? '']));
+  let usesNetwork = false;
+  const done = (steps: Step[], exitAt: number, code: number) => {
+    const b = finish(steps, exitAt, code);
+    return usesNetwork ? { ...b, usesNetwork } : b;
+  };
   let t = 0;
   const lines: Step[] = [];
   let exitCode: number;
@@ -77,13 +104,23 @@ export function interpretScript(script: string, env: EnvVar[] = []): ContainerBe
         const secs = arg === 'infinity' ? FOREVER : Number.parseFloat(arg);
         if (Number.isNaN(secs)) return undefined;
         t += secs;
-        if (t === FOREVER) return finish(lines, FOREVER, 0);
+        if (t === FOREVER) return done(lines, FOREVER, 0);
         lastStatus = 0;
         break;
       }
       case 'exit':
         exitCode = Number.parseInt(args[0] ?? String(lastStatus), 10) || 0;
-        return finish(lines, t, exitCode);
+        return done(lines, t, exitCode);
+      case 'nslookup':
+      case 'wget': {
+        if (!net) return done(lines, FOREVER, 0);
+        usesNetwork = true;
+        const r = name === 'nslookup' ? net.nslookup(args) : net.wget(args);
+        t += r.seconds ?? 0;
+        for (const line of r.lines) lines.push({ at: t, line });
+        lastStatus = r.status;
+        break;
+      }
       case 'true':
         lastStatus = 0;
         break;
@@ -91,15 +128,15 @@ export function interpretScript(script: string, env: EnvVar[] = []): ContainerBe
         lastStatus = 1;
         break;
       case 'tail':
-        if (args.includes('-f')) return finish(lines, FOREVER, 0);
+        if (args.includes('-f')) return done(lines, FOREVER, 0);
         return undefined;
       default:
         // Unknown program: assume it is a server that keeps running.
-        return finish(lines, FOREVER, 0);
+        return done(lines, FOREVER, 0);
     }
   }
   exitCode = lastStatus;
-  return finish(lines, t, exitCode);
+  return done(lines, t, exitCode);
 }
 
 // `sh` and `sleep` running as PID 1 have no SIGTERM handler, and the kernel

@@ -1,6 +1,13 @@
 // Container sections shared by pod and pod-template describers.
 
-import type { Container, ContainerState, ContainerStatus, PodTemplateSpec } from '../../../sim/types';
+import type {
+  Container,
+  ContainerState,
+  ContainerStatus,
+  PodTemplateSpec,
+  Volume,
+  VolumeMount,
+} from '../../../sim/types';
 import { annotationLines, describeTime, labelLines, tolerationLines, type DescribeWriter } from './writer';
 
 function portText(c: Container): { port: string; hostPort: string } {
@@ -39,8 +46,65 @@ export interface ContainerSectionOptions {
   /** " " for pod templates: kubectl indents template container names one extra space. */
   namePrefix: string;
   statuses?: ContainerStatus[];
-  /** Mount line for the service-account volume (pods only). */
-  mount?: string;
+  /** Extra mounts not in the container spec (the service-account token volume of pods). */
+  extraMounts?: VolumeMount[];
+}
+
+/** "/etc/config from config (rw)" lines, sorted by mount path like kubectl. */
+function mountLines(mounts: VolumeMount[]): string[] {
+  return [...mounts]
+    .sort((a, b) => (a.mountPath < b.mountPath ? -1 : a.mountPath > b.mountPath ? 1 : 0))
+    .map((m) => {
+      const flags = [m.readOnly ? 'ro' : 'rw'];
+      if (m.subPath) flags.push(`path=${JSON.stringify(m.subPath)}`);
+      return `${m.mountPath} from ${m.name} (${flags.join(',')})`;
+    });
+}
+
+/** The "Volumes:" section (`indent` is " " inside pod templates). */
+export function describeVolumes(w: DescribeWriter, level: number, volumes: Volume[], indent = ''): void {
+  if (!volumes.length) {
+    w.line(level, 'Volumes:', '<none>');
+    return;
+  }
+  w.line(level, 'Volumes:');
+  for (const v of volumes) {
+    w.line(level + 1, `${indent}${v.name}:`);
+    const raw = v as unknown as Record<string, Record<string, unknown> | undefined>;
+    if (v.configMap) {
+      w.line(level + 2, 'Type:', 'ConfigMap (a volume populated by a ConfigMap)');
+      w.line(level + 2, 'Name:', v.configMap.name ?? '');
+      w.line(level + 2, 'Optional:', String(v.configMap.optional ?? false));
+    } else if (v.secret) {
+      w.line(level + 2, 'Type:', 'Secret (a volume populated by a Secret)');
+      w.line(level + 2, 'SecretName:', v.secret.secretName ?? '');
+      w.line(level + 2, 'Optional:', String(v.secret.optional ?? false));
+    } else if (v.emptyDir) {
+      w.line(level + 2, 'Type:', "EmptyDir (a temporary directory that shares a pod's lifetime)");
+      w.line(level + 2, 'Medium:', v.emptyDir.medium ?? '');
+      w.line(level + 2, 'SizeLimit:', v.emptyDir.sizeLimit ?? '<unset>');
+    } else if (raw.persistentVolumeClaim) {
+      w.line(
+        level + 2,
+        'Type:',
+        'PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)',
+      );
+      w.line(level + 2, 'ClaimName:', String(raw.persistentVolumeClaim.claimName ?? ''));
+      w.line(level + 2, 'ReadOnly:', String(raw.persistentVolumeClaim.readOnly ?? false));
+    } else if (raw.hostPath) {
+      w.line(level + 2, 'Type:', 'HostPath (bare host directory volume)');
+      w.line(level + 2, 'Path:', String(raw.hostPath.path ?? ''));
+      w.line(level + 2, 'HostPathType:', String(raw.hostPath.type ?? ''));
+    } else if (raw.projected && raw.projected.__serviceAccount) {
+      w.line(level + 2, 'Type:', 'Projected (a volume that contains injected data from multiple sources)');
+      w.line(level + 2, 'TokenExpirationSeconds:', '3607');
+      w.line(level + 2, 'ConfigMapName:', 'kube-root-ca.crt');
+      w.line(level + 2, 'Optional:', 'false');
+      w.line(level + 2, 'DownwardAPI:', 'true');
+    } else {
+      w.line(level + 1, '<unknown>');
+    }
+  }
 }
 
 /** Container entries (the caller writes the "Containers:" heading). */
@@ -88,9 +152,10 @@ export function describeContainers(
     } else {
       w.line(2, 'Environment:', '<none>');
     }
-    if (opts.mount) {
+    const mounts = mountLines([...(c.volumeMounts ?? []), ...(opts.extraMounts ?? [])]);
+    if (mounts.length) {
       w.line(2, 'Mounts:');
-      w.line(3, opts.mount);
+      for (const m of mounts) w.line(3, m);
     } else {
       w.line(2, 'Mounts:', '<none>');
     }
@@ -106,7 +171,7 @@ export function describePodTemplate(w: DescribeWriter, t: PodTemplateSpec): void
   if (t.spec.serviceAccountName) w.line(1, 'Service Account:', t.spec.serviceAccountName);
   w.line(1, 'Containers:');
   describeContainers(w, t.spec.containers, { namePrefix: ' ' });
-  w.line(1, 'Volumes:', '<none>');
+  describeVolumes(w, 1, t.spec.volumes ?? [], ' ');
   w.list(1, 'Node-Selectors:', labelLines(t.spec.nodeSelector));
   w.list(1, 'Tolerations:', tolerationLines(t.spec.tolerations));
 }

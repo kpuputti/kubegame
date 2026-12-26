@@ -179,7 +179,7 @@ describe('containers', () => {
       '/docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration',
     );
     expect(nginx.logs.at(-1)!.text).toMatch(
-      /^2026\/03\/02 09:00:\d\d \[notice\] 1#1: start worker processes$/,
+      /^2026\/03\/02 09:00:\d\d \[notice\] 1#1: start worker process 32$/,
     );
     expect(stopContainer(s, nginx)).toBe('stopped');
     expect(nginx.exitCode).toBe(0);

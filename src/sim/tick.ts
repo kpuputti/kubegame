@@ -22,15 +22,44 @@ export function tick(prev: SimState): TickResult {
   const state = structuredClone(prev);
   state.tick += 1;
   state.time += 1;
-  runScheduler(state);
+  // Real controllers react to each other within milliseconds, so one tick
+  // carries a change all the way through: Deployment -> ReplicaSet -> Pods ->
+  // scheduler -> kubelet -> endpoints, then the workload controllers run once
+  // more so their status reflects what happened during the tick.
+  runGarbageCollector(state);
   runDeploymentController(state);
   runReplicaSetController(state);
-  runEndpointsController(state);
   runGarbageCollector(state);
+  runScheduler(state);
   runKubelets(state);
   runNodeLifecycle(state);
+  runEndpointsController(state);
+  runReplicaSetController(state);
+  runDeploymentController(state);
   if (state.docker) tickDocker(state);
   return { state, events: eventsOfTick(state, state.tick) };
+}
+
+/**
+ * Let the API-side controllers react to a write without advancing the clock.
+ * Real controllers (Deployment, ReplicaSet, garbage collector, scheduler,
+ * endpoints) react within milliseconds, before a learner's next command;
+ * kubelets take real seconds, so they only act on ticks. Mutates `state`
+ * (call it on a draft). Returns the reasoning-log entries it produced.
+ */
+export function settleControllers(state: SimState): SimEvent[] {
+  const before = state.log.length;
+  runGarbageCollector(state);
+  runDeploymentController(state);
+  runReplicaSetController(state);
+  runGarbageCollector(state);
+  runScheduler(state);
+  runEndpointsController(state);
+  runReplicaSetController(state);
+  runDeploymentController(state);
+  // The log is capped, so count from the end.
+  const added = Math.max(0, state.log.length - before);
+  return added ? state.log.slice(-added) : [];
 }
 
 /** Log entries from the given tick (they are always at the end of the log). */

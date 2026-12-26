@@ -20,3 +20,9 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Fonts are self-hosted via Fontsource (Inter Variable, JetBrains Mono): no network requests to font CDNs.
 - CSS Modules + CSS custom properties for styling: no extra dependency, tokens live in `src/ui/theme/tokens.css`.
 - Prettier check is part of `pnpm verify` so formatting never drifts.
+- API-side controllers settle right after each `kubectl` write (`settleControllers`), kubelets only on ticks: matches what a learner sees on a real cluster (controllers react in milliseconds) while keeping container lifecycle visible step by step.
+- Simulated cluster nodes are created 300s before the sim clock starts: node ages and startup events look like a freshly created kind cluster, as in the fixtures.
+- `kubectl run -i` prints the output once (the attached-in-time form), not the duplicated output of the attach race seen in the fixtures: both are real, the single form is clearer.
+- busybox `nslookup`/`wget` answers are fixed when the container starts: keeps container behaviour a pure function of start-time state; commands that sleep first are rare in lessons.
+- The crash-loop timeline is checked by a tolerance test (restarts ±1, allowed statuses, both Error and CrashLoopBackOff seen), not exact matching: real kubelet sync timing is not deterministic.
+- `-o jsonpath` stays out of scope (DESIGN lists `wide|yaml|json`); the golden fixture's jsonpath block is a documented known difference.

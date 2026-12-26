@@ -3,6 +3,7 @@
 // without the CLI's "Error response from daemon: " prefix.
 
 import { logSim } from '../events';
+import { LOG_WORKER_PID } from '../images';
 import { pick } from '../rng';
 import { SIM_EPOCH_MS } from '../time';
 import type { SimState } from '../types';
@@ -146,9 +147,18 @@ function stamp(text: string, time: number): string {
   return text.replace(/\{\{stamp\}\}/g, nginx).replace(/\{\{rfc3339\}\}/g, iso.replace(/\.\d+Z$/, 'Z'));
 }
 
+/** CPUs of the simulated Docker host (nginx starts one worker process per CPU). */
+const DOCKER_HOST_CPUS = 4;
+
 function appendLogs(c: DockerContainer, lines: string[] | undefined, time: number): void {
   const stream = c.behaviour.logStream ?? 'out';
-  for (const text of lines ?? []) c.logs.push({ stream, text: stamp(text, time), time });
+  for (const line of lines ?? []) {
+    const text = stamp(line, time);
+    const expanded = text.includes(LOG_WORKER_PID)
+      ? Array.from({ length: DOCKER_HOST_CPUS }, (_, i) => text.replace(LOG_WORKER_PID, String(29 + i)))
+      : [text];
+    for (const t of expanded) c.logs.push({ stream, text: t, time });
+  }
 }
 
 /** The host port a running container already holds, if any (port conflicts). */

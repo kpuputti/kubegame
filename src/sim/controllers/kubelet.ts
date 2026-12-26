@@ -2,10 +2,19 @@
 // with exponential back-off, reports status and stops containers when a pod
 // is deleted. Event wording matches fixtures/real/k8s (v1.37 kubelet).
 
+import { netResolverFor } from '../netTools';
 import { recordEvent, refOf } from '../events';
-import { behaviourFor, findImage, fullyQualified, imageIdFor, LOG_STAMP, normaliseImageRef } from '../images';
+import {
+  behaviourFor,
+  findImage,
+  fullyQualified,
+  imageIdFor,
+  LOG_STAMP,
+  LOG_WORKER_PID,
+  normaliseImageRef,
+} from '../images';
 import { podsOnNode, setCondition } from '../kinds/pod';
-import { nextUint32 } from '../rng';
+import { hashString, nextUint32 } from '../rng';
 import { listObjects, putObject, removeObject } from '../store';
 import { goDuration, toRfc3339 } from '../time';
 import type { Container, ContainerRuntime, ContainerStatus, Node, Pod, PodRuntime, SimState } from '../types';
@@ -103,6 +112,13 @@ function syncPod(state: SimState, node: Node, pod: Pod): void {
   if (pod.status.phase === 'Succeeded' || pod.status.phase === 'Failed') return;
 
   if (!rt.sandboxReady) {
+    const problem = unmountableVolume(pod);
+    if (problem) {
+      waitForVolume(state, node, pod, rt, problem);
+      if (JSON.stringify(pod.status) !== before) putObject(state, pod);
+      return;
+    }
+    delete rt.mountRetry;
     rt.sandboxReady = true;
     pod.status.hostIP = nodeIP(node);
     pod.status.podIP = allocatePodIP(state, node);
@@ -110,9 +126,7 @@ function syncPod(state: SimState, node: Node, pod: Pod): void {
     pod.status.containerStatuses = pod.spec.containers.map(initialStatus);
     setCondition(pod, 'PodReadyToStartContainers', 'True', state.time);
     setCondition(pod, 'Initialized', 'True', state.time);
-    updateReadiness(state, pod);
-    putObject(state, pod);
-    return;
+    // Containers whose image is already on the node start in the same tick.
   }
 
   pod.spec.containers.forEach((c, i) => {
@@ -122,6 +136,58 @@ function syncPod(state: SimState, node: Node, pod: Pod): void {
   updatePhase(pod);
   updateReadiness(state, pod);
   if (JSON.stringify(pod.status) !== before) putObject(state, pod);
+}
+
+/** Longest wait between volume mount retries (the kubelet's 2m2s cap). */
+const MOUNT_RETRY_MAX_SECONDS = 122;
+
+/**
+ * A volume the kubelet can't set up. The simulator has no ConfigMap or Secret
+ * objects, so those volumes fail unless optional (or the kube-root-ca.crt
+ * ConfigMap every namespace has).
+ */
+function unmountableVolume(pod: Pod): { volume: string; message: string } | undefined {
+  for (const v of pod.spec.volumes ?? []) {
+    if (v.configMap && !v.configMap.optional && v.configMap.name !== 'kube-root-ca.crt') {
+      return { volume: v.name, message: `configmap "${v.configMap.name ?? ''}" not found` };
+    }
+    if (v.secret && !v.secret.optional) {
+      return { volume: v.name, message: `secret "${v.secret.secretName ?? ''}" not found` };
+    }
+  }
+  return undefined;
+}
+
+/** The pod stays in ContainerCreating with no sandbox; FailedMount repeats with back-off. */
+function waitForVolume(
+  state: SimState,
+  node: Node,
+  pod: Pod,
+  rt: PodRuntime,
+  problem: { volume: string; message: string },
+): void {
+  const now = state.time;
+  if (!pod.status.containerStatuses) {
+    pod.status.hostIP = nodeIP(node);
+    pod.status.startTime = now;
+    pod.status.containerStatuses = pod.spec.containers.map(initialStatus);
+    setCondition(pod, 'PodReadyToStartContainers', 'False', now);
+    setCondition(pod, 'Initialized', 'True', now);
+    updateReadiness(state, pod);
+  }
+  const retry = rt.mountRetry;
+  if (retry && now < retry.next) return;
+  const delay = retry ? Math.min(retry.delay * 2, MOUNT_RETRY_MAX_SECONDS) : 1;
+  rt.mountRetry = { next: now + delay, delay };
+  recordEvent(state, {
+    component: 'kubelet',
+    object: refOf(pod),
+    reason: 'FailedMount',
+    type: 'Warning',
+    message: `MountVolume.SetUp failed for volume "${problem.volume}" : ${problem.message}`,
+    host: node.metadata.name,
+    explain: `kubelet on ${node.metadata.name}: can't mount volume "${problem.volume}" for ${pod.metadata.name} (${problem.message}); containers wait, retrying in ${delay}s`,
+  });
 }
 
 function willRestart(pod: Pod, exitCode: number): boolean {
@@ -138,7 +204,7 @@ function syncContainer(
   crt: ContainerRuntime,
 ): void {
   const now = state.time;
-  const behaviour = behaviourFor(state, c);
+  const behaviour = crt.behaviour ?? behaviourFor(state, c);
 
   if (cs.state.running) {
     const startedAt = cs.state.running.startedAt;
@@ -221,6 +287,20 @@ function pullSeconds(state: SimState, sizeBytes: number): number {
   return Math.max(1, Math.round(state.config.imagePullSeconds * Math.min(2, sizeBytes / 60_000_000)));
 }
 
+/** Ticks a pull takes: a re-pull of a present image or a missing tag (the registry answers 404 at once) take 1. */
+function pullTicks(state: SimState, c: Container, present: boolean): number {
+  const info = findImage(state, c.image);
+  if (present || !info) return 1;
+  return pullSeconds(state, info.sizeBytes);
+}
+
+/** Go's time.Duration formatting for whole milliseconds: "412ms", "2.251s". */
+function millisDuration(ms: number): string {
+  const m = Math.max(1, Math.round(ms));
+  if (m < 1000) return `${m}ms`;
+  return `${(m / 1000).toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}s`;
+}
+
 /** Returns true when the image is on the node and the container can start now. */
 function ensureImage(
   state: SimState,
@@ -235,7 +315,8 @@ function ensureImage(
   const ref = normaliseImageRef(c.image);
   const present = nrt.images.includes(ref);
   const policy = c.imagePullPolicy ?? 'IfNotPresent';
-  if (present && policy !== 'Always') {
+  // A pull that already started finishes as a pull, even if another pod brought the image meanwhile.
+  if (present && policy !== 'Always' && crt.pullingUntil === undefined) {
     emit(
       state,
       pod,
@@ -255,9 +336,7 @@ function ensureImage(
     return false;
   }
   if (crt.pullingUntil === undefined) {
-    const info = findImage(state, c.image);
-    const secs = present ? 1 : pullSeconds(state, info?.sizeBytes ?? 50_000_000);
-    crt.pullingUntil = now + secs;
+    crt.pullingUntil = now + pullTicks(state, c, present);
     emit(
       state,
       pod,
@@ -277,8 +356,7 @@ function ensureImage(
     return false;
   }
   if (now < crt.pullingUntil) return false;
-  const pullStarted =
-    crt.pullingUntil - (present ? 1 : pullSeconds(state, findImage(state, c.image)?.sizeBytes ?? 50_000_000));
+  const pullStarted = crt.pullingUntil - pullTicks(state, c, present);
   delete crt.pullingUntil;
   const info = findImage(state, c.image);
   if (!info) {
@@ -305,7 +383,10 @@ function ensureImage(
     return false;
   }
   if (!present) nrt.images.push(ref);
-  const took = `${now - pullStarted}s`;
+  // The kubelet reports pull times to the millisecond ("in 2.251s").
+  const took = millisDuration(
+    (now - pullStarted) * 1000 - (hashString(`${pod.metadata.uid}/${c.name}`) % 900),
+  );
   emit(
     state,
     pod,
@@ -352,7 +433,9 @@ function startContainer(
       );
     }
   }
-  const behaviour = behaviourFor(state, c);
+  const behaviour = behaviourFor(state, c, netResolverFor(state, pod.metadata.namespace ?? 'default'));
+  if (behaviour.usesNetwork) crt.behaviour = behaviour;
+  else delete crt.behaviour;
   emit(
     state,
     pod,
@@ -371,7 +454,12 @@ function startContainer(
   cs.ready = (behaviour.readyAfterSeconds ?? 0) === 0;
   crt.startedAt = now;
   const stamp = logStamp(now);
-  crt.logs = behaviour.startupLogs.map((l) => l.replaceAll(LOG_STAMP, stamp));
+  const cpus = Number.parseInt(node.status.capacity.cpu, 10) || 1;
+  crt.logs = behaviour.startupLogs.flatMap((l) => {
+    const line = l.replaceAll(LOG_STAMP, stamp);
+    if (!line.includes(LOG_WORKER_PID)) return [line];
+    return Array.from({ length: cpus }, (_, i) => line.replace(LOG_WORKER_PID, String(29 + i)));
+  });
 }
 
 function exitContainer(
@@ -391,6 +479,7 @@ function exitContainer(
       reason: reason ?? (exitCode === 0 ? 'Completed' : 'Error'),
       startedAt,
       finishedAt: now,
+      ...(cs.containerID ? { containerID: cs.containerID } : {}),
     },
   };
   cs.ready = false;
@@ -478,7 +567,7 @@ function terminatePod(state: SimState, pod: Pod, rt: PodRuntime): void {
     const cs = statuses[i];
     if (!cs?.state.running) return;
     const crt = rt.containers[c.name]!;
-    const behaviour = behaviourFor(state, c);
+    const behaviour = crt.behaviour ?? behaviourFor(state, c);
     if (crt.sigtermAt === undefined) {
       crt.sigtermAt = now;
       emit(
@@ -495,10 +584,7 @@ function terminatePod(state: SimState, pod: Pod, rt: PodRuntime): void {
       anyRunning = true;
       return;
     }
-    if (!behaviour.ignoresSigterm && now === crt.sigtermAt) {
-      anyRunning = true; // exits on the next tick
-      return;
-    }
+    // Processes that handle SIGTERM (nginx, most servers) exit well within a second.
     const killed = behaviour.ignoresSigterm;
     cs.state = {
       terminated: {
@@ -506,6 +592,7 @@ function terminatePod(state: SimState, pod: Pod, rt: PodRuntime): void {
         reason: killed ? 'Error' : 'Completed',
         startedAt: cs.state.running.startedAt,
         finishedAt: now,
+        ...(cs.containerID ? { containerID: cs.containerID } : {}),
       },
     };
     cs.ready = false;
@@ -516,17 +603,7 @@ function terminatePod(state: SimState, pod: Pod, rt: PodRuntime): void {
     putObject(state, pod);
     return;
   }
-  // All containers stopped: report a terminal phase once, then the pod object goes away.
-  const terminal = pod.status.phase === 'Succeeded' || pod.status.phase === 'Failed';
-  const started = statuses.some((s) => s.state.terminated);
-  if (!terminal && started) {
-    pod.status.phase = statuses.every((s) => (s.state.terminated?.exitCode ?? 0) === 0)
-      ? 'Succeeded'
-      : 'Failed';
-    updateReadiness(state, pod);
-    putObject(state, pod);
-    return;
-  }
+  // All containers stopped: the kubelet confirms and the pod object goes away.
   removeObject(state, pod);
   delete state.podRuntime[pod.metadata.uid];
 }

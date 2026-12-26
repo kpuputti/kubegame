@@ -1,7 +1,7 @@
 import { humanDuration } from '../../../sim/time';
-import type { Pod, SimState } from '../../../sim/types';
+import type { Pod, SimState, Volume } from '../../../sim/types';
 import { saVolumeName, SA_MOUNT_PATH } from '../saVolume';
-import { describeContainers } from './containers';
+import { describeContainers, describeVolumes } from './containers';
 import {
   annotationLines,
   DescribeWriter,
@@ -50,18 +50,14 @@ export function describePod(state: SimState, pod: Pod): string {
   describeContainers(w, pod.spec.containers, {
     namePrefix: '',
     ...(pod.status.containerStatuses ? { statuses: pod.status.containerStatuses } : {}),
-    mount: `${SA_MOUNT_PATH} from ${vol} (ro)`,
+    extraMounts: [{ name: vol, mountPath: SA_MOUNT_PATH, readOnly: true }],
   });
   w.line(0, 'Conditions:');
   w.line(1, 'Type', 'Status');
   for (const c of pod.status.conditions ?? []) w.line(1, `${c.type} `, `${c.status} `);
-  w.line(0, 'Volumes:');
-  w.line(1, `${vol}:`);
-  w.line(2, 'Type:', 'Projected (a volume that contains injected data from multiple sources)');
-  w.line(2, 'TokenExpirationSeconds:', '3607');
-  w.line(2, 'ConfigMapName:', 'kube-root-ca.crt');
-  w.line(2, 'Optional:', 'false');
-  w.line(2, 'DownwardAPI:', 'true');
+  // The service-account token volume is added by admission, after the pod's own volumes.
+  const saVolume = { name: vol, projected: { __serviceAccount: true } } as unknown as Volume;
+  describeVolumes(w, 0, [...(pod.spec.volumes ?? []), saVolume]);
   w.line(0, 'QoS Class:', pod.status.qosClass ?? 'BestEffort');
   w.list(0, 'Node-Selectors:', labelLines(pod.spec.nodeSelector));
   w.list(0, 'Tolerations:', tolerationLines(pod.spec.tolerations));

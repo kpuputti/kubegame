@@ -3,8 +3,9 @@
 import { defaultImages } from './images';
 import { randomUid } from './names';
 import { seedRng } from './rng';
-import { putObject } from './store';
-import type { ClusterConfig, ImageInfo, Node, SimState } from './types';
+import { recordEvent, refOf } from './events';
+import { getObject, putObject } from './store';
+import type { ClusterConfig, ImageInfo, Node, ObjectRef, SimState } from './types';
 
 export const KUBERNETES_VERSION = 'v1.38.0';
 
@@ -46,6 +47,12 @@ export const DEFAULT_CONFIG: ClusterConfig = {
 
 export const DEFAULT_NODES: NodeSpecInput[] = [{ name: 'node-1' }, { name: 'node-2' }, { name: 'node-3' }];
 
+/** A new state starts as a freshly created cluster: nodes joined this many seconds ago. */
+export const CLUSTER_AGE_SECONDS = 300;
+
+/** API server address when no control-plane node is modelled (the control plane runs outside the cluster). */
+const EXTERNAL_API_SERVER_IP = '172.18.0.100';
+
 export function createState(options: CreateStateOptions = {}): SimState {
   const state: SimState = {
     resourceVersion: 1000,
@@ -64,6 +71,9 @@ export function createState(options: CreateStateOptions = {}): SimState {
   for (const img of [...defaultImages(), ...(options.images ?? [])]) state.images[img.ref] = img;
   const nodes = options.nodes ?? DEFAULT_NODES;
   nodes.forEach((n, i) => addNode(state, n, i));
+  nodes.forEach((n, i) => recordNodeStartup(state, n, i));
+  const controlPlane = nodes.findIndex((n) => n.controlPlane);
+  const apiServerIP = controlPlane >= 0 ? nodeInternalIP(controlPlane) : EXTERNAL_API_SERVER_IP;
   // The default/kubernetes Service exists in every cluster.
   putObject(state, {
     apiVersion: 'v1',
@@ -73,7 +83,7 @@ export function createState(options: CreateStateOptions = {}): SimState {
       namespace: 'default',
       uid: randomUid(state.rng),
       resourceVersion: '0',
-      creationTimestamp: state.time - 3600,
+      creationTimestamp: state.time - CLUSTER_AGE_SECONDS,
       labels: { component: 'apiserver', provider: 'kubernetes' },
     },
     spec: {
@@ -88,15 +98,104 @@ export function createState(options: CreateStateOptions = {}): SimState {
     },
     status: { loadBalancer: {} },
   });
+  addApiServerEndpoints(state, apiServerIP);
   return state;
+}
+
+function nodeInternalIP(index: number): string {
+  return `172.18.0.${index + 2}`;
+}
+
+/** Endpoints and EndpointSlice of the default/kubernetes Service (maintained by the API server itself). */
+function addApiServerEndpoints(state: SimState, ip: string): void {
+  const meta = (labels: Record<string, string>) => ({
+    name: 'kubernetes',
+    namespace: 'default',
+    uid: randomUid(state.rng),
+    resourceVersion: '0',
+    creationTimestamp: state.time - CLUSTER_AGE_SECONDS,
+    labels,
+  });
+  putObject(state, {
+    apiVersion: 'v1',
+    kind: 'Endpoints',
+    metadata: meta({ 'endpointslice.kubernetes.io/skip-mirror': 'true' }),
+    subsets: [{ addresses: [{ ip }], ports: [{ name: 'https', port: 6443, protocol: 'TCP' }] }],
+  });
+  putObject(state, {
+    apiVersion: 'discovery.k8s.io/v1',
+    kind: 'EndpointSlice',
+    metadata: { ...meta({ 'kubernetes.io/service-name': 'kubernetes' }), generation: 1 },
+    addressType: 'IPv4',
+    endpoints: [{ addresses: [ip], conditions: { ready: true, serving: true, terminating: false } }],
+    ports: [{ name: 'https', port: 6443, protocol: 'TCP' }],
+  });
+}
+
+/**
+ * The events a node produces while joining (as on a fresh kind cluster).
+ * The kubelet's first events are recorded before the Node object exists, so
+ * they reference the node by name only and `describe node` doesn't list them.
+ */
+function recordNodeStartup(state: SimState, input: NodeSpecInput, index: number): void {
+  const node = getObject(state, 'Node', input.name);
+  if (!node) return;
+  const name = input.name;
+  const created = node.metadata.creationTimestamp;
+  const byName: ObjectRef = { kind: 'Node', name, uid: name };
+  const real = refOf(node);
+  const kubelet = (reason: string, message: string, object = byName) =>
+    ({ component: 'kubelet', object, reason, message, host: name }) as const;
+  const pressure = ['NodeHasSufficientMemory', 'NodeHasNoDiskPressure', 'NodeHasSufficientPID'].map((r) =>
+    kubelet(r, `Node ${name} status is now: ${r}`),
+  );
+  const allocatable = kubelet('NodeAllocatableEnforced', 'Updated Node Allocatable limit across pods');
+  const registered = {
+    component: 'node-lifecycle-controller',
+    object: real,
+    reason: 'RegisteredNode',
+    message: `Node ${name} event: Registered Node ${name} in Controller`,
+  } as const;
+  const proxy = {
+    component: 'kube-proxy',
+    object: byName,
+    reason: 'Starting',
+    message: '',
+    host: name,
+  } as const;
+  const ready = kubelet('NodeReady', `Node ${name} status is now: NodeReady`, real);
+  // Order as seen on a fresh kind cluster: the control plane starts first and
+  // registers before kube-proxy runs; workers join once it is up.
+  const events: [number, Parameters<typeof recordEvent>[1]][] = input.controlPlane
+    ? [
+        [0, kubelet('Starting', 'Starting kubelet.')],
+        [0, allocatable],
+        ...pressure.map((e) => [0, e] as [number, typeof e]),
+        [5, registered],
+        [8, proxy],
+        [15, ready],
+      ]
+    : [
+        ...pressure.map((e) => [20 + index, e] as [number, typeof e]),
+        [20 + index, allocatable],
+        [23 + index, proxy],
+        [25 + index, registered],
+        [35 + index, ready],
+      ];
+  const now = state.time;
+  for (const [offset, ev] of events) {
+    state.time = created + offset;
+    recordEvent(state, { ...ev, explain: ev.message || `kube-proxy on ${name} started` });
+  }
+  state.time = now;
 }
 
 export function addNode(state: SimState, input: NodeSpecInput, index: number): Node {
   const cpu = input.cpu ?? 4;
   const memoryMi = input.memoryMi ?? 8192;
   const maxPods = input.maxPods ?? 110;
-  const internalIP = `172.18.0.${index + 2}`;
-  const created = state.time - 3600;
+  const internalIP = nodeInternalIP(index);
+  const created = state.time - CLUSTER_AGE_SECONDS;
   const node: Node = {
     apiVersion: 'v1',
     kind: 'Node',
@@ -115,7 +214,12 @@ export function addNode(state: SimState, input: NodeSpecInput, index: number): N
         'kubernetes.io/arch': 'amd64',
         'kubernetes.io/hostname': input.name,
         'kubernetes.io/os': 'linux',
-        ...(input.controlPlane ? { 'node-role.kubernetes.io/control-plane': '' } : {}),
+        ...(input.controlPlane
+          ? {
+              'node-role.kubernetes.io/control-plane': '',
+              'node.kubernetes.io/exclude-from-external-load-balancers': '',
+            }
+          : {}),
         ...input.labels,
       },
     },

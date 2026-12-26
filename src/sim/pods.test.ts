@@ -36,7 +36,7 @@ describe('pod lifecycle', () => {
     ]);
     const pulled = eventsFor(state, { kind: 'Pod', name: 'web' }).find((e) => e.reason === 'Pulled')!;
     expect(pulled.message).toMatch(
-      /^Successfully pulled image "nginx:1.27" in \d+s \(\d+s including waiting\)\. Image size: \d+ bytes\.$/,
+      /^Successfully pulled image "nginx:1.27" in [\d.]+m?s \([\d.]+m?s including waiting\)\. Image size: \d+ bytes\.$/,
     );
     expect(pulled.involvedObject.fieldPath).toBe('spec.containers{app}');
   });

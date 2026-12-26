@@ -54,6 +54,20 @@ function podSpecExtras(spec: JsonObject): void {
   spec.securityContext ??= {};
 }
 
+/** API defaults of volume sources. */
+function volumeDefaults(v: JsonObject): JsonObject {
+  const out = { ...v };
+  for (const k of ['configMap', 'secret']) {
+    if (out[k] && typeof out[k] === 'object') out[k] = { defaultMode: 420, ...(out[k] as JsonObject) };
+  }
+  return out;
+}
+
+/** Groups of the image's root user (busybox's /etc/group also puts root in wheel). */
+function supplementalGroups(image: string): number[] {
+  return /(^|\/)busybox(:|@|$)/.test(image) ? [0, 10] : [0];
+}
+
 function podExtras(o: JsonObject, pod: Pod): void {
   const meta = obj(o.metadata);
   meta.generation ??= 1;
@@ -62,8 +76,11 @@ function podExtras(o: JsonObject, pod: Pod): void {
   if (spec.serviceAccountName !== undefined) spec.serviceAccount = spec.serviceAccountName;
   const vol = saVolumeName(pod);
   const mount = (): JsonObject => ({ mountPath: SA_MOUNT_PATH, name: vol, readOnly: true });
-  for (const c of (spec.containers as JsonObject[] | undefined) ?? []) c.volumeMounts = [mount()];
-  spec.volumes = [saVolumeJson(vol) as JsonObject];
+  for (const c of (spec.containers as JsonObject[] | undefined) ?? []) {
+    c.volumeMounts = [...((c.volumeMounts as JsonObject[] | undefined) ?? []), mount()];
+  }
+  const own = ((spec.volumes as JsonObject[] | undefined) ?? []).map(volumeDefaults);
+  spec.volumes = [...own, saVolumeJson(vol) as JsonObject];
   const status = obj(o.status);
   const generation = meta.generation;
   for (const c of (status.conditions as JsonObject[] | undefined) ?? []) {
@@ -75,8 +92,16 @@ function podExtras(o: JsonObject, pod: Pod): void {
     if (!cs.containerID) delete cs.containerID;
     if (cs.imageID === undefined) cs.imageID = '';
     if (cs.containerID) {
-      cs.user = { linux: { gid: 0, supplementalGroups: [0], uid: 0 } };
-      cs.volumeMounts = [{ ...mount(), recursiveReadOnly: 'Disabled' }];
+      const spec = pod.spec.containers.find((c) => c.name === cs.name);
+      cs.user = { linux: { gid: 0, supplementalGroups: supplementalGroups(spec?.image ?? ''), uid: 0 } };
+      cs.volumeMounts = [
+        ...(spec?.volumeMounts ?? []),
+        { mountPath: SA_MOUNT_PATH, name: vol, readOnly: true },
+      ].map((m) => ({
+        mountPath: m.mountPath,
+        name: m.name,
+        ...(m.readOnly ? { readOnly: true, recursiveReadOnly: 'Disabled' } : {}),
+      }));
     }
   }
   if (typeof status.hostIP === 'string') status.hostIPs = [{ ip: status.hostIP }];
@@ -144,14 +169,34 @@ export function toJsonText(v: JsonObject): string {
 }
 
 /** kubectl -o yaml: keys sorted, sequences not indented, YAML 1.1 quoting (like go-yaml). */
+/**
+ * True when a plain scalar with this text would read back as something other
+ * than a string under YAML 1.1 (number, bool, null, timestamp).
+ */
+function resolvesToNonString(text: string): boolean {
+  try {
+    const v: unknown = YAML.parse(text, { version: '1.1' });
+    return v === null || typeof v === 'number' || typeof v === 'boolean' || v instanceof Date;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * YAML as kubectl prints it (go-yaml v2): keys sorted, no wrapping, strings
+ * that would read back as another type in double quotes, other strings that
+ * can't be plain in single quotes.
+ */
 export function toYamlText(v: JsonObject): string {
-  return YAML.stringify(v, {
-    version: '1.1',
-    indentSeq: false,
-    sortMapEntries: true,
-    lineWidth: 0,
-    minContentWidth: 0,
+  const doc = new YAML.Document(v, { version: '1.1', sortMapEntries: true });
+  YAML.visit(doc, {
+    Scalar(_, node) {
+      if (typeof node.value === 'string' && !node.value.includes('\n') && resolvesToNonString(node.value)) {
+        node.type = 'QUOTE_DOUBLE';
+      }
+    },
   });
+  return doc.toString({ indentSeq: false, lineWidth: 0, minContentWidth: 0, singleQuote: true });
 }
 
 export type { Json, JsonObject };

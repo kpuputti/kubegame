@@ -15,12 +15,13 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Cluster shape | Control-plane node plus workers; system pods (CoreDNS, kube-proxy, CNI) run in `kube-system`. | Worker nodes only (`node-1`…`node-3` by default); no control-plane node and no system pods. `kube-system` is empty. | Lesson 5 |
 | Namespaces | Fully featured. | Only `default` is used; `-n`/`--namespace` other than `default` is rejected with a "not supported" message. | Yes, when first mentioned |
 | Resource kinds | Dozens. | Pod, ReplicaSet, Deployment, Service, Endpoints, EndpointSlice, Node, Event. Other known kinds (ConfigMap, Secret, StatefulSet, Ingress, …) return `kubegame: kind "X" is not supported in this simulator yet.` | Yes |
-| Volumes | Pods get a projected service-account token volume; users can add volumes. | No volumes. `-o yaml` omits the `kube-api-access-*` volume and its mount. | No |
+| Volumes | Pods get a projected service-account token volume; users can add many volume types. | Every pod shows the `kube-api-access-*` volume and mount like the real API. User volumes: `emptyDir`, `configMap` and `secret` are validated; ConfigMaps and Secrets don't exist in the sim, so a pod that mounts one (not `optional`) stays `ContainerCreating` with real `FailedMount` events and back-off. Other volume types are accepted with a warning and ignored. | Only if a lesson uses volumes |
 | Admission | Many admission plugins (ServiceAccount, LimitRanger, …). | Only defaulting and validation. | No |
 | Field validation | Full OpenAPI schema with strict decoding. | Schema of the fields the sim models plus a list of real-but-unmodelled fields (accepted with a warning, then ignored). Unknown fields fail with real strict-decoding wording. | No |
 | `resourceVersion` | Opaque etcd revision string. | One global counter, increasing by one per write. | No |
 | `managedFields` | Present on every object in `-o yaml`. | Omitted. | No |
-| Events | Kept 1 hour, deduplicated by the event recorder with series. | Kept until the cap (2000 reasoning-log entries); deduplicated by (object, reason, message) with a count. | No |
+| Events | Kept 1 hour, deduplicated by the event recorder with series; similar events (same reason, ≥10 different messages in 10 min) are combined. | Deduplicated by (object, reason, message) with a count; the same "(combined from similar events)" aggregation as client-go. Kept until the cap. | No |
+| System components | Node startup, kube-proxy and IP allocator events (e.g. `IPAddressWrongReference` from the ServiceCIDR controller) appear in `get events`. | Node startup and kube-proxy start events are recorded; `IPAddressWrongReference` and other control-plane housekeeping events are not. | No |
 | Patch errors | `apply` to an existing object reports strict-decoding errors with "error when patching". | Same wording; the JSON-patch body shown by real kubectl in some errors is omitted. | No |
 | Pod update forbidden | Error lists the diff of the spec as JSON. | Same first line and field list; the JSON diff is omitted. | No |
 | `kubectl explain` | Descriptions come from the OpenAPI schema. | Descriptions are short paraphrases written for the course; field names and types match. | No |
@@ -42,7 +43,9 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | --- | --- | --- | --- |
 | Images | Pulled from real registries; any image works. | A catalogue of known images (nginx versions, busybox, alpine, images built in the Docker lessons). Unknown images fail with the real NotFound pull error. | Yes, when a learner types an image not in the catalogue |
 | Pull time | Network dependent. | Fixed (4s by default), image cached per node afterwards. | No |
-| Container processes | Real programs. | Each image has a behaviour model (startup logs, exit code, exit time, readiness, HTTP response). `command`/`args` are interpreted by a tiny shell (`echo`, `sleep`, `exit`, `printenv`, `&&`, `\|\|`, `;`, `$VAR`); anything else runs the image's default behaviour. | Yes, where a lesson uses commands |
+| Container processes | Real programs. | Each image has a behaviour model (startup logs, exit code, exit time, readiness, HTTP response). `command`/`args` are interpreted by a tiny shell (`echo`, `sleep`, `exit`, `printenv`, `&&`, `\|\|`, `;`, `$VAR`, plus busybox `nslookup` and `wget` in busybox/alpine images); unknown programs are treated as long-running servers. | Yes, where a lesson uses commands |
+| `nslookup` / `wget` in pods | Run at the moment the command executes. | Answers are worked out when the container starts (a `sleep` before `wget` doesn't see later changes). Output matches busybox 1.37, including `nslookup <short-name>` printing NXDOMAIN for the other search domains and exiting 1, and dotted names like `web.default` failing in busybox's `nslookup` (it skips the search list) while `wget http://web.default` works. NXDOMAIN lines come in a fixed order (real order varies). Only Service records exist (no pod records). | Lesson 10 if it uses `nslookup` |
+| `kubectl run -i` / `--rm` | Attaches to the container; if the container already exited, kubectl prints the logs, warns `couldn't attach … falling back to streaming logs`, and prints the logs again. | Always prints the output once, as when kubectl attaches in time. Interactive shells (`-it` with no command or just `sh`) are not simulated: a kubegame message asks for a command after `--`. Following a container that runs for more than 5 sim minutes stops with a kubegame note and leaves the pod running. | Yes, where a lesson uses `run --rm` |
 | Crash back-off | Delay doubles from 10s up to 300s; reset after 10 min of running. | Same numbers. The delay is counted from the crash, so restart gaps are 10s + run time, 20s + run time, … | No |
 | `Error` vs `CrashLoopBackOff` status | After a crash the container shows `Error` (terminated state) until the kubelet's next pod sync during the back-off; on v1.37 `CrashLoopBackOff` showed up 73–80s after each crash (`fixtures/real/k8s/crashloop-timeline.txt`). | Status shows `Error` for 75s after a crash, then `CrashLoopBackOff` until the restart. Short back-offs therefore go straight from `Error` to `Running`, as on the real cluster. | Lesson 6 explains that STATUS flips between `Error` and `CrashLoopBackOff` |
 | Readiness | Probes. | Probes are not modelled; a container is ready once its image behaviour says it is (default: immediately after start). | No |
@@ -57,7 +60,8 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | --- | --- | --- | --- |
 | Deployment controller | Rolling update and Recreate, proportional scaling during rollouts, progress deadline. | Same algorithms (surge/unavailable fence-posts, old-RS scale-down, proportional scaling, `ProgressDeadlineExceeded`). Recreate waits until all old pods are gone. | No |
 | `minReadySeconds` | Supported. | Stored, treated as 0. | No |
-| Controller timing | Controllers react within milliseconds via watches. | Every controller runs once per sim second in a fixed order (scheduler → deployment → replicaset → endpoints → garbage collector → kubelets → node lifecycle). | Lesson 5 (control plane flow is shown step by step) |
+| Controller timing | Controllers react within milliseconds via watches. | API-side controllers (garbage collector, deployment, replicaset, scheduler, endpoints) settle immediately after each `kubectl` write, so a `get` right after `apply` shows ReplicaSets and scheduled pods as it would on a real cluster. Kubelets and the node lifecycle controller act once per sim second. Each tick runs GC → deployment → replicaset → GC → scheduler → kubelets → node lifecycle → endpoints → replicaset → deployment. | Lesson 5 (control plane flow is shown step by step) |
+| Kubelet status lag | The kubelet's PLEG notices container exits within about a second, so a pod that just finished can still show `Running` briefly. | Container exits are seen in the same sim second. Right after `kubectl run`, a pod shows `Pending` (scheduled, kubelet not yet synced) where a real cluster often already shows `ContainerCreating`; both are real states. | No |
 | Garbage collection | Background, foreground and orphan propagation. | Background cascading delete only; `--cascade=orphan`/`foreground` not supported. | No |
 
 ## Services and networking
@@ -65,7 +69,130 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Area | Real | Simulator | Callout |
 | --- | --- | --- | --- |
 | kube-proxy | iptables/IPVS/nftables rules pick a backend per connection. | Each request picks a ready endpoint with the seeded RNG. | Lesson 10 |
-| DNS | CoreDNS resolves `svc.ns.svc.cluster.local`, short names via search domains. | `name`, `name.default`, `name.default.svc`, `name.default.svc.cluster.local` resolve to the ClusterIP; no other records. | No |
+| DNS | CoreDNS resolves `svc.ns.svc.cluster.local`, short names via search domains; the DNS Service is 10.96.0.10. | Same names via the same search list (`<ns>.svc.cluster.local svc.cluster.local cluster.local`), DNS server 10.96.0.10; only Service records (ClusterIP, or ready pod IPs for headless Services). CoreDNS itself is not shown as a pod. | No |
 | Service types | ClusterIP, NodePort, LoadBalancer, ExternalName, headless. | ClusterIP and NodePort. LoadBalancer is rejected as not supported. | Yes |
 | ClusterIP allocation | Random within the service CIDR. | Random within 10.96.0.0/16 from the seeded RNG (10.96.0.1 is the `kubernetes` Service). | No |
 | Endpoints ordering | Addresses sorted by IP. | Sorted by IP. | No |
+
+## Docker
+
+Where the simulated Docker Engine (`src/sim/docker/`) and `docker` CLI
+(`src/cli/docker/`) differ from Docker Engine 29.x with BuildKit and the
+containerd image store (the setup `fixtures/real/docker/` was captured
+with). *Noticeable* marks items a learner could see.
+
+### Images and registries
+
+- **Image catalogue.** Real: any image on any registry can be pulled. Sim:
+  only the base images (node:24-alpine, node:24, python:3.13-slim,
+  nginx:1.27/1.28/latest, busybox:1.37/latest, alpine:3.22/latest,
+  registry:2) and images a lesson adds. Other names fail with the real
+  "pull access denied … may require 'docker login'" error. *Noticeable* if a
+  learner tries another image.
+- **Base image contents.** Real: full OS filesystems. Sim: a small virtual
+  filesystem with the files lessons touch, plus a list of binaries on
+  `$PATH`. History, sizes and the node:24-alpine and busybox digests come
+  from the real images. *Noticeable* only by listing obscure directories.
+- **Image IDs.** Real: with the containerd store the ID is the manifest
+  list digest, which changes on every build because the attestation has a
+  timestamp. Sim: the same (a new ID per build), but digests are
+  deterministic hashes, not real sha256 of content. *Not noticeable.*
+- **Base layers pulled during a build.** Real: BuildKit downloads the base
+  image layers but does not tag the base image. Sim: the same. Layers count
+  as present for the "unpacking" timing.
+- **EXTRA column.** Real: `docker images` shows `U` for images used by a
+  container. Sim: always empty. *Noticeable* to a careful learner.
+- **Push.** Real: pushes every blob, with "Pushed" / "Layer already
+  exists" / "Mounted from" lines and real byte counts. Sim: blob list is the
+  non-empty layers (top first), then config and attestation; size of the
+  manifest list is always 856. *Not noticeable* in normal use.
+- **Docker Hub.** Real: `docker push` to Hub works after `docker login`. Sim:
+  there is no login; every Hub push is denied with "denied: requested
+  access to the resource is denied". *Noticeable*, by design.
+- **Local registry storage.** Real: a `registry:2` container keeps data in
+  an anonymous volume that survives `docker rm` (as a dangling volume) but
+  a new container gets a new empty volume. Sim: removing the registry
+  container drops its data; a new registry starts empty. *Not noticeable.*
+
+### Builds
+
+- **Instructions.** Real: all Dockerfile instructions. Sim: FROM, WORKDIR,
+  COPY (with globs and `.dockerignore`), ADD (treated like COPY; URLs and
+  archive extraction are not modelled), RUN, ENV,
+  EXPOSE, CMD, ENTRYPOINT, LABEL, USER, STOPSIGNAL, VOLUME, MAINTAINER.
+  ARG, HEALTHCHECK, SHELL, ONBUILD, multi-stage builds and `COPY --from`
+  print the kubegame "not supported" message. *Noticeable* if used.
+- **RUN commands.** Real: runs any program. Sim: emulates echo, printf,
+  true/false, exit, mkdir, touch, rm, cat, ls, cd, `&&`/`||`/`;`, npm
+  (install, ci, run, start, test), pip/pip3/`python -m pip`, apk and
+  apt-get. Unknown commands succeed silently and add an empty layer.
+  *Noticeable* only with commands whose output a learner expects.
+- **npm.** Real: resolves the dependency tree from the registry. Sim:
+  package counts and sizes come from a table (express = 65 packages);
+  `node_modules/<dep>/package.json` is created for direct dependencies.
+  Funding lines and the EUSAGE option list are left out. `npm install`
+  with no package.json succeeds with "up to date, audited 1 package" and
+  writes a lockfile, which is what npm 11 does. *Noticeable* only by
+  comparing with real npm output.
+- **pip.** Real: installs requirements and their dependencies. Sim:
+  installs only the listed packages, one `site-packages/<module>/` each.
+  *Noticeable* if a learner counts packages.
+- **Timings.** Real: wall-clock. Sim: derived from the work done (e.g.
+  `npm install` takes 1 s plus 0.02 s per package). The build advances the
+  sim clock by the total.
+- **TTY output.** Real: live redrawing progress sized to the terminal.
+  Sim: only the final frame, always 80 columns wide. *Noticeable* on wide
+  terminals (lines are cut at 80).
+- **Error box.** Real and sim both show the last log lines of the failed
+  step in the `------` box; the sim keeps the last 10. *Not noticeable.*
+- **Unknown flags on build.** The sim uses the docker CLI's exit code 125
+  for flag errors; buildx may differ (unverified).
+
+### Containers
+
+- **Processes.** Real: runs the program. Sim: a "program" (configured per
+  script by the lesson) decides startup logs, ports it listens on, its HTTP
+  response and when it exits. Without one, a heuristic guesses server vs
+  one-shot script from the source. *Noticeable* if a learner edits app
+  code in ways the program does not model.
+- **Node stack traces.** Real: exact frames for the running Node version.
+  Sim: a fixed stack for Node v24; line numbers are approximate.
+  *Noticeable* only when comparing line numbers.
+- **Python output buffering.** Real: Python buffers stdout when not on a
+  TTY, so `print` output can appear late in `docker logs`. Sim: output
+  appears at once. *Noticeable* rarely.
+- **Foreground `docker run` of a long-running server.** Real: the terminal
+  stays attached until Ctrl+C. Sim: you get the prompt back with a
+  kubegame note telling you to use `docker logs` and `docker stop`.
+  *Noticeable*, by design. Short-lived containers (up to 120 s) run to
+  completion in the foreground as in real Docker.
+- **Interactive containers.** Real: `docker run -it … sh` opens a shell.
+  Sim: not supported for shells and REPLs (kubegame message); `-it` with a
+  normal command runs it. *Noticeable.*
+- **`docker stop`.** Real: stops containers in parallel. Sim: signals all
+  of them at once and advances the clock until the last one exits, so the
+  timing matches; output order is the order typed. Exit codes on stop:
+  processes that ignore SIGTERM as PID 1 (node, python, `sh -c`) get
+  SIGKILL after the timeout (137); nginx exits 0; npm start exits 143;
+  registry:2 exits 2. *Not noticeable.*
+- **Networking.** Real: bridge network, container IPs, DNS between
+  containers on user networks. Sim: only host port publishing (`-p`, `-P`)
+  for requests from the learner's shell. `docker network` and container to
+  container traffic are not supported. *Noticeable* if tried.
+- **HTTP.** Real: full HTTP. Sim: GET-style requests from `curl` to
+  published ports. nginx serves files from the image's html directory with
+  its real 404 page; the page body uses LF line endings in the terminal
+  while the access log counts the CRLF bytes nginx really sends.
+- **Logs.** Real: stdout and stderr streams with timestamps. Sim: the same
+  split, timestamps on the sim clock. `docker logs -f` prints what is
+  there and returns. *Noticeable* for `-f`.
+- **Container names.** Real and sim both pick `adjective_surname`; the sim
+  uses the seeded RNG and a shorter word list.
+
+### Not modelled
+
+`docker exec`, `inspect`, `rmi`, `start`, `restart`, `kill`, `cp`,
+`commit`, `volume`, `network`, `compose`, `login`, `system`, `stats` and
+other commands print the kubegame "not supported" message. Flags that
+change behaviour we do not model (`-v`, `--network`, `--restart`, `-w`,
+`-u`, `--platform`, `--build-arg`, …) do the same.

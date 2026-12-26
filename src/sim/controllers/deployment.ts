@@ -83,6 +83,18 @@ function scaleRS(state: SimState, d: Deployment, rs: ReplicaSet, to: number, why
     [MAX_ANNOTATION]: String((d.spec.replicas ?? 1) + resolveFenceposts(d).maxSurge),
   };
   putObject(state, rs);
+  scaleEvent(state, d, rs, from, to, why);
+  return true;
+}
+
+function scaleEvent(
+  state: SimState,
+  d: Deployment,
+  rs: ReplicaSet,
+  from: number,
+  to: number,
+  why: string,
+): void {
   const dir = to > from ? 'up' : 'down';
   recordEvent(state, {
     component: 'deployment-controller',
@@ -91,7 +103,6 @@ function scaleRS(state: SimState, d: Deployment, rs: ReplicaSet, to: number, why
     message: `Scaled ${dir} replica set ${rs.metadata.name} from ${from} to ${to}`,
     explain: `Deployment ${d.metadata.name}: scaling ${rs.metadata.name} ${dir} ${from} → ${to} (${why})`,
   });
-  return true;
 }
 
 function createNewRS(state: SimState, d: Deployment, revision: number, initialReplicas: number): ReplicaSet {
@@ -179,6 +190,7 @@ function syncDeployment(state: SimState, d: Deployment): void {
   const maxOldRevision = Math.max(0, ...oldRSs.map(revisionOf));
   const name = `Deployment ${d.metadata.name}`;
   let progressed = false;
+  let createdThisSync = false;
   const { maxSurge, maxUnavailable } = resolveFenceposts(d);
   const strategy = d.spec.strategy?.type ?? 'RollingUpdate';
 
@@ -219,24 +231,32 @@ function syncDeployment(state: SimState, d: Deployment): void {
           progressed = scaleRS(state, d, rs, 0, 'Recreate: stop old pods first') || progressed;
       if (oldActive.length === 0) {
         if (!newRS) {
-          newRS = createNewRS(state, d, maxOldRevision + 1, 0);
+          newRS = createNewRS(state, d, maxOldRevision + 1, desired);
           newReplicaSetCreated(state, d, newRS);
+          createdThisSync = true;
+          if (desired > 0) scaleEvent(state, d, newRS, 0, desired, 'Recreate: old pods gone');
+          progressed = true;
+        } else {
+          progressed = scaleRS(state, d, newRS, desired, 'Recreate: old pods gone') || progressed;
         }
-        progressed = scaleRS(state, d, newRS, desired, 'Recreate: old pods gone') || progressed;
       }
     } else {
       // Rolling update: scale up the new ReplicaSet as far as maxSurge allows.
       const total = all.reduce((n, rs) => n + replicas(rs), 0);
       const maxTotal = desired + maxSurge;
       if (!newRS) {
+        // The real controller creates the ReplicaSet at its initial size (generation 1)
+        // and reports it as a scale-up from 0.
         const count = Math.max(0, Math.min(maxTotal - total, desired));
-        newRS = createNewRS(state, d, maxOldRevision + 1, 0);
+        newRS = createNewRS(state, d, maxOldRevision + 1, count);
         newReplicaSetCreated(state, d, newRS);
+        createdThisSync = true;
         if (count > 0)
-          scaleRS(
+          scaleEvent(
             state,
             d,
             newRS,
+            0,
             count,
             oldRSs.length ? `maxSurge ${maxSurge} allows ${count} extra` : 'new Deployment',
           );
@@ -310,8 +330,9 @@ function syncDeployment(state: SimState, d: Deployment): void {
   }
   if (nrs) {
     const progressing = d.status.conditions?.find((c) => c.type === 'Progressing');
-    const createdNow =
-      progressing?.reason === 'NewReplicaSetCreated' && progressing.lastUpdateTime === state.time;
+    // "NewReplicaSetCreated" stays only for the sync that created the ReplicaSet;
+    // the next sync (later in the same tick) reports progress like the real controller.
+    const createdNow = createdThisSync;
     if (deploymentComplete(d, current, nrs)) {
       setDeploymentCondition(
         d,

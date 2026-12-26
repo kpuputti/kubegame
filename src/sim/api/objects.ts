@@ -97,8 +97,13 @@ export function applyObject(
 
   const lastRaw = live.metadata.annotations?.[LAST_APPLIED];
   const last = lastRaw ? (JSON.parse(lastRaw) as Record<string, unknown>) : {};
+  // Like kubectl, the new manifest carries the last-applied annotation itself, so
+  // its annotations map is never empty and annotations set by controllers survive.
   const desiredView = {
-    metadata: { labels: desired.metadata.labels, annotations: desired.metadata.annotations },
+    metadata: {
+      labels: desired.metadata.labels,
+      annotations: { ...desired.metadata.annotations, [LAST_APPLIED]: lastApplied },
+    },
     spec: desired.spec,
   };
   const lastView = { metadata: (last.metadata ?? {}) as object, spec: last.spec ?? {} };

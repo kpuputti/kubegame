@@ -69,6 +69,25 @@ export interface Container {
   imagePullPolicy?: 'Always' | 'IfNotPresent' | 'Never';
   terminationMessagePath?: string;
   terminationMessagePolicy?: string;
+  volumeMounts?: VolumeMount[];
+}
+
+export interface VolumeMount {
+  name: string;
+  mountPath: string;
+  readOnly?: boolean;
+  subPath?: string;
+}
+
+/**
+ * A pod volume. Only these sources are modelled; other real sources are
+ * stored as given (and mount without effect).
+ */
+export interface Volume {
+  name: string;
+  configMap?: { name?: string; optional?: boolean };
+  secret?: { secretName?: string; optional?: boolean };
+  emptyDir?: { medium?: string; sizeLimit?: string };
 }
 
 export interface Toleration {
@@ -93,6 +112,7 @@ export interface PodSpec {
   preemptionPolicy?: string;
   priority?: number;
   tolerations?: Toleration[];
+  volumes?: Volume[];
 }
 
 export interface ContainerStateWaiting {
@@ -108,6 +128,7 @@ export interface ContainerStateTerminated {
   startedAt: number;
   finishedAt: number;
   message?: string;
+  containerID?: string;
 }
 export interface ContainerState {
   waiting?: ContainerStateWaiting;
@@ -378,6 +399,7 @@ export type Component =
   | 'node-lifecycle-controller'
   | 'garbage-collector'
   | 'kubelet'
+  | 'kube-proxy'
   | 'docker';
 
 /** One entry in the reasoning log: a component explaining a decision. */
@@ -412,6 +434,10 @@ export interface ContainerBehaviour {
   response?: string;
   /** Ports the app listens on. */
   listensOn?: number[];
+  /** URL paths that return `response`; other paths get 404. Default: every path. */
+  servesPaths?: string[];
+  /** The command's output depends on the cluster network (nslookup, wget), resolved when the container starts. */
+  usesNetwork?: boolean;
 }
 
 export interface ImageInfo {
@@ -440,6 +466,8 @@ export interface ContainerRuntime {
   injectedCrash?: { exitCode: number; message?: string };
   /** SIGTERM sent at this time (termination in progress). */
   sigtermAt?: number;
+  /** Behaviour fixed when the container started (only for commands that use the network). */
+  behaviour?: ContainerBehaviour;
 }
 
 export interface PodRuntime {
@@ -447,6 +475,8 @@ export interface PodRuntime {
   /** Container created event emitted, start pending until this time. */
   creatingUntil?: number;
   sandboxReady?: boolean;
+  /** Volume mount retries (exponential back-off) while a volume can't be set up. */
+  mountRetry?: { next: number; delay: number };
 }
 
 export interface NodeRuntime {
@@ -499,6 +529,18 @@ export interface SimState {
    */
   files: Record<string, string>;
   docker?: DockerState;
+  /**
+   * Event aggregation bookkeeping (client-go's EventCorrelator): distinct
+   * messages seen per source/object/reason within 10 minutes.
+   */
+  eventCorrelator?: Record<string, EventAggregate>;
+}
+
+export interface EventAggregate {
+  messages: string[];
+  last: number;
+  /** Name of the "(combined from similar events)" Event once there is one. */
+  combined?: string;
 }
 
 export interface ApiError {

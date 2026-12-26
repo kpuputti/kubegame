@@ -11,6 +11,8 @@ import { KubectlError, parse, resolveKind } from '../context';
 import { toYamlText, toJsonText, type JsonObject } from '../serialize';
 import { outputFormat } from './get';
 import { runCreateFromFiles } from './apply';
+import { runAttached } from './runAttach';
+import { imageHasShell } from '../../../sim/shell';
 
 type Manifest = JsonObject;
 
@@ -102,10 +104,10 @@ export function runRun(ctx: Kctx, words: string[]): number {
       { name: 'image-pull-policy', type: 'string' },
       DRY_RUN,
       OUTPUT,
-      { name: 'rm', type: 'bool', unsupported: true },
-      { name: 'stdin', short: 'i', type: 'bool', unsupported: true },
-      { name: 'tty', short: 't', type: 'bool', unsupported: true },
-      { name: 'attach', type: 'bool', unsupported: true },
+      { name: 'rm', type: 'bool' },
+      { name: 'stdin', short: 'i', type: 'bool' },
+      { name: 'tty', short: 't', type: 'bool' },
+      { name: 'attach', type: 'bool' },
       { name: 'expose', type: 'bool', unsupported: true },
       { name: 'overrides', type: 'string', unsupported: true },
       { name: 'annotations', type: 'stringArray', unsupported: true },
@@ -123,6 +125,23 @@ export function runRun(ctx: Kctx, words: string[]): number {
   const restart = str(flags, 'restart') ?? 'Always';
   if (!['Always', 'OnFailure', 'Never'].includes(restart)) {
     throw new KubectlError(`error: invalid restart policy: ${restart}`);
+  }
+  const stdin = bool(flags, 'stdin');
+  const tty = bool(flags, 'tty');
+  const attach = flags.attach === undefined ? stdin || tty : bool(flags, 'attach');
+  const remove = bool(flags, 'rm');
+  if (tty && !stdin)
+    throw new KubectlError('error: -i/--stdin is required for containers with -t/--tty=true');
+  if (attach && str(flags, 'dry-run') !== undefined && str(flags, 'dry-run') !== 'none') {
+    throw new KubectlError(
+      "error: --dry-run=[server|client] can't be used with attached containers options (--attach, --stdin, or --tty)",
+    );
+  }
+  if (remove && !attach) throw new KubectlError('error: --rm should only be used for attached containers');
+  if (tty && isInteractiveShell(image, extraArgs)) {
+    throw new KubectlError(
+      `kubegame: interactive shells inside pods aren't simulated. Give the command to run after --, for example: kubectl run ${name} --image=${image} --restart=Never --rm -it -- nslookup kubernetes.default.svc.cluster.local`,
+    );
   }
   const container: JsonObject = { image, name };
   if (extraArgs.length) container[bool(flags, 'command') ? 'command' : 'args'] = extraArgs;
@@ -145,10 +164,22 @@ export function runRun(ctx: Kctx, words: string[]): number {
     spec: { containers: [container], dnsPolicy: 'ClusterFirst', restartPolicy: restart },
     status: {},
   };
+  if (attach) {
+    ctx.call('create', 'Pod', name);
+    const r = createObject(ctx.state, objectFromManifest(kindInfo('Pod')!, manifest, ctx.namespace));
+    if (!r.ok) throw new KubectlError(r.error.message);
+    return runAttached(ctx, name, remove);
+  }
   return submit(ctx, kindInfo('Pod')!, manifest, {
     dryRun: dryRunMode(str(flags, 'dry-run')),
     output: str(flags, 'output'),
   });
+}
+
+/** `-it` with no command on a shell image, or with just `sh`/`bash`, asks for a live shell. */
+function isInteractiveShell(image: string, argv: string[]): boolean {
+  if (argv.length === 0) return imageHasShell(image);
+  return argv.length === 1 && /^(\/bin\/)?(sh|bash|ash)$/.test(argv[0]!);
 }
 
 export function runCreate(ctx: Kctx, words: string[]): number {

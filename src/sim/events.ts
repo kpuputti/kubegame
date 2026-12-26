@@ -2,7 +2,15 @@
 // animation, and Kubernetes Event objects for `describe` and `get events`.
 
 import { putObject } from './store';
-import type { Component, KubeEvent, KubeObject, ObjectRef, SimEvent, SimState } from './types';
+import type {
+  Component,
+  EventAggregate,
+  KubeEvent,
+  KubeObject,
+  ObjectRef,
+  SimEvent,
+  SimState,
+} from './types';
 
 const LOG_CAP = 2000;
 
@@ -14,6 +22,7 @@ const SOURCE_NAME: Partial<Record<Component, string>> = {
   'endpoint-controller': 'endpoint-controller',
   'node-lifecycle-controller': 'node-controller',
   kubelet: 'kubelet',
+  'kube-proxy': 'kube-proxy',
 };
 
 export function refOf(obj: KubeObject, fieldPath?: string): ObjectRef {
@@ -61,10 +70,17 @@ export interface EventInput {
   explain?: string;
 }
 
+/** client-go's EventAggregator: 10 distinct messages within 10 minutes get combined. */
+const AGGREGATE_MAX_MESSAGES = 10;
+const AGGREGATE_INTERVAL_SECONDS = 600;
+const COMBINED_PREFIX = '(combined from similar events): ';
+
 /**
- * Record a Kubernetes Event (deduplicated like the real event correlator:
- * same object, reason, message and source bump `count`) plus a reasoning
- * log entry.
+ * Record a Kubernetes Event plus a reasoning log entry. Like the real event
+ * correlator, an identical event (same object, reason, message, source)
+ * bumps `count`, and once one source has sent 10 different messages with the
+ * same reason about one object, further ones go into a single
+ * "(combined from similar events)" Event.
  */
 export function recordEvent(state: SimState, input: EventInput): void {
   const source = {
@@ -72,36 +88,67 @@ export function recordEvent(state: SimState, input: EventInput): void {
     ...(input.host ? { host: input.host } : {}),
   };
   const type = input.type ?? 'Normal';
-  const existing = Object.values(state.objects).find(
-    (o): o is KubeEvent =>
-      o.kind === 'Event' &&
-      o.involvedObject.uid === input.object.uid &&
-      o.involvedObject.name === input.object.name &&
-      o.involvedObject.kind === input.object.kind &&
-      o.reason === input.reason &&
-      o.message === input.message &&
-      o.source.component === source.component,
-  );
+  const obj = input.object;
+  const aggKey = [
+    source.component,
+    source.host ?? '',
+    obj.kind,
+    obj.namespace ?? '',
+    obj.name,
+    obj.uid ?? '',
+    type,
+    input.reason,
+  ].join('|');
+  const correlator = (state.eventCorrelator ??= {});
+  const prev = correlator[aggKey];
+  const agg: EventAggregate =
+    prev && state.time - prev.last <= AGGREGATE_INTERVAL_SECONDS ? prev : { messages: [], last: state.time };
+  agg.last = state.time;
+  if (!agg.messages.includes(input.message)) agg.messages.push(input.message);
+  let combined = false;
+  if (agg.messages.length >= AGGREGATE_MAX_MESSAGES) {
+    agg.messages.shift();
+    combined = true;
+  }
+  correlator[aggKey] = agg;
+  const message = combined ? COMBINED_PREFIX + input.message : input.message;
+
+  const existing = combined
+    ? Object.values(state.objects).find(
+        (o): o is KubeEvent => o.kind === 'Event' && o.metadata.name === agg.combined,
+      )
+    : Object.values(state.objects).find(
+        (o): o is KubeEvent =>
+          o.kind === 'Event' &&
+          o.involvedObject.uid === obj.uid &&
+          o.involvedObject.name === obj.name &&
+          o.involvedObject.kind === obj.kind &&
+          o.reason === input.reason &&
+          o.message === input.message &&
+          o.source.component === source.component,
+      );
   if (existing) {
     existing.count += 1;
     existing.lastTimestamp = state.time;
+    existing.message = message;
     putObject(state, existing);
   } else {
     state.counters.eventSeq += 1;
-    const name = `${input.object.name}.${(0x1880000000000000n + BigInt(state.time) * 1000000000n + BigInt(state.counters.eventSeq)).toString(16)}`;
+    const name = `${obj.name}.${(0x1880000000000000n + BigInt(state.time) * 1000000000n + BigInt(state.counters.eventSeq)).toString(16)}`;
+    if (combined) agg.combined = name;
     const ev: KubeEvent = {
       apiVersion: 'v1',
       kind: 'Event',
       metadata: {
         name,
-        namespace: input.object.namespace ?? 'default',
+        namespace: obj.namespace ?? 'default',
         uid: `event-${state.counters.eventSeq}`,
         resourceVersion: '0',
         creationTimestamp: state.time,
       },
-      involvedObject: input.object,
+      involvedObject: obj,
       reason: input.reason,
-      message: input.message,
+      message,
       type,
       source,
       count: 1,
@@ -115,7 +162,7 @@ export function recordEvent(state: SimState, input: EventInput): void {
     reason: input.reason,
     message: input.explain ?? input.message,
     type,
-    object: input.object,
+    object: obj,
     ...(input.host ? { node: input.host } : {}),
   });
 }

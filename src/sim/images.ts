@@ -3,6 +3,7 @@
 
 import { hashString } from './rng';
 import { imageHasShell, interpretCommand, stripRegistry } from './shell';
+import type { NetResolver } from './shell';
 import type { Container, ContainerBehaviour, ImageInfo, SimState } from './types';
 
 /** Real nginx entrypoint output (from fixtures/real/k8s/logs.txt), minus the timestamped worker lines. */
@@ -19,12 +20,46 @@ export function nginxStartupLogs(version: string, stamp: string): string[] {
     '/docker-entrypoint.sh: Configuration complete; ready for start up',
     `${stamp} [notice] 1#1: using the "epoll" event method`,
     `${stamp} [notice] 1#1: nginx/${version}`,
+    `${stamp} [notice] 1#1: built by gcc 12.2.0 (Debian 12.2.0-14)`,
+    `${stamp} [notice] 1#1: OS: Linux 6.8.0-117-generic`,
+    `${stamp} [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816`,
     `${stamp} [notice] 1#1: start worker processes`,
+    `${stamp} [notice] 1#1: start worker process ${LOG_WORKER_PID}`,
   ];
 }
 
+/** The default nginx index.html (what `curl`/`wget` get from a stock nginx). */
+export const NGINX_WELCOME = `<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+<style>
+html { color-scheme: light dark; }
+body { width: 35em; margin: 0 auto;
+font-family: Tahoma, Verdana, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<h1>Welcome to nginx!</h1>
+<p>If you see this page, the nginx web server is successfully installed and
+working. Further configuration is required.</p>
+
+<p>For online documentation and support please refer to
+<a href="http://nginx.org/">nginx.org</a>.<br/>
+Commercial support is available at
+<a href="http://nginx.com/">nginx.com</a>.</p>
+
+<p><em>Thank you for using nginx.</em></p>
+</body>
+</html>
+`;
+
 /** Placeholder in log templates replaced with the container start time. */
 export const LOG_STAMP = '{{stamp}}';
+/** A log line containing this repeats once per CPU of the node, with increasing process ids. */
+export const LOG_WORKER_PID = '{{worker-pid}}';
+
+const NGINX_PATHS = ['/', '/index.html'];
 
 const NGINX_VERSIONS: Record<string, string> = {
   '1.25': '1.25.5',
@@ -50,7 +85,8 @@ export function defaultImages(): ImageInfo[] {
       makeImage(`nginx:${tag}`, 68_857_691 + Number(tag.split('.')[1]) * 1000, {
         startupLogs: nginxStartupLogs(full, LOG_STAMP),
         listensOn: [80],
-        response: `<!DOCTYPE html>\n<html>\n<head>\n<title>Welcome to nginx!</title>`,
+        response: NGINX_WELCOME,
+        servesPaths: NGINX_PATHS,
       }),
     );
   }
@@ -58,7 +94,8 @@ export function defaultImages(): ImageInfo[] {
     makeImage('nginx:latest', 68_870_000, {
       startupLogs: nginxStartupLogs('1.29.1', LOG_STAMP),
       listensOn: [80],
-      response: `<!DOCTYPE html>\n<html>\n<head>\n<title>Welcome to nginx!</title>`,
+      response: NGINX_WELCOME,
+      servesPaths: NGINX_PATHS,
     }),
   );
   for (const tag of ['1.36', '1.37', 'latest']) {
@@ -86,16 +123,21 @@ export function findImage(state: SimState, image: string): ImageInfo | undefined
   return state.images[normaliseImageRef(image)];
 }
 
-/** What a container will do: its command if we can interpret it, else the image's default. */
-export function behaviourFor(state: SimState, container: Container): ContainerBehaviour {
+/** Images whose busybox userland has `nslookup` and `wget`. */
+const BUSYBOX_TOOLS = /^(busybox|alpine)(:|$)/;
+
+/**
+ * What a container will do: its command if we can interpret it, else the
+ * image's default. `net` answers nslookup/wget; pass it only when the
+ * container is starting, since the answer depends on the cluster right then.
+ */
+export function behaviourFor(state: SimState, container: Container, net?: NetResolver): ContainerBehaviour {
   const image = findImage(state, container.image);
   const base = image?.behaviour ?? { startupLogs: [] };
   const argv = [...(container.command ?? []), ...(container.args ?? [])];
   if (argv.length > 0 && imageHasShell(container.image)) {
-    return interpretCommand(argv, container.env) ?? base;
-  }
-  if (container.args && !container.command && imageHasShell(container.image)) {
-    return interpretCommand(container.args, container.env) ?? base;
+    const tools = BUSYBOX_TOOLS.test(stripRegistry(container.image)) ? net : undefined;
+    return interpretCommand(argv, container.env, tools) ?? base;
   }
   return base;
 }

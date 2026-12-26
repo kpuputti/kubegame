@@ -6,7 +6,10 @@ import { recordEvent, refOf } from '../events';
 import { allPods, isTerminating, parseCpu, parseMemory, podRequests, setCondition } from '../kinds/pod';
 import { nextInt } from '../rng';
 import { listObjects, putObject } from '../store';
-import type { Node, Pod, SimState, Taint, Toleration } from '../types';
+import type { KubeEvent, Node, Pod, SimState, Taint, Toleration } from '../types';
+
+/** podMaxInUnschedulablePodsDuration: unschedulable pods are retried at least this often. */
+const UNSCHEDULABLE_RETRY_SECONDS = 300;
 
 type FilterResult = { ok: true } | { ok: false; reason: string; preemptionHelps: boolean };
 
@@ -132,11 +135,16 @@ export function runScheduler(state: SimState): void {
         message,
       });
       if (changed) putObject(state, pod);
-      // The real scheduler retries with backoff; re-emit at most every 60s.
-      const last = state.log.findLast(
-        (e) => e.reason === 'FailedScheduling' && e.object?.uid === pod.metadata.uid,
+      // The real scheduler parks an unschedulable pod until the cluster changes,
+      // or for at most 5 minutes, so the same failure is reported again only then.
+      const last = Object.values(state.objects).find(
+        (o): o is KubeEvent =>
+          o.kind === 'Event' &&
+          o.reason === 'FailedScheduling' &&
+          o.involvedObject.uid === pod.metadata.uid &&
+          o.message === message,
       );
-      if (!last || state.time - last.time >= 60) {
+      if (!last || state.time - last.lastTimestamp >= UNSCHEDULABLE_RETRY_SECONDS) {
         recordEvent(state, {
           component: 'scheduler',
           object: ref,

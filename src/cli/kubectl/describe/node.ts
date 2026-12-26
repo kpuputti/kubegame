@@ -5,6 +5,9 @@ import type { Node, Pod, SimState } from '../../../sim/types';
 import { nodeRoles } from '../printers/cluster';
 import { annotationLines, DescribeWriter, describeTime, labelLines, writeEvents } from './writer';
 
+/** Node disk size reported as ephemeral-storage capacity (bytes, as on the capture machine). */
+const EPHEMERAL_STORAGE = '105087164416';
+
 function pct(used: number, total: number): string {
   return total > 0 ? `${Math.floor((used / total) * 100)}%` : '0%';
 }
@@ -74,8 +77,12 @@ export function describeNode(state: SimState, node: Node): string {
     ['Capacity:', node.status.capacity],
     ['Allocatable:', node.status.allocatable],
   ] as const) {
+    // Resources are listed alphabetically; disk and hugepages aren't modelled (fixed values).
     w.line(0, label);
     w.line(1, 'cpu:', res.cpu);
+    w.line(1, 'ephemeral-storage:', EPHEMERAL_STORAGE);
+    w.line(1, 'hugepages-1Gi:', '0');
+    w.line(1, 'hugepages-2Mi:', '0');
     w.line(1, 'memory:', res.memory);
     w.line(1, 'pods:', res.pods);
   }
@@ -150,6 +157,7 @@ export function describeNode(state: SimState, node: Node): string {
     `${memText(memSum)} (${pct(memSum, memCap)})`,
     `${memText(memLim)} (${pct(memLim, memCap)})`,
   );
+  for (const r of ['ephemeral-storage', 'hugepages-1Gi', 'hugepages-2Mi']) w.line(1, r, '0 (0%)', '0 (0%)');
   writeEvents(w, state, node);
   return w.render();
 }
