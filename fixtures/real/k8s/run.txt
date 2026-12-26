@@ -14,7 +14,7 @@ $ kubectl run labelled --image=nginx:1.27 --labels=app=shop,tier=frontend --port
 pod/labelled created
 [exit 0]
 
-$ kubectl run once --image=busybox:1.37 --restart=Never -- echo hi there
+$ kubectl run once --image=busybox:1.37 --restart=Never -- echo 'hi there'
 pod/once created
 [exit 0]
 

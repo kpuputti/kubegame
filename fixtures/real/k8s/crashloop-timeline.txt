@@ -573,7 +573,7 @@ Events:
   Warning  BackOff    86s (x8 over 7m5s)  kubelet            spec.containers{crashloop}: Back-off restarting failed container crashloop in pod crashloop_default(a877e2d7-c03a-4cc6-8dc0-417d3cd58f1b)
 [exit 0]
 
-$ kubectl get pod crashloop -o jsonpath={.status.containerStatuses[0].state}
+$ kubectl get pod crashloop -o 'jsonpath={.status.containerStatuses[0].state}'
 {"terminated":{"containerID":"containerd://903e5a4e048cfca3209bae4770ea122d08ea7c666e73bb74954d1426fe7bd807","exitCode":1,"finishedAt":"2026-12-26T11:56:03Z","reason":"Error","startedAt":"2026-12-26T11:56:03Z"}}
 [exit 0]
 
