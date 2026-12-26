@@ -39,7 +39,6 @@ This project is built by an unattended session. The owner is away.
 
 ## Git
 
-- Work on branch `kpuputti/v1`.
 - Commit after every verified step (small commits, clear messages). Run
   `pnpm verify` before each commit; never commit a red build.
 - Don't commit secrets, `node_modules`, build output, or `.claude/state/`.
