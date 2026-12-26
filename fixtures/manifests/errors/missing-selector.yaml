@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-selector
+spec:
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: no-selector
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27
