@@ -1,0 +1,163 @@
+# scenario: pod-image-change (captured by hand for lesson 6, not by scripts/capture-fixtures.sh)
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T14:02:16Z
+#
+# 1. A Pod stuck in ImagePullBackOff (nginx:1.27-typo) gets the right image
+#    with `kubectl apply`. The new image is pulled at once: the back-off of
+#    the old image does not carry over. Restart count stays 0.
+# 2. A running Pod's image is changed with `kubectl set image`. The kubelet
+#    kills the container ("definition changed"), pulls the new image and
+#    starts it again. Restart count becomes 1; Last State is Completed/0.
+
+$ kubectl apply -f fixme-bad.yaml
+pod/fixme created
+[exit 0]
+
+$ kubectl get pod fixme
+NAME    READY   STATUS             RESTARTS   AGE
+fixme   0/1     ImagePullBackOff   0          78s
+[exit 0]
+
+$ kubectl apply -f fixme-good.yaml
+pod/fixme configured
+[exit 0]
+
+$ kubectl get pod fixme
+NAME    READY   STATUS    RESTARTS   AGE
+fixme   1/1     Running   0          81s
+[exit 0]
+
+$ kubectl describe pod fixme
+Name:             fixme
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-control-plane/172.19.0.2
+Start Time:       Sat, 26 Dec 2026 16:00:50 +0200
+Labels:           <none>
+Annotations:      <none>
+Status:           Running
+IP:               10.244.0.5
+IPs:
+  IP:  10.244.0.5
+Containers:
+  app:
+    Container ID:   containerd://cbfc5b40f083dd3f984944af35a15047a318f602aa0ed6f65cfb1310685df2f7
+    Image:          nginx:1.27
+    Image ID:       docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d
+    Port:           <none>
+    Host Port:      <none>
+    State:          Running
+      Started:      Sat, 26 Dec 2026 16:02:08 +0200
+    Ready:          True
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-bmx68 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-bmx68:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age                From               Message
+  ----     ------     ----               ----               -------
+  Normal   Scheduled  86s                default-scheduler  Successfully assigned default/fixme to kubegame-control-plane
+  Normal   Pulling    42s (x3 over 86s)  kubelet            spec.containers{app}: Pulling image "nginx:1.27-typo"
+  Warning  Failed     41s (x3 over 85s)  kubelet            spec.containers{app}: Failed to pull image "nginx:1.27-typo": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:1.27-typo": failed to resolve reference "docker.io/library/nginx:1.27-typo": docker.io/library/nginx:1.27-typo: not found
+  Warning  Failed     41s (x3 over 85s)  kubelet            spec.containers{app}: Error: ErrImagePull
+  Normal   BackOff    16s (x4 over 85s)  kubelet            spec.containers{app}: Back-off pulling image "nginx:1.27-typo"
+  Warning  Failed     16s (x4 over 85s)  kubelet            spec.containers{app}: Error: ImagePullBackOff
+  Normal   Pulled     8s                 kubelet            spec.containers{app}: Container image "nginx:1.27" already present on machine and can be accessed by the pod
+  Normal   Created    8s                 kubelet            spec.containers{app}: Container created
+  Normal   Started    8s                 kubelet            spec.containers{app}: Container started
+[exit 0]
+
+$ kubectl run running --image=nginx:1.27
+pod/running created
+[exit 0]
+
+$ kubectl set image pod/running running=nginx:1.28
+pod/running image updated
+[exit 0]
+
+$ kubectl get pod running
+NAME      READY   STATUS    RESTARTS     AGE
+running   1/1     Running   1 (8s ago)   36s
+[exit 0]
+
+$ kubectl describe pod running
+Name:             running
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-control-plane/172.19.0.2
+Start Time:       Sat, 26 Dec 2026 16:00:50 +0200
+Labels:           run=running
+Annotations:      <none>
+Status:           Running
+IP:               10.244.0.6
+IPs:
+  IP:  10.244.0.6
+Containers:
+  running:
+    Container ID:   containerd://8e9892a7721d67af558a924112290bc703e1d92a3ec38b92f8d8f76cd98d1319
+    Image:          nginx:1.28
+    Image ID:       docker.io/library/nginx@sha256:146adea4768b83c607d0bdfa4188464e3da6e0a3ad4475db1d1d8f64f27c29cc
+    Port:           <none>
+    Host Port:      <none>
+    State:          Running
+      Started:      Sat, 26 Dec 2026 16:01:24 +0200
+    Last State:     Terminated
+      Reason:       Completed
+      Exit Code:    0
+      Started:      Sat, 26 Dec 2026 16:00:56 +0200
+      Finished:     Sat, 26 Dec 2026 16:01:18 +0200
+    Ready:          True
+    Restart Count:  1
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-9b56n (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-9b56n:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age               From               Message
+  ----    ------     ----              ----               -------
+  Normal  Scheduled  41s               default-scheduler  Successfully assigned default/running to kubegame-control-plane
+  Normal  Pulling    41s               kubelet            spec.containers{running}: Pulling image "nginx:1.27"
+  Normal  Pulled     35s               kubelet            spec.containers{running}: Successfully pulled image "nginx:1.27" in 5.745s (6.424s including waiting). Image size: 68857691 bytes.
+  Normal  Killing    13s               kubelet            spec.containers{running}: Container running definition changed, will be restarted
+  Normal  Pulling    13s               kubelet            spec.containers{running}: Pulling image "nginx:1.28"
+  Normal  Created    7s (x2 over 35s)  kubelet            spec.containers{running}: Container created
+  Normal  Started    7s (x2 over 35s)  kubelet            spec.containers{running}: Container started
+  Normal  Pulled     7s                kubelet            spec.containers{running}: Successfully pulled image "nginx:1.28" in 5.774s (5.774s including waiting). Image size: 61257743 bytes.
+[exit 0]

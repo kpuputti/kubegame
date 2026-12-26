@@ -1,0 +1,61 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+$ docker run busybox:1.37 echo hello from a container
+Unable to find image 'busybox:1.37' locally
+1.37: Pulling from library/busybox
+e225764cad6b: Pulling fs layer
+e225764cad6b: Download complete
+e225764cad6b: Pull complete
+b12ae452f248: Download complete
+Digest: sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+Status: Downloaded newer image for busybox:1.37
+hello from a container
+
+## Transcript 2
+
+$ docker run busybox:1.37 echo first
+Unable to find image 'busybox:1.37' locally
+1.37: Pulling from library/busybox
+e225764cad6b: Pulling fs layer
+e225764cad6b: Download complete
+e225764cad6b: Pull complete
+b12ae452f248: Download complete
+Digest: sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+Status: Downloaded newer image for busybox:1.37
+first
+$ docker run --name second busybox:1.37 echo second
+second
+$ docker images
+IMAGE          ID             DISK USAGE   CONTENT SIZE   EXTRA
+busybox:1.37   5b0da975d434       6.14MB          1.9MB   U    
+$ docker ps
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+$ docker ps -a
+CONTAINER ID   IMAGE          COMMAND         CREATED                  STATUS                              PORTS     NAMES
+17deb09c1d67   busybox:1.37   "echo second"   Less than a second ago   Exited (0) Less than a second ago             second
+1fe2beeeaf26   busybox:1.37   "echo first"    Less than a second ago   Exited (0) Less than a second ago             admiring_williams
+
+## DockerView 1
+
+Images: busybox:1.37 (1 layer block). Containers: admiring_williams exited (0), second exited (0).
+
+## Puzzle start state
+
+$ ls
+remind.js
+$ docker images
+IMAGE   ID             DISK USAGE   CONTENT SIZE   EXTRA
+$ docker ps -a
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+## Quiz outcomes
+
+three-runs: the simulation ends with option "3"
+no-node: the simulation ends with option "works"
+fix-name: the starting command prints:
+Unable to find image 'sprout-reminders:latest' locally
+docker: Error response from daemon: pull access denied for sprout-reminders, repository does not exist or may require 'docker login'
+
+Run 'docker run --help' for more information

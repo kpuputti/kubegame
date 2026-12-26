@@ -1,0 +1,8 @@
+# scenario: run
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:44:59Z
+
+$ docker run -d -p 18089:3000 --name kgfx-web kgfx-hello:1.0
+fa74a9b7960814a88baeaa41cc24a87ec34b97d6e469d1c046a0a5b3493d8570
+[exit 0]
+

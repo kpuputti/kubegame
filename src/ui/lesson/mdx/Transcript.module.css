@@ -1,0 +1,101 @@
+.transcript {
+  margin: var(--space-3) 0;
+}
+
+.file {
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+
+.fileName {
+  padding: var(--space-1) var(--space-3);
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.fileBody {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-0);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.fileBody:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.scroll {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.entry + .entry {
+  margin-top: var(--space-2);
+}
+
+.command,
+.output {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.command {
+  color: var(--text);
+}
+
+.prompt {
+  color: var(--accent);
+  user-select: none;
+}
+
+.output {
+  color: var(--text-dim);
+}
+
+.error {
+  color: var(--err);
+}
+
+.wait {
+  margin: var(--space-2) 0;
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.fault {
+  color: var(--warn);
+}
+
+.caption {
+  margin-top: var(--space-1);
+  color: var(--text-faint);
+  font-size: 13px;
+}
+
+.mark {
+  background: var(--accent-bg);
+  color: var(--text);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--accent-bg);
+}

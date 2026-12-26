@@ -1,0 +1,137 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+--- sprout-api.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sprout-api
+  template:
+    metadata:
+      labels:
+        app: sprout-api
+    spec:
+      containers:
+        - name: sprout-api
+          image: registry.sproutwise.example/sprout-api:1.1
+---
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+$ kubectl get deployment sprout-api
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sprout-api   0/3     3            0           0s
+… 20 seconds later
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sprout-api-869c5749bf-42pk7   1/1     Running   0          20s
+sprout-api-869c5749bf-8zps2   1/1     Running   0          20s
+sprout-api-869c5749bf-h6t7l   1/1     Running   0          20s
+$ kubectl get deployment sprout-api
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sprout-api   3/3     3            3           20s
+
+## Transcript 2
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+✎ edit sprout-api.yaml: replicas: 3 → replicas: 5
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api configured
+$ kubectl get pods
+NAME                          READY   STATUS              RESTARTS   AGE
+sprout-api-869c5749bf-42pk7   1/1     Running             0          20s
+sprout-api-869c5749bf-8zps2   1/1     Running             0          20s
+sprout-api-869c5749bf-9fjfj   0/1     ContainerCreating   0          0s
+sprout-api-869c5749bf-frhw4   0/1     ContainerCreating   0          0s
+sprout-api-869c5749bf-h6t7l   1/1     Running             0          20s
+
+## Transcript 3
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sprout-api-869c5749bf-42pk7   1/1     Running   0          20s
+sprout-api-869c5749bf-8zps2   1/1     Running   0          20s
+sprout-api-869c5749bf-h6t7l   1/1     Running   0          20s
+$ kubectl delete pod sprout-api-869c5749bf-8zps2
+pod "sprout-api-869c5749bf-8zps2" deleted from default namespace
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sprout-api-869c5749bf-42pk7   1/1     Running   0          50s
+sprout-api-869c5749bf-frhw4   1/1     Running   0          30s
+sprout-api-869c5749bf-h6t7l   1/1     Running   0          50s
+
+## Transcript 4
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-869c5749bf-42pk7   1/1     Running   0          20s   10.244.1.2   node-2   <none>           <none>
+sprout-api-869c5749bf-8zps2   1/1     Running   0          20s   10.244.0.2   node-1   <none>           <none>
+sprout-api-869c5749bf-h6t7l   1/1     Running   0          20s   10.244.2.2   node-3   <none>           <none>
+⚡ node-2 loses power
+… 1 minute later
+$ kubectl get nodes
+NAME     STATUS     ROLES    AGE     VERSION
+node-1   Ready      <none>   6m20s   v1.38.0
+node-2   NotReady   <none>   6m20s   v1.38.0
+node-3   Ready      <none>   6m20s   v1.38.0
+$ kubectl get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-869c5749bf-42pk7   1/1     Running   0          80s   10.244.1.2   node-2   <none>           <none>
+sprout-api-869c5749bf-8zps2   1/1     Running   0          80s   10.244.0.2   node-1   <none>           <none>
+sprout-api-869c5749bf-h6t7l   1/1     Running   0          80s   10.244.2.2   node-3   <none>           <none>
+… 5 minutes later
+$ kubectl get pods -o wide
+NAME                          READY   STATUS        RESTARTS   AGE     IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-869c5749bf-42pk7   1/1     Terminating   0          6m20s   10.244.1.2   node-2   <none>           <none>
+sprout-api-869c5749bf-8zps2   1/1     Running       0          6m20s   10.244.0.2   node-1   <none>           <none>
+sprout-api-869c5749bf-frhw4   1/1     Running       0          9s      10.244.2.3   node-3   <none>           <none>
+sprout-api-869c5749bf-h6t7l   1/1     Running       0          6m20s   10.244.2.2   node-3   <none>           <none>
+
+## Puzzle start state
+
+$ kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sprout-api-869c5749bf-8zps2   1/1     Running   0          30s
+$ kubectl get deployment sprout-api
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sprout-api   1/1     1            1           30s
+
+--- editor: sprout-api.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sprout-api
+  template:
+    metadata:
+      labels:
+        app: sprout-api
+    spec:
+      containers:
+        - name: sprout-api
+          image: registry.sproutwise.example/sprout-api:1.1
+---
+
+## Quiz outcomes
+
+delete-one: the simulation ends with option "three"
+node-quiet: the simulation ends with option "running"
+fix-four: the starting yaml prints:
+deployment.apps/sprout-api created

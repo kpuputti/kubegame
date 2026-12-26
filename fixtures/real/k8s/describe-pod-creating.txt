@@ -1,0 +1,60 @@
+# scenario: describe-pod-creating
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:06Z
+
+$ kubectl describe pod creating-pod
+Name:             creating-pod
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-worker/172.19.0.4
+Start Time:       Sat, 26 Dec 2026 13:46:19 +0200
+Labels:           <none>
+Annotations:      <none>
+Status:           Pending
+IP:               
+IPs:              <none>
+Containers:
+  app:
+    Container ID:   
+    Image:          nginx:1.27
+    Image ID:       
+    Port:           <none>
+    Host Port:      <none>
+    State:          Waiting
+      Reason:       ContainerCreating
+    Ready:          False
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /etc/config from config (rw)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-t8kg9 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   False 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  config:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      does-not-exist
+    Optional:  false
+  kube-api-access-t8kg9:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason       Age                  From               Message
+  ----     ------       ----                 ----               -------
+  Normal   Scheduled    2m47s                default-scheduler  Successfully assigned default/creating-pod to kubegame-worker
+  Warning  FailedMount  39s (x9 over 2m47s)  kubelet            MountVolume.SetUp failed for volume "config" : configmap "does-not-exist" not found
+[exit 0]
+

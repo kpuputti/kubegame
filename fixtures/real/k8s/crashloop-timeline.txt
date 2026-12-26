@@ -1,0 +1,579 @@
+# scenario: crashloop-timeline
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:23Z
+
+# t=0s
+$ kubectl get pod crashloop
+NAME        READY   STATUS              RESTARTS   AGE
+crashloop   0/1     ContainerCreating   0          0s
+[exit 0]
+
+# t=5s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS     AGE
+crashloop   0/1     Error    1 (4s ago)   5s
+[exit 0]
+
+# t=10s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS     AGE
+crashloop   0/1     Error    1 (9s ago)   10s
+[exit 0]
+
+# t=15s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    2 (15s ago)   16s
+[exit 0]
+
+# t=21s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    2 (20s ago)   21s
+[exit 0]
+
+# t=26s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    2 (25s ago)   26s
+[exit 0]
+
+# t=31s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    2 (30s ago)   31s
+[exit 0]
+
+# t=36s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    2 (35s ago)   36s
+[exit 0]
+
+# t=41s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (29s ago)   41s
+[exit 0]
+
+# t=46s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (34s ago)   46s
+[exit 0]
+
+# t=51s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (39s ago)   51s
+[exit 0]
+
+# t=56s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (44s ago)   56s
+[exit 0]
+
+# t=61s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (49s ago)   61s
+[exit 0]
+
+# t=66s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (54s ago)   66s
+[exit 0]
+
+# t=71s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (59s ago)   71s
+[exit 0]
+
+# t=76s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (65s ago)   77s
+[exit 0]
+
+# t=82s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (70s ago)   82s
+[exit 0]
+
+# t=87s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    3 (75s ago)   87s
+[exit 0]
+
+# t=92s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (53s ago)   92s
+[exit 0]
+
+# t=97s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (58s ago)   97s
+[exit 0]
+
+# t=102s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (63s ago)   102s
+[exit 0]
+
+# t=107s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (68s ago)   107s
+[exit 0]
+
+# t=112s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (73s ago)   112s
+[exit 0]
+
+# t=117s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (78s ago)   117s
+[exit 0]
+
+# t=122s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (83s ago)   2m2s
+[exit 0]
+
+# t=127s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (88s ago)   2m7s
+[exit 0]
+
+# t=132s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (93s ago)   2m12s
+[exit 0]
+
+# t=137s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    4 (99s ago)   2m18s
+[exit 0]
+
+# t=143s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    4 (104s ago)   2m23s
+[exit 0]
+
+# t=148s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    4 (109s ago)   2m28s
+[exit 0]
+
+# t=153s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    4 (114s ago)   2m33s
+[exit 0]
+
+# t=158s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    4 (119s ago)   2m38s
+[exit 0]
+
+# t=163s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS      AGE
+crashloop   0/1     CrashLoopBackOff   4 (72s ago)   2m43s
+[exit 0]
+
+# t=168s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS      AGE
+crashloop   0/1     CrashLoopBackOff   4 (77s ago)   2m48s
+[exit 0]
+
+# t=173s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS      AGE
+crashloop   0/1     CrashLoopBackOff   4 (82s ago)   2m53s
+[exit 0]
+
+# t=178s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    5 (87s ago)   2m58s
+[exit 0]
+
+# t=183s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    5 (92s ago)   3m3s
+[exit 0]
+
+# t=188s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS      AGE
+crashloop   0/1     Error    5 (97s ago)   3m8s
+[exit 0]
+
+# t=193s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    5 (102s ago)   3m13s
+[exit 0]
+
+# t=198s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    5 (107s ago)   3m18s
+[exit 0]
+
+# t=203s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    5 (113s ago)   3m24s
+[exit 0]
+
+# t=209s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    5 (118s ago)   3m29s
+[exit 0]
+
+# t=214s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    5 (2m3s ago)   3m34s
+[exit 0]
+
+# t=219s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    5 (2m8s ago)   3m39s
+[exit 0]
+
+# t=224s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    5 (2m13s ago)   3m44s
+[exit 0]
+
+# t=229s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    5 (2m18s ago)   3m49s
+[exit 0]
+
+# t=234s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    5 (2m23s ago)   3m54s
+[exit 0]
+
+# t=239s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    5 (2m28s ago)   3m59s
+[exit 0]
+
+# t=244s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    5 (2m33s ago)   4m4s
+[exit 0]
+
+# t=249s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    5 (2m38s ago)   4m9s
+[exit 0]
+
+# t=254s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    5 (2m43s ago)   4m14s
+[exit 0]
+
+# t=259s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS      AGE
+crashloop   0/1     CrashLoopBackOff   5 (85s ago)   4m19s
+[exit 0]
+
+# t=264s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS      AGE
+crashloop   0/1     CrashLoopBackOff   5 (91s ago)   4m25s
+[exit 0]
+
+# t=270s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS      AGE
+crashloop   0/1     CrashLoopBackOff   5 (96s ago)   4m30s
+[exit 0]
+
+# t=275s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS       AGE
+crashloop   0/1     CrashLoopBackOff   5 (101s ago)   4m35s
+[exit 0]
+
+# t=280s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS       AGE
+crashloop   0/1     CrashLoopBackOff   5 (106s ago)   4m40s
+[exit 0]
+
+# t=285s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS       AGE
+crashloop   0/1     CrashLoopBackOff   5 (111s ago)   4m45s
+[exit 0]
+
+# t=290s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS       AGE
+crashloop   0/1     CrashLoopBackOff   5 (116s ago)   4m50s
+[exit 0]
+
+# t=295s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS       AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m1s ago)   4m55s
+[exit 0]
+
+# t=300s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS       AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m6s ago)   5m
+[exit 0]
+
+# t=305s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS        AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m11s ago)   5m5s
+[exit 0]
+
+# t=310s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS        AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m16s ago)   5m10s
+[exit 0]
+
+# t=315s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS        AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m21s ago)   5m15s
+[exit 0]
+
+# t=320s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS        AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m26s ago)   5m20s
+[exit 0]
+
+# t=325s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS        AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m31s ago)   5m25s
+[exit 0]
+
+# t=331s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS        AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m37s ago)   5m31s
+[exit 0]
+
+# t=336s
+$ kubectl get pod crashloop
+NAME        READY   STATUS             RESTARTS        AGE
+crashloop   0/1     CrashLoopBackOff   5 (2m42s ago)   5m36s
+[exit 0]
+
+# t=341s
+$ kubectl get pod crashloop
+NAME        READY   STATUS    RESTARTS        AGE
+crashloop   1/1     Running   6 (2m47s ago)   5m41s
+[exit 0]
+
+# t=346s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (2m52s ago)   5m46s
+[exit 0]
+
+# t=351s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (2m57s ago)   5m51s
+[exit 0]
+
+# t=356s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    6 (3m2s ago)   5m56s
+[exit 0]
+
+# t=361s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    6 (3m7s ago)   6m1s
+[exit 0]
+
+# t=366s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m12s ago)   6m6s
+[exit 0]
+
+# t=371s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m17s ago)   6m11s
+[exit 0]
+
+# t=376s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m22s ago)   6m16s
+[exit 0]
+
+# t=381s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m27s ago)   6m21s
+[exit 0]
+
+# t=386s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m32s ago)   6m26s
+[exit 0]
+
+# t=391s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m38s ago)   6m32s
+[exit 0]
+
+# t=397s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m43s ago)   6m37s
+[exit 0]
+
+# t=402s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m48s ago)   6m42s
+[exit 0]
+
+# t=407s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m53s ago)   6m47s
+[exit 0]
+
+# t=412s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS        AGE
+crashloop   0/1     Error    6 (3m58s ago)   6m52s
+[exit 0]
+
+# t=417s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    6 (4m3s ago)   6m57s
+[exit 0]
+
+# t=422s
+$ kubectl get pod crashloop
+NAME        READY   STATUS   RESTARTS       AGE
+crashloop   0/1     Error    6 (4m8s ago)   7m2s
+[exit 0]
+
+$ kubectl describe pod crashloop
+Name:             crashloop
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kubegame-worker/172.19.0.4
+Start Time:       Sat, 26 Dec 2026 13:50:23 +0200
+Labels:           run=crashloop
+Annotations:      <none>
+Status:           Running
+IP:               10.244.2.24
+IPs:
+  IP:  10.244.2.24
+Containers:
+  crashloop:
+    Container ID:  containerd://903e5a4e048cfca3209bae4770ea122d08ea7c666e73bb74954d1426fe7bd807
+    Image:         busybox:1.37
+    Image ID:      docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    Port:          <none>
+    Host Port:     <none>
+    Args:
+      sh
+      -c
+      echo "crashing"; exit 1
+    State:          Terminated
+      Reason:       Error
+      Exit Code:    1
+      Started:      Sat, 26 Dec 2026 13:56:03 +0200
+      Finished:     Sat, 26 Dec 2026 13:56:03 +0200
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+      Started:      Sat, 26 Dec 2026 13:53:17 +0200
+      Finished:     Sat, 26 Dec 2026 13:53:17 +0200
+    Ready:          False
+    Restart Count:  6
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-cnzx4 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-cnzx4:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age                 From               Message
+  ----     ------     ----                ----               -------
+  Normal   Scheduled  7m7s                default-scheduler  Successfully assigned default/crashloop to kubegame-worker
+  Normal   Pulled     87s (x7 over 7m6s)  kubelet            spec.containers{crashloop}: Container image "busybox:1.37" already present on machine and can be accessed by the pod
+  Normal   Created    87s (x7 over 7m6s)  kubelet            spec.containers{crashloop}: Container created
+  Normal   Started    87s (x7 over 7m6s)  kubelet            spec.containers{crashloop}: Container started
+  Warning  BackOff    86s (x8 over 7m5s)  kubelet            spec.containers{crashloop}: Back-off restarting failed container crashloop in pod crashloop_default(a877e2d7-c03a-4cc6-8dc0-417d3cd58f1b)
+[exit 0]
+
+$ kubectl get pod crashloop -o 'jsonpath={.status.containerStatuses[0].state}'
+{"terminated":{"containerID":"containerd://903e5a4e048cfca3209bae4770ea122d08ea7c666e73bb74954d1426fe7bd807","exitCode":1,"finishedAt":"2026-12-26T11:56:03Z","reason":"Error","startedAt":"2026-12-26T11:56:03Z"}}
+[exit 0]
+

@@ -1,0 +1,101 @@
+<Story>
+  <Line who="theo">I changed one line in sprout-api and rebuilt the image. It reinstalled every package, again, like every time.</Line>
+  <Line who="rosa">Is that bad? It sounds very thorough.</Line>
+  <Line who="pebble">waiting for sprout-api 1.1</Line>
+  <Line who="kit">An image is built in layers. Docker reuses layers from earlier builds, up to the first step that changed, and Theo's Dockerfile puts the slow step after one that changes all the time.</Line>
+</Story>
+
+<Step id="dockerfile" title="A recipe for an image">
+
+In lesson 1 you ran images other people made. To make your own, you write a <Term>Dockerfile</Term>: a text file with one instruction per line, run from top to bottom. Here is how Kit would write the Dockerfile for sprout-api, Sproutwise's API (the server the web app asks for data), next to its `package.json`, which lists the packages the code needs:
+
+<Transcript workspace="sprout-api" docker={{ pulled: ['node:24-alpine'] }} show={['Dockerfile', 'package.json']} lines={['docker build -t sprout-api:1.0 .', 'docker images']} caption="docker build runs the Dockerfile's steps and stores the result as the image sprout-api:1.0." />
+
+The instructions:
+
+- `FROM node:24-alpine`: start from an existing image, here one with Node.js 24 on a small Linux system called Alpine. This is the **base image**.
+- `WORKDIR /app`: make `/app` the working directory, the folder that relative paths like `.` start from, for the next instructions and for the app when it runs. Docker creates it if it's missing.
+- `COPY package.json .`: copy `package.json` from your folder into the image. The `.` at the end is where it goes: the working directory, `/app`.
+- `RUN npm install --omit=dev`: run a command while building. Here npm, Node.js's package installer, downloads the packages listed in `package.json` (`--omit=dev` skips the ones only needed while developing).
+- `COPY server.js .`: copy the code.
+- `EXPOSE 8080`: note that the app listens for connections on port 8080. It's documentation only (lesson 3 covers ports).
+- `CMD ["node", "server.js"]`: the default command a container runs when it starts, unless you give a command after the image name in `docker run`, as in lesson 1.
+
+`docker build -t sprout-api:1.0 .` builds the image. `-t` gives it a name and tag, and the final `.` is the **build context**: the folder whose files the build can `COPY` (here, the current one). Each numbered line like `[2/5]` is one step, with how long it took. `EXPOSE` and `CMD` only change settings, so they get no numbered line. The `[internal]` and `exporting` lines are Docker's own bookkeeping; you can skip them.
+
+</Step>
+
+<Step id="layers" title="Images are made of layers">
+
+An image isn't one big blob. It's a stack of <Term>layers</Term>. Each instruction that changes files (`COPY`, `RUN`, and `WORKDIR` when it creates a folder) adds a layer on top: a record of the files it added or changed. Instructions like `EXPOSE` and `CMD` only change the image's settings and add no files.
+
+`docker history` lists the steps that built an image, newest first. (The first line just builds the image quietly: `-q` prints only its ID.)
+
+<Transcript workspace="sprout-api" docker={{ pulled: ['node:24-alpine'] }} lines={['docker build -q -t sprout-api:1.0 .', 'docker history sprout-api:1.0']} highlight={['3 seconds ago']} caption="Our Dockerfile's entries sit on top of the base image's own (10 days old)." />
+
+How to read it:
+
+- The top six rows are our Dockerfile; everything below came with `node:24-alpine`.
+- `SIZE` is how much each step added: `npm install` added about 5 MB of packages, and the 161 MB row (its command is cut off) installed Node.js itself. Rows with a size are layers; a `0B` row usually only changed settings.
+- You can ignore `<missing>` (only the top row has an image ID of its own) and the `/bin/sh -c` in front of `RUN` commands (the shell that ran them).
+
+<DockerView workspace="sprout-api" docker={{ pulled: ['node:24-alpine'] }} commands={['docker build -t sprout-api:1.0 .']} caption="The same image as a stack: the base image's layers drawn as one block at the bottom, then one block per layer our Dockerfile added." />
+
+Layers are shared. Every image built `FROM node:24-alpine` uses the same base layers, and Docker stores them only once on a machine. (`docker images` still counts them in each image's size.) Docker also moves images layer by layer: when it pulled busybox in lesson 1, the ID with `Pull complete` was its one layer (the other line was a small piece that isn't a layer), and a pull skips layers the machine already has.
+
+</Step>
+
+<Step id="cache" title="The build cache">
+
+When you build again, Docker checks each step in order. If the instruction and everything it depends on are the same as in an earlier build (for `COPY`, that includes the files' contents), it reuses that layer from its **build cache** and prints `CACHED`. As soon as one step changes, that step and **every step after it** run again.
+
+Theo bumps `VERSION` in `server.js` and builds 1.1:
+
+<Transcript workspace="sprout-api" docker={{ pulled: ['node:24-alpine'] }} lines={['docker build -q -t sprout-api:1.0 .', "@edit server.js VERSION = '1.0' -> VERSION = '1.1'", 'docker build -t sprout-api:1.1 .']} highlight={['CACHED', '[5/5]']} caption="Only the last step ran again: server.js changed, package.json didn't." />
+
+<DockerView workspace="sprout-api" docker={{ pulled: ['node:24-alpine'] }} commands={['docker build -t sprout-api:1.0 .', "@edit server.js VERSION = '1.0' -> VERSION = '1.1'", 'docker build -t sprout-api:1.1 .']} caption="sprout-api:1.1 reuses three cached layers and builds one new one." />
+
+Kit's Dockerfile copies `package.json` and installs packages **before** copying the code. Code changes often; the package list rarely. Theo's Dockerfile does it the other way round:
+
+```
+FROM node:24-alpine
+WORKDIR /app
+COPY . .
+RUN npm install --omit=dev
+EXPOSE 8080
+CMD ["node", "server.js"]
+```
+
+`COPY . .` copies everything in the build context into `/app`, server.js included. So any code change changes that `COPY` step, and `npm install` after it runs again on every build. Here npm takes a few seconds; in a real project it can take minutes, every time.
+
+So: put the steps that change rarely near the top, and the ones that change often near the bottom.
+
+</Step>
+
+<Step id="registry" title="Names, tags and registries">
+
+To share an image, you push it to a registry. Its name says where it goes:
+
+```
+registry.sproutwise.example/sprout-api:1.0
+└──────── registry ────────┘ └ repo ─┘ └tag┘
+```
+
+How Docker reads a name:
+
+- The first part is a registry only if it looks like an address: it contains a dot or a port (`localhost:5000`), or is `localhost`.
+- Otherwise the image is on Docker Hub: `sprout-api` is short for `docker.io/library/sprout-api`, and `library` is reserved for Docker's official images, so nobody else can push there.
+
+So to push, first give the image a second name with `docker tag`, then `docker push` it. Here Theo pushes 1.0, then builds 1.1 straight under its registry name and pushes that too:
+
+<Transcript workspace="sprout-api" docker={{ pulled: ['node:24-alpine'] }} lines={['docker build -q -t sprout-api:1.0 .', 'docker tag sprout-api:1.0 registry.sproutwise.example/sprout-api:1.0', 'docker images', 'docker push registry.sproutwise.example/sprout-api:1.0', "@edit server.js VERSION = '1.0' -> VERSION = '1.1'", 'docker build -q -t registry.sproutwise.example/sprout-api:1.1 .', 'docker push registry.sproutwise.example/sprout-api:1.1']} highlight={['Layer already exists']} caption="docker tag adds a name (same image ID); docker push uploads only what the repository doesn't have yet." />
+
+`docker tag` doesn't copy anything: both names point at the same image ID. `docker push` uploads the layers plus two small pieces that aren't layers: the image's settings and a bit of build metadata. The first push says `Pushed` for everything because the repository was empty. The second push finds most layers already there (`Layer already exists`), so only the changed layer and the settings upload. (In push output, "repository" includes the registry address.)
+
+A tag is just a label. `latest` is the tag Docker uses when you don't give one, not a promise of the newest version: `sprout-api` means `sprout-api:latest`, which only exists if someone built or tagged it with that name. That's why teams tag images with versions like `1.0` and `1.1`.
+
+<Callout kind="simplified">
+Most private registries need you to log in before you can push (Docker has a `login` command for that). The team registry here lets you push without it, as if Kit had already logged you in.
+</Callout>
+
+</Step>

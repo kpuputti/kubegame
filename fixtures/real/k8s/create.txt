@@ -1,0 +1,8 @@
+# scenario: create
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:15Z
+
+$ kubectl create -f hello-pod.yaml
+Error from server (AlreadyExists): error when creating "hello-pod.yaml": pods "hello" already exists
+[exit 1]
+

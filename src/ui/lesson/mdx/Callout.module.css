@@ -1,0 +1,38 @@
+.callout {
+  --tone: var(--info);
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-left: 3px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 8%, var(--bg-1));
+  border-radius: var(--radius-m);
+}
+
+.simplified {
+  --tone: var(--accent-2);
+}
+
+.tip {
+  --tone: var(--ok);
+}
+
+.warning {
+  --tone: var(--warn);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tone);
+  margin-bottom: var(--space-1);
+}
+
+.body > :first-child {
+  margin-top: 0;
+}
+
+.body > :last-child {
+  margin-bottom: 0;
+}

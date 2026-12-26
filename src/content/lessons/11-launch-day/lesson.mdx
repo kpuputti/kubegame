@@ -1,0 +1,107 @@
+<Story>
+  <Line who="rosa">We launch today, and a radio presenter is visiting at noon! She'll open our website on my laptop, live on air!</Line>
+  <Line who="pebble">uptime 41 days. neighbour: no signal</Line>
+  <Line who="theo">The website is down, and nobody touched anything. Well, I shipped sprout-api 2.1 this morning, and tidied up a file or two.</Line>
+  <Line who="kit">Several things breaking at once is normal on a launch day. Look before you change anything, and fix one part at a time.</Line>
+</Story>
+
+<Step id="look" title="Look before you touch">
+
+When something is down, the urge is to start changing things. Changes made in a hurry hide the evidence and add new problems. Start with a quick look at everything, called <Term>triage</Term>, from the machines up to the apps, with commands you already know:
+
+1. `kubectl get nodes`: is every node Ready? (lessons 4 and 5)
+2. `kubectl get deployments`: does READY match what you asked for? Does UP-TO-DATE show a rollout in progress? UP-TO-DATE counts Pods on the new template, ready or not, and the AVAILABLE ones can all be old Pods, so compare with the Pod list. (lessons 8 and 9)
+3. `kubectl get pods -o wide`: what state is each Pod in, and on which node? (lesson 6)
+4. `kubectl describe pod NAME`, and the events at the end of its output: why is a Pod in that state? (lesson 6)
+5. `kubectl logs NAME`: what does a container that runs but misbehaves say? (lesson 6)
+
+Here a node has failed:
+
+<Transcript
+  seed={11}
+  showFiles={false}
+  files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n' }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    '@node-down node-2',
+    '@wait 60',
+    'kubectl get nodes',
+    'kubectl get deployments',
+    'kubectl get pods -o wide',
+  ]}
+  highlight={['NotReady', '2/3', 'node-2']}
+  caption="node-2 is NotReady and the Deployment counts 2 of 3 Pods ready, yet node-2's Pod still says 1/1 Running."
+/>
+
+The Pod list alone would look fine. Its READY and STATUS columns show the container state node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane marks the Pod not ready (`kubectl describe pod NAME` shows `Ready False` under Conditions, a list of yes/no facts about the Pod, like a node's in lesson 5), so the Deployment counts only 2. About 5 minutes after the node turned NotReady, the Pod is replaced on another node, and the old one stays listed as Terminating until node-2 returns (lesson 4). Kubernetes doesn't repair machines: getting node-2 back is up to a person (or, in a cloud, the provider's node repair).
+
+Until it is evicted, every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. As lesson 6 mentioned, they don't turn `Unknown`. A Pod that was being removed when the node went dark stays Terminating until the node comes back and its kubelet confirms the containers stopped. The other ways out are removing the node from the cluster (lesson 4; in a cloud this can happen automatically) or force-deleting the Pod, which drops its record without waiting for the node (beyond this course).
+
+<Callout kind="simplified">
+When a real node comes back after losing power, its kubelet starts the containers of the Pods still bound to it again, so their RESTARTS count goes up. Here they carry on with the count they had.
+</Callout>
+
+Read every line before acting: one look at all three lists often shows more than one problem.
+
+</Step>
+
+<Step id="follow" title="Follow the request">
+
+When an app doesn't answer, follow one request along its way, and find the first place where it stops. For Sproutwise's website:
+
+1. `curl` to a node's address, on the NodePort (lesson 10)
+2. → the sprout-web Service, which needs **endpoints**: ready Pods that match its selector
+3. → a sprout-web Pod, which needs to be running and listening on the `targetPort`
+4. → sprout-api through its Service name in `API_URL`, and the same checks again for the API's Service and Pods
+
+Here the website answers with an error, and the trail leads one hop further, to sprout-api's Service:
+
+<Transcript
+  seed={11}
+  showFiles={false}
+  files={{
+    'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n',
+    'sprout-web.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-web\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: sprout-web\n  template:\n    metadata:\n      labels:\n        app: sprout-web\n    spec:\n      containers:\n        - name: sprout-web\n          image: registry.sproutwise.example/sprout-web:1.1\n          env:\n            - name: API_URL\n              value: http://sprout-api\n',
+    'services.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-api\nspec:\n  selector:\n    app: sprout-api\n  ports:\n    - port: 80\n      targetPort: 80\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-web\nspec:\n  type: NodePort\n  selector:\n    app: sprout-web\n  ports:\n    - port: 80\n      targetPort: 3000\n      nodePort: 30080\n',
+  }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    'kubectl apply -f sprout-web.yaml',
+    'kubectl apply -f services.yaml',
+    '@wait 20',
+    'curl http://172.18.0.2:30080',
+    'kubectl describe service sprout-web',
+    'kubectl describe service sprout-api',
+  ]}
+  highlight={["Can't reach", 'Endpoints:', 'TargetPort:']}
+  caption="The website answers, but can't reach sprout-api: its own Service has endpoints, and sprout-api's Service sends requests to port 80, where sprout-api doesn't listen."
+/>
+
+The NodePort reached the website, so the first two steps work, and sprout-web's Service lists both website Pods as endpoints. The page says the website couldn't reach sprout-api (through the Service name in its `API_URL`), so the next place to look is sprout-api's Service. Its Endpoints line lists the API Pods, so its selector is fine, but on port 80, and sprout-api listens on 8080 (lesson 10). The fix is `targetPort: 8080`.
+
+The two Service problems look different. A wrong `targetPort` still lists the Pods as endpoints, with the wrong port, and connections fail at the Pod. An empty Endpoints line means the selector matches no ready Pods: compare it with the Pods' labels, using `kubectl get pods --show-labels` or `kubectl get pods -l` with the Service's selector (lesson 7).
+
+A Service with no endpoints is one of the most common reasons an app "is down" while all its Pods are running. When requests fail but the Pods run, check the Service's endpoints early.
+
+Not every problem you find is what stops the request. A rollout stuck on a missing image keeps the old Pods serving (lesson 9), so the app still answers while it waits. Following the request shows which problem is the outage, and you can fix that one first.
+
+</Step>
+
+<Step id="fix" title="Fix it where it lives">
+
+Once you know what's wrong, fix the cause, in the place it comes from:
+
+| What you see | Where to look | The usual fix |
+| --- | --- | --- |
+| A node is NotReady | `kubectl get nodes`, `kubectl describe node NAME` | Bring the machine back. A Deployment's Pods there are replaced on other nodes about 5 minutes after the node turns NotReady. |
+| New Pods in `ImagePullBackOff` and a rollout that doesn't finish | `kubectl describe pod NAME`, `kubectl rollout history deployment/NAME` | Undo the rollout, or set an image that exists. |
+| Pods in `CrashLoopBackOff` | `kubectl logs NAME --previous` | Fix the container's command or settings. |
+| An app that doesn't answer while its Pods run | `kubectl describe service NAME`, `kubectl get pods --show-labels` | Make the Service's selector and `targetPort` match the Pods. |
+
+Two habits from earlier lessons matter most here:
+
+- **Keep the files in step.** `kubectl rollout undo` or `kubectl set image` fix the cluster, not your files. If a file still holds the mistake, the next `kubectl apply` brings it back (lesson 9). Either fix the file and apply it, or change the file right after a quick fix.
+- **Let the controllers do the work.** Deleting Pods by hand rarely helps: a Deployment replaces them from the same template, with the same problem (lessons 8 and 9). Change the template or the Service instead.
+
+</Step>

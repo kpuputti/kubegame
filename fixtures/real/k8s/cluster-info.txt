@@ -1,0 +1,11 @@
+# scenario: cluster-info
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:00Z
+
+$ kubectl cluster-info
+Kubernetes control plane is running at https://127.0.0.1:59534
+CoreDNS is running at https://127.0.0.1:59534/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
+
+To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.
+[exit 0]
+

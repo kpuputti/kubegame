@@ -1,0 +1,13 @@
+# scenario: build-error
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:44:59Z
+
+$ docker build --progress=plain -t kgfx-hello:bad -f Dockerfile.missing .
+#0 building with "colima" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.missing
+#1 transferring dockerfile: 2B done
+#1 DONE 0.0s
+ERROR: failed to build: failed to solve: failed to read dockerfile: open Dockerfile.missing: no such file or directory
+[exit 1]
+

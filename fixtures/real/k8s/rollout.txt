@@ -1,0 +1,173 @@
+# scenario: rollout
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:31Z
+
+$ kubectl rollout history deployment/web
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+1         <none>
+[exit 0]
+
+$ kubectl set image deployment/web nginx=nginx:1.28
+deployment.apps/web image updated
+[exit 0]
+
+$ kubectl rollout status deployment/web --timeout=120s
+Waiting for deployment "web" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "web" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "web" rollout to finish: 1 old replicas are pending termination...
+deployment "web" successfully rolled out
+[exit 0]
+
+$ kubectl get rs
+NAME             DESIRED   CURRENT   READY   AGE
+web-557577df75   0         0         0       32s
+web-6d8567df8    3         3         3       12s
+[exit 0]
+
+$ kubectl get pods
+NAME                   READY   STATUS        RESTARTS   AGE
+web-557577df75-6hv68   1/1     Terminating   0          12s
+web-557577df75-mgk8f   0/1     Completed     0          12s
+web-6d8567df8-ltrvl    1/1     Running       0          12s
+web-6d8567df8-mgxrk    1/1     Running       0          0s
+web-6d8567df8-q6lvr    1/1     Running       0          6s
+[exit 0]
+
+$ kubectl rollout history deployment/web
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+[exit 0]
+
+$ kubectl annotate deployment/web 'kubernetes.io/change-cause=update nginx to 1.28' --overwrite
+deployment.apps/web annotated
+[exit 0]
+
+$ kubectl rollout history deployment/web
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         update nginx to 1.28
+[exit 0]
+
+$ kubectl rollout history deployment/web --revision=2
+deployment.apps/web with revision #2
+Pod Template:
+  Labels:	app=web
+	pod-template-hash=6d8567df8
+  Annotations:	kubernetes.io/change-cause: update nginx to 1.28
+  Containers:
+   nginx:
+    Image:	nginx:1.28
+    Port:	80/TCP
+    Host Port:	0/TCP
+    Environment:	<none>
+    Mounts:	<none>
+  Volumes:	<none>
+  Node-Selectors:	<none>
+  Tolerations:	<none>
+[exit 0]
+
+$ kubectl set image deployment/web nginx=nginx:9.99-does-not-exist
+deployment.apps/web image updated
+[exit 0]
+
+$ kubectl rollout status deployment/web --timeout=20s
+Waiting for deployment "web" rollout to finish: 1 out of 3 new replicas have been updated...
+error: timed out waiting for the condition
+[exit 1]
+
+$ kubectl get pods
+NAME                  READY   STATUS             RESTARTS   AGE
+web-6d8567df8-ltrvl   1/1     Running            0          33s
+web-6d8567df8-mgxrk   1/1     Running            0          21s
+web-6d8567df8-q6lvr   1/1     Running            0          27s
+web-cbb867b56-gv2td   0/1     ImagePullBackOff   0          20s
+[exit 0]
+
+$ kubectl get rs
+NAME             DESIRED   CURRENT   READY   AGE
+web-557577df75   0         0         0       53s
+web-6d8567df8    3         3         3       33s
+web-cbb867b56    1         1         0       20s
+[exit 0]
+
+$ kubectl get deployment web
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+web    3/3     1            3           53s
+[exit 0]
+
+$ kubectl rollout undo deployment/web
+deployment.apps/web rolled back
+[exit 0]
+
+$ kubectl rollout status deployment/web --timeout=120s
+deployment "web" successfully rolled out
+[exit 0]
+
+$ kubectl rollout history deployment/web
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+1         <none>
+3         update nginx to 1.28
+4         update nginx to 1.28
+[exit 0]
+
+$ kubectl rollout undo deployment/web --to-revision=1
+deployment.apps/web rolled back
+[exit 0]
+
+$ kubectl rollout history deployment/web
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+3         update nginx to 1.28
+4         update nginx to 1.28
+5         <none>
+[exit 0]
+
+$ kubectl rollout undo deployment/web --to-revision=42
+error: unable to find specified revision 42 in history
+[exit 1]
+
+$ kubectl rollout restart deployment/web
+deployment.apps/web restarted
+[exit 0]
+
+$ kubectl rollout history deployment/web
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+3         update nginx to 1.28
+4         update nginx to 1.28
+5         <none>
+6         <none>
+[exit 0]
+
+$ kubectl get rs
+NAME             DESIRED   CURRENT   READY   AGE
+web-557577df75   0         0         0       56s
+web-6d8567df8    0         0         0       36s
+web-8dbfd7fdb    3         3         3       2s
+web-cbb867b56    0         0         0       23s
+[exit 0]
+
+$ kubectl set image deployment/web wrong=nginx:1.28
+error: unable to find container named "wrong"
+[exit 1]
+
+$ kubectl rollout pause deployment/web
+deployment.apps/web paused
+[exit 0]
+
+$ kubectl rollout resume deployment/web
+deployment.apps/web resumed
+[exit 0]
+

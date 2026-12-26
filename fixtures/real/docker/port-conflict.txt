@@ -1,0 +1,16 @@
+# scenario: port-conflict
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:01Z
+
+$ docker run -d -p 18089:3000 --name kgfx-web2 kgfx-hello:1.0
+e57d0e7508b42f39862c0984c11534b71d301df5ed80615b0155b0c80005683c
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint kgfx-web2 (f7b9f1766d819374b83a736f52c60992eb2e9cb8c354562e16bea185378ca2df): Bind for 0.0.0.0:18089 failed: port is already allocated
+
+Run 'docker run --help' for more information
+[exit 125]
+
+$ docker ps -a --filter name=kgfx-web2
+CONTAINER ID   IMAGE            COMMAND                  CREATED                  STATUS    PORTS     NAMES
+e57d0e7508b4   kgfx-hello:1.0   "docker-entrypoint.s…"   Less than a second ago   Created             kgfx-web2
+[exit 0]
+

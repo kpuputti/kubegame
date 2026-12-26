@@ -1,0 +1,36 @@
+# Hand capture, kind v0.33.0 (kindest/node:v1.37.0), kubectl v1.38.0, 2 nodes (control-plane + worker), 2026-12-26.
+# Backs lesson 11 (and lesson 10's NodePort text). curl runs in a container on the
+# `kind` Docker network (curlimages/curl:8.11.1), standing in for a Linux host next
+# to the nodes. Deployment spread: nginx:1.27, 2 replicas, both on kubegame-worker.
+
+# A NodePort Service that selects no Pods: refused at once.
+$ kubectl create service nodeport nobody --tcp=80:80 --node-port=30080
+service/nobody created
+[exit 0]
+
+$ curl -sS -m 10 http://172.19.0.3:30080
+curl: (7) Failed to connect to 172.19.0.3 port 30080 after 0 ms: Could not connect to server
+[exit 7]
+
+# `docker stop kubegame-worker` (the power cut), then right away:
+$ curl -sS -m 20 http://172.19.0.3:30080
+curl: (7) Failed to connect to 172.19.0.3 port 30080 after 0 ms: Could not connect to server
+[exit 7]
+
+# About 60 s after the power cut:
+$ kubectl get nodes
+NAME                     STATUS     ROLES           AGE    VERSION
+kubegame-control-plane   Ready      control-plane   102s   v1.37.0
+kubegame-worker          NotReady   <none>          88s    v1.37.0
+[exit 0]
+
+$ kubectl get deployment spread
+NAME     READY   UP-TO-DATE   AVAILABLE   AGE
+spread   0/2     2            0           84s
+[exit 0]
+
+$ kubectl get pods -o wide
+NAME                     READY   STATUS    RESTARTS   AGE   IP           NODE              NOMINATED NODE   READINESS GATES
+spread-b85946c77-28xpk   1/1     Running   0          85s   10.244.1.3   kubegame-worker   <none>           <none>
+spread-b85946c77-ch6sb   1/1     Running   0          85s   10.244.1.2   kubegame-worker   <none>           <none>
+[exit 0]

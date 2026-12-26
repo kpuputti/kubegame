@@ -1,0 +1,82 @@
+# scenario: errors
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:18Z
+
+$ kubectl get foo
+error: the server doesn't have a resource type "foo"
+[exit 1]
+
+$ kubectl get pod nope
+Error from server (NotFound): pods "nope" not found
+[exit 1]
+
+$ kubectl get pods --colour=always
+error: unknown flag: --colour
+See 'kubectl get --help' for usage.
+[exit 1]
+
+$ kubectl describe pod nope
+Error from server (NotFound): pods "nope" not found
+[exit 1]
+
+$ kubectl logs nope
+error: error from server (NotFound): pods "nope" not found in namespace "default"
+[exit 1]
+
+$ kubectl apply -f errors/invalid-yaml.yaml
+error: error parsing errors/invalid-yaml.yaml: error converting YAML to JSON: yaml: line 8: mapping values are not allowed in this context
+[exit 1]
+
+$ kubectl apply -f errors/missing-image.yaml
+The Pod "no-image" is invalid: spec.containers[0].image: Required value
+[exit 1]
+
+$ kubectl apply -f errors/missing-selector.yaml
+The Deployment "no-selector" is invalid: 
+* spec.selector: Required value
+* spec.template.metadata.labels: Invalid value: {"app":"no-selector"}: `selector` does not match template `labels`
+[exit 1]
+
+$ kubectl apply -f errors/selector-mismatch.yaml
+The Deployment "mismatch" is invalid: spec.template.metadata.labels: Invalid value: {"app":"api-server"}: `selector` does not match template `labels`
+[exit 1]
+
+$ kubectl apply -f errors/unknown-field.yaml
+Error from server (BadRequest): error when creating "errors/unknown-field.yaml": Deployment in version "v1" cannot be handled as a Deployment: strict decoding error: unknown field "spec.replica"
+[exit 1]
+
+$ kubectl apply -f errors/wrong-apiversion.yaml
+error: resource mapping not found for name: "web" namespace: "" from "errors/wrong-apiversion.yaml": no matches for kind "Deployment" in version "v1"
+ensure CRDs are installed first
+[exit 1]
+
+$ kubectl apply -f does-not-exist.yaml
+error: the path "does-not-exist.yaml" does not exist
+[exit 1]
+
+$ kubectl scale deployment nope --replicas=2
+Error from server (NotFound): deployments.apps "nope" not found
+[exit 1]
+
+$ kubectl run
+error: required flag(s) "image" not set
+[exit 1]
+
+$ kubectl run Bad --image=nginx:1.27
+The Pod "Bad" is invalid: 
+* metadata.name: Invalid value: "Bad": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+* spec.containers[0].name: Invalid value: "Bad": a lowercase RFC 1123 label must consist of lower case alphanumeric characters or '-', and must start and end with an alphanumeric character (e.g. 'my-name',  or '123-abc', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?')
+[exit 1]
+
+$ kubectl create deployment
+error: required flag(s) "image" not set
+[exit 1]
+
+$ kubectl scale deployment web
+error: required flag(s) "replicas" not set
+[exit 1]
+
+$ kubectl frobnicate
+error: unknown command "frobnicate" for "kubectl"
+[exit 1]
+

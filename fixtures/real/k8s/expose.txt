@@ -1,0 +1,20 @@
+# scenario: expose
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:10Z
+
+$ kubectl expose deployment web --port=80 --target-port=80
+service/web exposed
+[exit 0]
+
+$ kubectl expose deployment web --port=80
+Error from server (AlreadyExists): services "web" already exists
+[exit 1]
+
+$ kubectl expose deployment web --port=80 --type=NodePort --name=web-public
+service/web-public exposed
+[exit 0]
+
+$ kubectl expose pod nope --port=80
+Error from server (NotFound): pods "nope" not found
+[exit 1]
+

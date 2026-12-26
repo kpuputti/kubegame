@@ -1,0 +1,206 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+$ kubectl get nodes
+NAME     STATUS   ROLES    AGE   VERSION
+node-1   Ready    <none>   5m    v1.38.0
+node-2   Ready    <none>   5m    v1.38.0
+node-3   Ready    <none>   5m    v1.38.0
+
+## Transcript 2
+
+$ kubectl get nodes -o wide
+NAME     STATUS   ROLES    AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION              CONTAINER-RUNTIME
+node-1   Ready    <none>   5m    v1.38.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-2   Ready    <none>   5m    v1.38.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-3   Ready    <none>   5m    v1.38.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+
+## Transcript 3
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+$ kubectl get pods -o wide
+NAME                          READY   STATUS              RESTARTS   AGE   IP       NODE     NOMINATED NODE   READINESS GATES
+sprout-api-869c5749bf-qjfn9   0/1     ContainerCreating   0          0s    <none>   node-2   <none>           <none>
+sprout-api-869c5749bf-qx6lk   0/1     ContainerCreating   0          0s    <none>   node-3   <none>           <none>
+sprout-api-869c5749bf-s72jz   0/1     ContainerCreating   0          0s    <none>   node-1   <none>           <none>
+… 20 seconds later
+$ kubectl get events --field-selector involvedObject.name=sprout-api-869c5749bf-qjfn9
+LAST SEEN   TYPE     REASON      OBJECT                            MESSAGE
+20s         Normal   Scheduled   pod/sprout-api-869c5749bf-qjfn9   Successfully assigned default/sprout-api-869c5749bf-qjfn9 to node-2
+19s         Normal   Pulling     pod/sprout-api-869c5749bf-qjfn9   Pulling image "registry.sproutwise.example/sprout-api:1.1"
+16s         Normal   Pulled      pod/sprout-api-869c5749bf-qjfn9   Successfully pulled image "registry.sproutwise.example/sprout-api:1.1" in 2.168s (2.168s including waiting). Image size: 48213504 bytes.
+16s         Normal   Created     pod/sprout-api-869c5749bf-qjfn9   Container created
+16s         Normal   Started     pod/sprout-api-869c5749bf-qjfn9   Container started
+
+## Transcript 4
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+⚡ node-3 loses power
+… 1 minute later
+$ kubectl describe node node-3
+Name:               node-3
+Roles:              <none>
+Labels:             beta.kubernetes.io/arch=amd64
+                    beta.kubernetes.io/os=linux
+                    kubernetes.io/arch=amd64
+                    kubernetes.io/hostname=node-3
+                    kubernetes.io/os=linux
+Annotations:        node.alpha.kubernetes.io/ttl: 0
+                    volumes.kubernetes.io/controller-managed-attach-detach: true
+CreationTimestamp:  Mon, 02 Mar 2026 08:55:00 +0000
+Taints:             node.kubernetes.io/unreachable:NoExecute
+                    node.kubernetes.io/unreachable:NoSchedule
+Unschedulable:      false
+Lease:
+  HolderIdentity:  node-3
+  AcquireTime:     <unset>
+  RenewTime:       Mon, 02 Mar 2026 09:00:20 +0000
+Conditions:
+  Type             Status    LastHeartbeatTime                 LastTransitionTime                Reason              Message
+  ----             ------    -----------------                 ------------------                ------              -------
+  MemoryPressure   Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  DiskPressure     Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  PIDPressure      Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  Ready            Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+Addresses:
+  InternalIP:  172.18.0.4
+  Hostname:    node-3
+Capacity:
+  cpu:                4
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             8388608Ki
+  pods:               110
+Allocatable:
+  cpu:                4
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             8388608Ki
+  pods:               110
+System Info:
+  Machine ID:                 db7cdb84dc7cdd17dd7cdeaade7ce03d
+  System UUID:                eb1fd902-ec1f-da95-e91f-d5dcea1fd76f
+  Boot ID:                    bea806f1-bda8-055e-bca8-03cbbba80238
+  Kernel Version:             6.8.0-117-generic
+  OS Image:                   Debian GNU/Linux 13 (trixie)
+  Operating System:           linux
+  Architecture:               amd64
+  Container Runtime Version:  containerd://2.3.4
+  Kubelet Version:            v1.38.0
+PodCIDR:                      10.244.2.0/24
+PodCIDRs:                     10.244.2.0/24
+Non-terminated Pods:          (1 in total)
+  Namespace                   Name                         CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
+  ---------                   ----                         ------------  ----------  ---------------  -------------  ---
+  default                     sprout-api-869c5749bf-qx6lk  0 (0%)        0 (0%)      0 (0%)           0 (0%)         80s
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests  Limits
+  --------           --------  ------
+  cpu                0 (0%)    0 (0%)
+  memory             0 (0%)    0 (0%)
+  ephemeral-storage  0 (0%)    0 (0%)
+  hugepages-1Gi      0 (0%)    0 (0%)
+  hugepages-2Mi      0 (0%)    0 (0%)
+Events:
+  Type    Reason          Age    From             Message
+  ----    ------          ----   ----             -------
+  Normal  RegisteredNode  5m53s  node-controller  Node node-3 event: Registered Node node-3 in Controller
+  Normal  NodeReady       5m43s  kubelet          Node node-3 status is now: NodeReady
+  Normal  NodeNotReady    9s     node-controller  Node node-3 status is now: NodeNotReady
+
+## Puzzle start state
+
+$ kubectl get nodes
+NAME     STATUS     ROLES    AGE     VERSION
+node-1   Ready      <none>   9m50s   v1.38.0
+node-2   Ready      <none>   9m50s   v1.38.0
+node-3   NotReady   <none>   9m50s   v1.38.0
+$ kubectl describe node node-3
+Name:               node-3
+Roles:              <none>
+Labels:             beta.kubernetes.io/arch=amd64
+                    beta.kubernetes.io/os=linux
+                    kubernetes.io/arch=amd64
+                    kubernetes.io/hostname=node-3
+                    kubernetes.io/os=linux
+Annotations:        node.alpha.kubernetes.io/ttl: 0
+                    volumes.kubernetes.io/controller-managed-attach-detach: true
+CreationTimestamp:  Mon, 02 Mar 2026 08:55:00 +0000
+Taints:             node.kubernetes.io/unreachable:NoExecute
+                    node.kubernetes.io/unreachable:NoSchedule
+Unschedulable:      false
+Lease:
+  HolderIdentity:  node-3
+  AcquireTime:     <unset>
+  RenewTime:       Mon, 02 Mar 2026 09:00:20 +0000
+Conditions:
+  Type             Status    LastHeartbeatTime                 LastTransitionTime                Reason              Message
+  ----             ------    -----------------                 ------------------                ------              -------
+  MemoryPressure   Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  DiskPressure     Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  PIDPressure      Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  Ready            Unknown   Mon, 02 Mar 2026 09:00:01 +0000   Mon, 02 Mar 2026 09:01:11 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+Addresses:
+  InternalIP:  172.18.0.4
+  Hostname:    node-3
+Capacity:
+  cpu:                4
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             8388608Ki
+  pods:               110
+Allocatable:
+  cpu:                4
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             8388608Ki
+  pods:               110
+System Info:
+  Machine ID:                 db7cdb84dc7cdd17dd7cdeaade7ce03d
+  System UUID:                eb1fd902-ec1f-da95-e91f-d5dcea1fd76f
+  Boot ID:                    bea806f1-bda8-055e-bca8-03cbbba80238
+  Kernel Version:             6.8.0-117-generic
+  OS Image:                   Debian GNU/Linux 13 (trixie)
+  Operating System:           linux
+  Architecture:               amd64
+  Container Runtime Version:  containerd://2.3.4
+  Kubelet Version:            v1.38.0
+PodCIDR:                      10.244.2.0/24
+PodCIDRs:                     10.244.2.0/24
+Non-terminated Pods:          (1 in total)
+  Namespace                   Name                         CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
+  ---------                   ----                         ------------  ----------  ---------------  -------------  ---
+  default                     sprout-api-869c5749bf-qx6lk  0 (0%)        0 (0%)      0 (0%)           0 (0%)         4m50s
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests  Limits
+  --------           --------  ------
+  cpu                0 (0%)    0 (0%)
+  memory             0 (0%)    0 (0%)
+  ephemeral-storage  0 (0%)    0 (0%)
+  hugepages-1Gi      0 (0%)    0 (0%)
+  hugepages-2Mi      0 (0%)    0 (0%)
+Events:
+  Type    Reason          Age    From             Message
+  ----    ------          ----   ----             -------
+  Normal  RegisteredNode  9m23s  node-controller  Node node-3 event: Registered Node node-3 in Controller
+  Normal  NodeReady       9m13s  kubelet          Node node-3 status is now: NodeReady
+  Normal  NodeNotReady    3m39s  node-controller  Node node-3 status is now: NodeNotReady
+$ kubectl get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE     IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-869c5749bf-qjfn9   1/1     Running   0          4m50s   10.244.1.2   node-2   <none>           <none>
+sprout-api-869c5749bf-qx6lk   1/1     Running   0          4m50s   10.244.2.2   node-3   <none>           <none>
+sprout-api-869c5749bf-s72jz   1/1     Running   0          4m50s   10.244.0.2   node-1   <none>           <none>
+
+## Quiz outcomes
+
+back: the simulation ends with option "stay"

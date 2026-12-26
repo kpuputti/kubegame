@@ -1,0 +1,14 @@
+# scenario: tag
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:44:59Z
+
+$ docker tag kgfx-hello:1.0 kgfx-hello:latest
+[exit 0]
+
+$ docker images kgfx-hello
+IMAGE               ID             DISK USAGE   CONTENT SIZE   EXTRA
+kgfx-hello:1.0      2f812dc08c1a        242MB           63MB        
+kgfx-hello:1.1      9498ddb8753d        242MB           63MB        
+kgfx-hello:latest   2f812dc08c1a        242MB           63MB        
+[exit 0]
+

@@ -1,0 +1,50 @@
+# scenario: describe-deployment-stuck
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:04Z
+
+$ kubectl describe deployment web
+Name:                   web
+Namespace:              default
+CreationTimestamp:      Sat, 26 Dec 2026 13:49:11 +0200
+Labels:                 app=web
+Annotations:            deployment.kubernetes.io/revision: 3
+                        kubernetes.io/change-cause: update nginx to 1.28
+Selector:               app=web
+Replicas:               3 desired | 1 updated | 4 total | 3 available | 1 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=web
+  Containers:
+   nginx:
+    Image:         nginx:9.99-does-not-exist
+    Port:          80/TCP
+    Host Port:     0/TCP
+    Environment:   <none>
+    Mounts:        <none>
+  Volumes:         <none>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    ReplicaSetUpdated
+OldReplicaSets:  web-557577df75 (0/0 replicas created), web-6d8567df8 (3/3 replicas created)
+NewReplicaSet:   web-cbb867b56 (1/1 replicas created)
+Events:
+  Type    Reason             Age                From                   Message
+  ----    ------             ----               ----                   -------
+  Normal  ScalingReplicaSet  42s                deployment-controller  Scaled up replica set web-557577df75 from 3 to 5
+  Normal  ScalingReplicaSet  41s                deployment-controller  Scaled down replica set web-557577df75 from 5 to 2
+  Normal  ScalingReplicaSet  36s                deployment-controller  Scaled down replica set web-557577df75 from 2 to 0
+  Normal  ScalingReplicaSet  33s (x2 over 53s)  deployment-controller  Scaled up replica set web-557577df75 from 0 to 3
+  Normal  ScalingReplicaSet  33s                deployment-controller  Scaled up replica set web-6d8567df8 from 0 to 1
+  Normal  ScalingReplicaSet  27s                deployment-controller  Scaled down replica set web-557577df75 from 3 to 2
+  Normal  ScalingReplicaSet  27s                deployment-controller  Scaled up replica set web-6d8567df8 from 1 to 2
+  Normal  ScalingReplicaSet  21s                deployment-controller  Scaled down replica set web-557577df75 from 2 to 1
+  Normal  ScalingReplicaSet  21s                deployment-controller  Scaled up replica set web-6d8567df8 from 2 to 3
+  Normal  ScalingReplicaSet  20s (x2 over 21s)  deployment-controller  (combined from similar events): Scaled up replica set web-cbb867b56 from 0 to 1
+[exit 0]
+

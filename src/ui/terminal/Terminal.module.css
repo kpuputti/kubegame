@@ -1,0 +1,107 @@
+.terminal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* Scrolls sideways too: tables don't wrap (.table), everything else wraps at the pane's width. */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: var(--space-3) var(--space-4);
+  cursor: text;
+}
+
+.entry {
+  margin-bottom: var(--space-2);
+}
+
+.echo,
+.prompt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cwd {
+  color: var(--accent);
+  flex: none;
+}
+
+.symbol {
+  color: var(--text-faint);
+  flex: none;
+}
+
+.command {
+  color: var(--text);
+}
+
+.output {
+  margin: 2px 0 0;
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  tab-size: 8;
+}
+
+.out {
+  color: var(--text-dim);
+}
+
+.table {
+  white-space: pre;
+  word-break: normal;
+}
+
+.err {
+  color: var(--err);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.sim {
+  color: var(--accent-2);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  padding: 0;
+  caret-color: var(--accent);
+}
+
+.input:focus-visible {
+  box-shadow: none;
+}
+
+.prompt:focus-within .symbol {
+  color: var(--accent);
+}
+
+.candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--text-dim);
+  margin: 0 0 var(--space-2);
+}

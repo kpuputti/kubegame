@@ -1,0 +1,192 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+$ kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0
+pod/web-1 created
+$ kubectl run web-2 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend
+pod/web-2 created
+… 15 seconds later
+$ kubectl get pods --show-labels
+NAME    READY   STATUS    RESTARTS   AGE   LABELS
+web-1   1/1     Running   0          15s   run=web-1
+web-2   1/1     Running   0          15s   app=sprout-web,tier=frontend
+
+## Transcript 2
+
+$ kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend
+pod/web-1 created
+$ kubectl run web-2 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend
+pod/web-2 created
+$ kubectl run api-1 --image=registry.sproutwise.example/sprout-api:1.1 --labels=app=sprout-api,tier=backend
+pod/api-1 created
+$ kubectl run scratch --image=busybox:1.37 -- sleep 3600
+pod/scratch created
+… 15 seconds later
+$ kubectl get pods --show-labels
+NAME      READY   STATUS    RESTARTS   AGE   LABELS
+api-1     1/1     Running   0          15s   app=sprout-api,tier=backend
+scratch   1/1     Running   0          15s   run=scratch
+web-1     1/1     Running   0          15s   app=sprout-web,tier=frontend
+web-2     1/1     Running   0          15s   app=sprout-web,tier=frontend
+$ kubectl get pods -l app=sprout-web
+NAME    READY   STATUS    RESTARTS   AGE
+web-1   1/1     Running   0          15s
+web-2   1/1     Running   0          15s
+$ kubectl get pods -l tier!=frontend
+NAME      READY   STATUS    RESTARTS   AGE
+api-1     1/1     Running   0          15s
+scratch   1/1     Running   0          15s
+$ kubectl get pods -l app=sprout-web,tier=backend
+No resources found in default namespace.
+
+## Transcript 3
+
+$ kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0 --labels=app=sprout-web,tier=frontend
+pod/web-1 created
+$ kubectl run api-1 --image=registry.sproutwise.example/sprout-api:1.1 --labels=app=sprout-api,tier=backend
+pod/api-1 created
+$ kubectl run scratch --image=busybox:1.37 -- sleep 3600
+pod/scratch created
+… 15 seconds later
+$ kubectl get pods -l 'app in (sprout-web,sprout-api)'
+NAME    READY   STATUS    RESTARTS   AGE
+api-1   1/1     Running   0          15s
+web-1   1/1     Running   0          15s
+$ kubectl get pods -l '!tier'
+NAME      READY   STATUS    RESTARTS   AGE
+scratch   1/1     Running   0          15s
+
+## Transcript 4
+
+$ kubectl run web-1 --image=registry.sproutwise.example/sprout-web:1.0
+pod/web-1 created
+$ kubectl label pod web-1 app=sprout-wbe
+pod/web-1 labeled
+$ kubectl label pod web-1 app=sprout-web
+error: 'app' already has a value (sprout-wbe), and --overwrite is false
+$ kubectl label pod web-1 app=sprout-web --overwrite
+pod/web-1 labeled
+$ kubectl label pod web-1 run-
+pod/web-1 unlabeled
+… 15 seconds later
+$ kubectl get pods --show-labels
+NAME    READY   STATUS    RESTARTS   AGE   LABELS
+web-1   1/1     Running   0          15s   app=sprout-web
+
+## Transcript 5
+
+--- sprout-api.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sprout-api
+  template:
+    metadata:
+      labels:
+        app: sprout-api
+    spec:
+      containers:
+        - name: sprout-api
+          image: registry.sproutwise.example/sprout-api:1.1
+---
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl get pods --show-labels
+NAME                          READY   STATUS    RESTARTS   AGE   LABELS
+sprout-api-869c5749bf-55c4p   1/1     Running   0          20s   app=sprout-api,pod-template-hash=869c5749bf
+sprout-api-869c5749bf-klphv   1/1     Running   0          20s   app=sprout-api,pod-template-hash=869c5749bf
+sprout-api-869c5749bf-mnqf8   1/1     Running   0          20s   app=sprout-api,pod-template-hash=869c5749bf
+
+## Transcript 6
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl label pod sprout-api-869c5749bf-55c4p app=debug --overwrite
+pod/sprout-api-869c5749bf-55c4p labeled
+… 20 seconds later
+$ kubectl get pods --show-labels
+NAME                          READY   STATUS    RESTARTS   AGE   LABELS
+sprout-api-869c5749bf-55c4p   1/1     Running   0          40s   app=debug,pod-template-hash=869c5749bf
+sprout-api-869c5749bf-jjls7   1/1     Running   0          20s   app=sprout-api,pod-template-hash=869c5749bf
+sprout-api-869c5749bf-klphv   1/1     Running   0          40s   app=sprout-api,pod-template-hash=869c5749bf
+sprout-api-869c5749bf-mnqf8   1/1     Running   0          40s   app=sprout-api,pod-template-hash=869c5749bf
+
+## Puzzle start state
+
+$ kubectl get pods --show-labels
+NAME       READY   STATUS    RESTARTS   AGE   LABELS
+api-2      1/1     Running   0          60s   run=api-2
+api-test   1/1     Running   0          60s   app=sprout-api,tier=backend
+web-1      1/1     Running   0          60s   run=web-1
+web-2      1/1     Running   0          60s   app=sprout-wbe
+web-old    1/1     Running   0          60s   app=sprout-web
+$ kubectl describe pod web-old
+Name:             web-old
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             node-1/172.18.0.2
+Start Time:       Mon, 02 Mar 2026 09:00:01 +0000
+Labels:           app=sprout-web
+Annotations:      <none>
+Status:           Running
+IP:               10.244.0.2
+IPs:
+  IP:  10.244.0.2
+Containers:
+  web-old:
+    Container ID:   containerd://b824553672d70b10034ebb472360f7bc165ec2159ef881a513b4b4acf2842f30
+    Image:          registry.sproutwise.example/sprout-api:1.0
+    Image ID:       registry.sproutwise.example/sprout-api@sha256:1d5b6aa11a5b65e81b5b677b205b6f5a215b70ed1e5b6c341f5b6dc7145b5c76
+    Port:           <none>
+    Host Port:      <none>
+    State:          Running
+      Started:      Mon, 02 Mar 2026 09:00:04 +0000
+    Ready:          True
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-zpf5s (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-zpf5s:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  60s   default-scheduler  Successfully assigned default/web-old to node-1
+  Normal  Pulling    59s   kubelet            spec.containers{web-old}: Pulling image "registry.sproutwise.example/sprout-api:1.0"
+  Normal  Pulled     56s   kubelet            spec.containers{web-old}: Successfully pulled image "registry.sproutwise.example/sprout-api:1.0" in 2.265s (2.265s including waiting). Image size: 48213504 bytes.
+  Normal  Created    56s   kubelet            spec.containers{web-old}: Container created
+  Normal  Started    56s   kubelet            spec.containers{web-old}: Container started
+$ kubectl get pods -l app=sprout-web
+NAME      READY   STATUS    RESTARTS   AGE
+web-old   1/1     Running   0          60s
+
+## Quiz outcomes
+
+release: the simulation ends with option "three"
+fix-overwrite: the starting command prints:
+error: 'app' already has a value (sprout-wbe), and --overwrite is false

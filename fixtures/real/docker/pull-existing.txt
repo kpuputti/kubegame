@@ -1,0 +1,27 @@
+# scenario: pull-existing (hand capture: kgfx-a pushed to registry:2 on localhost:15056, then `docker rmi`, then pulled again; its layers were still in the content store)
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T18:05:00Z
+# images: kgfx-a is FROM node:24-alpine, WORKDIR /app, COPY a.js, CMD
+
+$ docker pull localhost:15056/kgfx-a:1.0
+1.0: Pulling from kgfx-a
+3fabecf58416: Pulling fs layer
+c4b7d97020ed: Pulling fs layer
+8c171ba822c1: Pulling fs layer
+24af3b1e5811: Pulling fs layer
+a41bd753a09b: Pulling fs layer
+3bc3d7e8dc92: Pulling fs layer
+a41bd753a09b: Already exists
+3bc3d7e8dc92: Already exists
+ffdc825301d4: Download complete
+44136fa355b3: Download complete
+3fabecf58416: Already exists
+c4b7d97020ed: Already exists
+8c171ba822c1: Already exists
+24af3b1e5811: Already exists
+3fabecf58416: Pull complete
+24af3b1e5811: Pull complete
+Digest: sha256:480de03cbf5c3ef5d944db9fb34859af3c07e91a22b152a52b405214fe3cd93d
+Status: Downloaded newer image for localhost:15056/kgfx-a:1.0
+localhost:15056/kgfx-a:1.0
+[exit 0]

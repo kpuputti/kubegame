@@ -1,0 +1,19 @@
+# scenario: images
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:44:59Z
+
+$ docker images
+IMAGE                    ID             DISK USAGE   CONTENT SIZE   EXTRA
+busybox:1.37             5b0da975d434       6.14MB          1.9MB        
+kgfx-hello:1.0           2f812dc08c1a        242MB           63MB        
+kgfx-hello:1.1           9498ddb8753d        242MB           63MB        
+node:24-alpine           deb5d6677935        239MB         62.8MB        
+registry:2               a3d8aaa63ed8       36.3MB         9.67MB        
+[exit 0]
+
+$ docker images kgfx-hello
+IMAGE            ID             DISK USAGE   CONTENT SIZE   EXTRA
+kgfx-hello:1.0   2f812dc08c1a        242MB           63MB        
+kgfx-hello:1.1   9498ddb8753d        242MB           63MB        
+[exit 0]
+

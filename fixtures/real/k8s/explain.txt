@@ -1,0 +1,109 @@
+# scenario: explain
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:22Z
+
+$ kubectl explain pod
+KIND:       Pod
+VERSION:    v1
+
+DESCRIPTION:
+    Pod is a collection of containers that can run on a host. This resource is
+    created by clients and scheduled onto hosts.
+    
+FIELDS:
+  apiVersion	<string>
+    APIVersion defines the versioned schema of this representation of an object.
+    Servers should convert recognized schemas to the latest internal value, and
+    may reject unrecognized values. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+
+  kind	<string>
+    Kind is a string value representing the REST resource this object
+    represents. Servers may infer this from the endpoint the client submits
+    requests to. Cannot be updated. In CamelCase. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+
+  metadata	<ObjectMeta>
+    Standard object's metadata. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+
+  spec	<PodSpec>
+    Specification of the desired behavior of the pod. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
+
+  status	<PodStatus>
+    Most recently observed status of the pod. This data may not be up to date.
+    Populated by the system. Read-only. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
+[exit 0]
+
+$ kubectl explain deployment.spec.replicas
+GROUP:      apps
+KIND:       Deployment
+VERSION:    v1
+
+FIELD: replicas <integer>
+
+
+DESCRIPTION:
+    Number of desired pods. This is a pointer to distinguish between explicit
+    zero and not specified. Defaults to 1.
+    
+[exit 0]
+
+$ kubectl explain pod.spec.containers.image
+KIND:       Pod
+VERSION:    v1
+
+FIELD: image <string>
+
+
+DESCRIPTION:
+    Container image name. More info:
+    https://kubernetes.io/docs/concepts/containers/images This field is optional
+    to allow higher level config management to default or override container
+    images in workload controllers like Deployments and StatefulSets.
+    
+[exit 0]
+
+$ kubectl explain service.spec.type
+KIND:       Service
+VERSION:    v1
+
+FIELD: type <string>
+ENUM:
+    ClusterIP
+    ExternalName
+    LoadBalancer
+    NodePort
+
+DESCRIPTION:
+    type determines how the Service is exposed. Defaults to ClusterIP. Valid
+    options are ExternalName, ClusterIP, NodePort, and LoadBalancer. "ClusterIP"
+    allocates a cluster-internal IP address for load-balancing to endpoints.
+    Endpoints are determined by the selector or if that is not specified, by
+    manual construction of an Endpoints object or EndpointSlice objects. If
+    clusterIP is "None", no virtual IP is allocated and the endpoints are
+    published as a set of endpoints rather than a virtual IP. "NodePort" builds
+    on ClusterIP and allocates a port on every node which routes to the same
+    endpoints as the clusterIP. "LoadBalancer" builds on NodePort and creates an
+    external load-balancer (if supported in the current cloud) which routes to
+    the same endpoints as the clusterIP. "ExternalName" aliases this service to
+    the specified externalName. Several other fields do not apply to
+    ExternalName services. More info:
+    https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types
+    
+    Possible enum values:
+     - `"ClusterIP"` means a service will only be accessible inside the cluster,
+    via the cluster IP.
+     - `"ExternalName"` means a service consists of only a reference to an
+    external name that kubedns or equivalent will return as a CNAME record, with
+    no exposing or proxying of any pods involved.
+     - `"LoadBalancer"` means a service will be exposed via an external load
+    balancer (if the cloud provider supports it), in addition to 'NodePort'
+    type.
+     - `"NodePort"` means a service will be exposed on one port of every node,
+    in addition to 'ClusterIP' type.
+    
+[exit 0]
+

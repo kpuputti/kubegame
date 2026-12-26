@@ -1,0 +1,25 @@
+# scenario: get-services
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:13Z
+
+$ kubectl get services
+NAME         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP        4m47s
+shop         NodePort    10.96.28.39     <none>        80:31724/TCP   3s
+web          ClusterIP   10.96.111.148   <none>        80/TCP         3s
+web-public   NodePort    10.96.178.241   <none>        80:31604/TCP   3s
+[exit 0]
+
+$ kubectl get svc -o wide
+NAME         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE     SELECTOR
+kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP        4m47s   <none>
+shop         NodePort    10.96.28.39     <none>        80:31724/TCP   3s      app=shop
+web          ClusterIP   10.96.111.148   <none>        80/TCP         3s      app=web
+web-public   NodePort    10.96.178.241   <none>        80:31604/TCP   3s      app=web
+[exit 0]
+
+$ kubectl get svc web
+NAME   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+web    ClusterIP   10.96.111.148   <none>        80/TCP    3s
+[exit 0]
+

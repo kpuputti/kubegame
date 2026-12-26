@@ -1,0 +1,6 @@
+# scenario: curl-refused (hand capture: curl to a local port where nothing listens)
+# curl: 8.14.1 (curl 8.10 and later print "Could not connect to server"; 8.5 printed "Couldn't connect to server")
+# captured: 2026-12-26T18:00:00Z
+
+$ curl -sS http://localhost:9
+curl: (7) Failed to connect to localhost port 9 after 0 ms: Could not connect to server

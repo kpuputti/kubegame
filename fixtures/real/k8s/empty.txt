@@ -1,0 +1,16 @@
+# scenario: empty
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:01Z
+
+$ kubectl get pods
+No resources found in default namespace.
+[exit 0]
+
+$ kubectl get deployments
+No resources found in default namespace.
+[exit 0]
+
+$ kubectl get pods -A -l app=nothing
+No resources found
+[exit 0]
+

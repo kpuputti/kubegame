@@ -1,0 +1,85 @@
+# scenario: describe-node
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:00Z
+
+$ kubectl describe node kubegame-worker
+Name:               kubegame-worker
+Roles:              <none>
+Labels:             beta.kubernetes.io/arch=arm64
+                    beta.kubernetes.io/os=linux
+                    kubernetes.io/arch=arm64
+                    kubernetes.io/hostname=kubegame-worker
+                    kubernetes.io/os=linux
+Annotations:        node.alpha.kubernetes.io/ttl: 0
+                    volumes.kubernetes.io/controller-managed-attach-detach: true
+CreationTimestamp:  Sat, 26 Dec 2026 13:45:39 +0200
+Taints:             <none>
+Unschedulable:      false
+Lease:
+  HolderIdentity:  kubegame-worker
+  AcquireTime:     <unset>
+  RenewTime:       Sat, 26 Dec 2026 13:45:59 +0200
+Conditions:
+  Type             Status  LastHeartbeatTime                 LastTransitionTime                Reason                       Message
+  ----             ------  -----------------                 ------------------                ------                       -------
+  MemoryPressure   False   Sat, 26 Dec 2026 13:45:51 +0200   Sat, 26 Dec 2026 13:45:39 +0200   KubeletHasSufficientMemory   kubelet has sufficient memory available
+  DiskPressure     False   Sat, 26 Dec 2026 13:45:51 +0200   Sat, 26 Dec 2026 13:45:39 +0200   KubeletHasNoDiskPressure     kubelet has no disk pressure
+  PIDPressure      False   Sat, 26 Dec 2026 13:45:51 +0200   Sat, 26 Dec 2026 13:45:39 +0200   KubeletHasSufficientPID      kubelet has sufficient PID available
+  Ready            True    Sat, 26 Dec 2026 13:45:51 +0200   Sat, 26 Dec 2026 13:45:51 +0200   KubeletReady                 kubelet is posting ready status
+Addresses:
+  InternalIP:  172.19.0.4
+  Hostname:    kubegame-worker
+Capacity:
+  cpu:                8
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  hugepages-32Mi:     0
+  hugepages-64Ki:     0
+  memory:             16341604Ki
+  pods:               110
+Allocatable:
+  cpu:                8
+  ephemeral-storage:  105087164416
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  hugepages-32Mi:     0
+  hugepages-64Ki:     0
+  memory:             16341604Ki
+  pods:               110
+System Info:
+  Machine ID:                 2ff12fe50a0d4381814dadbe0586f203
+  System UUID:                152e12d9-5eaf-4e33-9e4a-ea0d2dfe2974
+  Boot ID:                    95fe3ca8-39cb-49c0-b1fc-afc4e32ed75b
+  Kernel Version:             6.8.0-117-generic
+  OS Image:                   Debian GNU/Linux 13 (trixie)
+  Operating System:           linux
+  Architecture:               arm64
+  Container Runtime Version:  containerd://2.3.4
+  Kubelet Version:            v1.37.0
+PodCIDR:                      10.244.2.0/24
+PodCIDRs:                     10.244.2.0/24
+ProviderID:                   kind://docker/kubegame/kubegame-worker
+Non-terminated Pods:          (2 in total)
+  Namespace                   Name                CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
+  ---------                   ----                ------------  ----------  ---------------  -------------  ---
+  kube-system                 kindnet-cmwxm       100m (1%)     0 (0%)      50Mi (0%)        0 (0%)         22s
+  kube-system                 kube-proxy-jhnqs    0 (0%)        0 (0%)      0 (0%)           0 (0%)         22s
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests   Limits
+  --------           --------   ------
+  cpu                100m (1%)  0 (0%)
+  memory             50Mi (0%)  0 (0%)
+  ephemeral-storage  0 (0%)     0 (0%)
+  hugepages-1Gi      0 (0%)     0 (0%)
+  hugepages-2Mi      0 (0%)     0 (0%)
+  hugepages-32Mi     0 (0%)     0 (0%)
+  hugepages-64Ki     0 (0%)     0 (0%)
+Events:
+  Type    Reason          Age   From             Message
+  ----    ------          ----  ----             -------
+  Normal  RegisteredNode  18s   node-controller  Node kubegame-worker event: Registered Node kubegame-worker in Controller
+  Normal  NodeReady       10s   kubelet          Node kubegame-worker status is now: NodeReady
+[exit 0]
+

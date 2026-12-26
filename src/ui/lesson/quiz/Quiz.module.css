@@ -1,0 +1,345 @@
+.quiz,
+.summary {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+.progress {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.dot,
+.dotNow,
+.dotRight,
+.dotWrong {
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-3);
+}
+
+.dotNow {
+  background: var(--accent);
+}
+
+.dotRight {
+  background: var(--ok);
+}
+
+.dotWrong {
+  background: var(--err);
+}
+
+.kind {
+  margin: 0 0 var(--space-1);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.prompt {
+  margin: 0 0 var(--space-4);
+  font-size: 20px;
+  line-height: 1.4;
+  outline: none;
+}
+
+/* ---------------------------------------------------------- options */
+
+.options fieldset {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.option:hover {
+  border-color: var(--border-strong);
+}
+
+.option:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.option input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+fieldset:disabled .option {
+  cursor: default;
+}
+
+.right {
+  border-color: var(--ok) !important;
+  background: color-mix(in srgb, var(--ok) 8%, var(--bg-1));
+}
+
+.wrong {
+  border-color: var(--err) !important;
+  background: color-mix(in srgb, var(--err) 8%, var(--bg-1));
+}
+
+.other {
+  opacity: 0.6;
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.explanation {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.right .explanation strong {
+  color: var(--ok);
+}
+
+.wrong .explanation strong {
+  color: var(--err);
+}
+
+/* ---------------------------------------------------------- predict */
+
+.scenario {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.miniDiagram {
+  max-height: 300px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.scenarioCommands {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.scenarioLabel {
+  font-family: var(--font-ui);
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.playStatus {
+  min-height: 1.5em;
+  color: var(--text-dim);
+}
+
+/* ---------------------------------------------------------- fix */
+
+.fixEditor {
+  height: 380px;
+  margin-bottom: var(--space-2);
+}
+
+.fixHint {
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.fixCommand {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.fixPrompt {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  background: var(--bg-0);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  font-family: var(--font-mono);
+  color: var(--accent);
+}
+
+.fixPrompt:focus-within {
+  border-color: var(--accent);
+}
+
+.fixPrompt input {
+  flex: 1;
+  height: 34px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.fixRight,
+.fixWrong {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  border: 1px solid;
+}
+
+.fixRight {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 8%, var(--bg-1));
+}
+
+.fixWrong {
+  border-color: var(--err);
+  background: color-mix(in srgb, var(--err) 8%, var(--bg-1));
+}
+
+.fixRight p,
+.fixWrong p {
+  margin: var(--space-2) 0;
+}
+
+.fixOutput {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-0);
+  border-radius: var(--radius-s);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------- after, summary */
+
+.after,
+.summaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.after .primary {
+  margin-left: auto;
+}
+
+.reviewLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+
+.primary,
+.secondary,
+.primaryLink,
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-s);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.primary,
+.primaryLink {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg-0);
+}
+
+.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.secondary,
+.secondaryLink {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-3);
+  color: var(--text);
+}
+
+.passTitle,
+.failTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 26px;
+  outline: none;
+}
+
+.passTitle {
+  color: var(--ok);
+}
+
+.failTitle {
+  color: var(--warn);
+}
+
+.scoreLine {
+  font-size: 16px;
+  color: var(--text-dim);
+}
+
+.missed h3 {
+  font-size: 15px;
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.missed ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.missed li .reviewLink {
+  display: block;
+  margin-top: 2px;
+}

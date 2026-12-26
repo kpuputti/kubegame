@@ -1,0 +1,22 @@
+# scenario: describe-endpoints
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:13Z
+
+$ kubectl describe endpoints web
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+Name:         web
+Namespace:    default
+Labels:       app=web
+              endpoints.kubernetes.io/managed-by=endpoint-controller
+Annotations:  endpoints.kubernetes.io/last-change-trigger-time: 2026-12-26T11:50:10Z
+Subsets:
+  Addresses:          10.244.1.14,10.244.1.15,10.244.2.18,10.244.2.19
+  NotReadyAddresses:  <none>
+  Ports:
+    Name     Port  Protocol
+    ----     ----  --------
+    <unset>  80    TCP
+
+Events:  <none>
+[exit 0]
+

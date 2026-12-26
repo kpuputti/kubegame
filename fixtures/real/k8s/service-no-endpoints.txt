@@ -1,0 +1,33 @@
+# scenario: service-no-endpoints
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:50:20Z
+
+$ kubectl create service clusterip lonely --tcp=80:80
+service/lonely created
+[exit 0]
+
+$ kubectl get endpoints lonely
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAME     ENDPOINTS   AGE
+lonely   <none>      2s
+[exit 0]
+
+$ kubectl describe service lonely
+Name:                     lonely
+Namespace:                default
+Labels:                   app=lonely
+Annotations:              <none>
+Selector:                 app=lonely
+Type:                     ClusterIP
+IP Family Policy:         SingleStack
+IP Families:              IPv4
+IP:                       10.96.203.165
+IPs:                      10.96.203.165
+Port:                     80-80  80/TCP
+TargetPort:               80/TCP
+Endpoints:                
+Session Affinity:         None
+Internal Traffic Policy:  Cluster
+Events:                   <none>
+[exit 0]
+

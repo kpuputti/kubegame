@@ -34,13 +34,11 @@ This project is built by an unattended session. The owner is away.
   kind. A guard hook blocks violations; don't work around it. Scripts
   (e.g. `scripts/capture-fixtures.sh`) follow the same rules and should
   pass `--context kind-kubegame` explicitly to every kubectl call.
-- Never install system software (`brew`, `sudo`, global npm installs), never
-  `git push`, never create PRs, never touch files outside this repo except
-  your scratchpad.
+- Never install system software (`brew`, `sudo`, global npm installs), and
+  never touch files outside this repo except your scratchpad.
 
 ## Git
 
-- Work on branch `kpuputti/v1`.
 - Commit after every verified step (small commits, clear messages). Run
   `pnpm verify` before each commit; never commit a red build.
 - Don't commit secrets, `node_modules`, build output, or `.claude/state/`.

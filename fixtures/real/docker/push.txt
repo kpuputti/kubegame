@@ -1,0 +1,22 @@
+# scenario: push
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:18Z
+
+$ docker tag kgfx-hello:1.0 localhost:15055/kgfx-hello:1.0
+[exit 0]
+
+$ docker push localhost:15055/kgfx-hello:1.0
+The push refers to repository [localhost:15055/kgfx-hello]
+8c171ba822c1: Pushed
+c4b7d97020ed: Pushed
+79589de7d64d: Pushed
+cae10cfd8eb0: Pushed
+a41bd753a09b: Pushed
+fd62a8e9520c: Pushed
+24af3b1e5811: Pushed
+239bdb1e9812: Pushed
+44136fa355b3: Pushed
+3bc3d7e8dc92: Pushed
+1.0: digest: sha256:2f812dc08c1aad90437e77d4d6abb2d1cadb6989460c45b3bd9edac8a87da8ac size: 856
+[exit 0]
+

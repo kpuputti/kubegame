@@ -1,0 +1,26 @@
+# scenario: self-healing
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:14Z
+
+$ kubectl get pods
+NAME                   READY   STATUS    RESTARTS   AGE
+web-557577df75-7552f   1/1     Running   0          3s
+web-557577df75-xcr5j   1/1     Running   0          1s
+web-557577df75-zbsw7   1/1     Running   0          3s
+[exit 0]
+
+$ kubectl get pods
+NAME                   READY   STATUS    RESTARTS   AGE
+web-557577df75-7552f   1/1     Running   0          11s
+web-557577df75-xcr5j   1/1     Running   0          9s
+web-557577df75-zbsw7   1/1     Running   0          11s
+[exit 0]
+
+$ kubectl get events --field-selector involvedObject.kind=ReplicaSet
+LAST SEEN   TYPE     REASON             OBJECT                      MESSAGE
+11s         Normal   SuccessfulCreate   replicaset/web-557577df75   Created pod: web-557577df75-7552f
+11s         Normal   SuccessfulCreate   replicaset/web-557577df75   Created pod: web-557577df75-2l2c7
+11s         Normal   SuccessfulCreate   replicaset/web-557577df75   Created pod: web-557577df75-zbsw7
+9s          Normal   SuccessfulCreate   replicaset/web-557577df75   Created pod: web-557577df75-xcr5j
+[exit 0]
+

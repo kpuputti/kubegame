@@ -1,0 +1,19 @@
+# scenario: get-replicasets
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:49:12Z
+
+$ kubectl get replicasets
+NAME             DESIRED   CURRENT   READY   AGE
+web-557577df75   3         3         3       1s
+[exit 0]
+
+$ kubectl get rs -o wide
+NAME             DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES       SELECTOR
+web-557577df75   3         3         3       1s    nginx        nginx:1.27   app=web,pod-template-hash=557577df75
+[exit 0]
+
+$ kubectl get rs --show-labels
+NAME             DESIRED   CURRENT   READY   AGE   LABELS
+web-557577df75   3         3         3       1s    app=web,pod-template-hash=557577df75
+[exit 0]
+

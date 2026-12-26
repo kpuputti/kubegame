@@ -1,0 +1,36 @@
+# scenario: kube-system
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:00Z
+
+$ kubectl get pods -n kube-system
+NAME                                             READY   STATUS    RESTARTS   AGE
+coredns-559f6c778d-q6psr                         1/1     Running   0          26s
+coredns-559f6c778d-zj6mh                         1/1     Running   0          26s
+etcd-kubegame-control-plane                      1/1     Running   0          33s
+kindnet-cmwxm                                    1/1     Running   0          21s
+kindnet-gn2pq                                    1/1     Running   0          21s
+kindnet-q5kxr                                    1/1     Running   0          26s
+kube-apiserver-kubegame-control-plane            1/1     Running   0          33s
+kube-controller-manager-kubegame-control-plane   1/1     Running   0          33s
+kube-proxy-c2lrr                                 1/1     Running   0          21s
+kube-proxy-jhnqs                                 1/1     Running   0          21s
+kube-proxy-txhmf                                 1/1     Running   0          26s
+kube-scheduler-kubegame-control-plane            1/1     Running   0          33s
+[exit 0]
+
+$ kubectl get pods -n kube-system -o wide
+NAME                                             READY   STATUS    RESTARTS   AGE   IP           NODE                     NOMINATED NODE   READINESS GATES
+coredns-559f6c778d-q6psr                         1/1     Running   0          27s   10.244.0.2   kubegame-control-plane   <none>           <none>
+coredns-559f6c778d-zj6mh                         1/1     Running   0          27s   10.244.0.3   kubegame-control-plane   <none>           <none>
+etcd-kubegame-control-plane                      1/1     Running   0          34s   172.19.0.2   kubegame-control-plane   <none>           <none>
+kindnet-cmwxm                                    1/1     Running   0          22s   172.19.0.4   kubegame-worker          <none>           <none>
+kindnet-gn2pq                                    1/1     Running   0          22s   172.19.0.3   kubegame-worker2         <none>           <none>
+kindnet-q5kxr                                    1/1     Running   0          27s   172.19.0.2   kubegame-control-plane   <none>           <none>
+kube-apiserver-kubegame-control-plane            1/1     Running   0          34s   172.19.0.2   kubegame-control-plane   <none>           <none>
+kube-controller-manager-kubegame-control-plane   1/1     Running   0          34s   172.19.0.2   kubegame-control-plane   <none>           <none>
+kube-proxy-c2lrr                                 1/1     Running   0          22s   172.19.0.3   kubegame-worker2         <none>           <none>
+kube-proxy-jhnqs                                 1/1     Running   0          22s   172.19.0.4   kubegame-worker          <none>           <none>
+kube-proxy-txhmf                                 1/1     Running   0          27s   172.19.0.2   kubegame-control-plane   <none>           <none>
+kube-scheduler-kubegame-control-plane            1/1     Running   0          34s   172.19.0.2   kubegame-control-plane   <none>           <none>
+[exit 0]
+

@@ -1,0 +1,263 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow: auto;
+  min-height: 0;
+  height: 100%;
+  padding: var(--space-3);
+  font-family: var(--font-ui);
+}
+
+.host,
+.registry {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-l);
+  background: var(--bg-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.registry {
+  border-style: dashed;
+}
+
+.hostName {
+  font-family: var(--font-mono);
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: var(--space-3);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+}
+
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.images,
+.containers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.containers {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.image {
+  flex: 1 1 220px;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.imageName {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tags,
+.imageMeta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.config {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.config li::before {
+  content: '⚙ ';
+  color: var(--text-faint);
+}
+
+.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.block {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 5px var(--space-2);
+  border-radius: var(--radius-s);
+  border-left: 4px solid var(--muted);
+  background: var(--bg-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.blockLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blockSize {
+  flex: none;
+  /* --text-faint is too dim on the tinted layer blocks (axe, color-contrast). */
+  color: var(--text-dim);
+}
+
+.base {
+  border-left-color: var(--muted);
+  background: var(--muted-bg);
+}
+
+.pulled {
+  border-left-color: var(--info);
+  background: var(--info-bg);
+}
+
+.cached {
+  border-left-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.new {
+  border-left-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.stack .new {
+  animation: built 900ms ease-out;
+}
+
+@keyframes built {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack .new {
+    animation: none;
+  }
+}
+
+.container {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--muted);
+  border-radius: var(--radius-m);
+  background: var(--bg-3);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tone_ok {
+  border-left-color: var(--ok);
+}
+
+.tone_err {
+  border-left-color: var(--err);
+}
+
+.containerHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.containerName {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.status {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.tone_ok .status {
+  color: var(--ok);
+}
+
+.tone_err .status {
+  color: var(--err);
+}
+
+.containerImage,
+.ports {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+}
+
+.ports {
+  color: var(--accent);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.legendItem {
+  padding: 1px var(--space-2);
+  border-left: 4px solid;
+  border-radius: var(--radius-s);
+}
+
+.registryList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.registryList li {
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--bg-3);
+}

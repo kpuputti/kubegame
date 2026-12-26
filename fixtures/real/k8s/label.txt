@@ -1,0 +1,25 @@
+# scenario: label
+# kubectl: v1.38.0  server: v1.37.0  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:46:14Z
+
+$ kubectl label pod hello-run env=dev
+pod/hello-run labeled
+[exit 0]
+
+$ kubectl label pod hello-run env=prod
+error: 'env' already has a value (dev), and --overwrite is false
+[exit 1]
+
+$ kubectl label pod hello-run env=prod --overwrite
+pod/hello-run labeled
+[exit 0]
+
+$ kubectl label pod hello-run env-
+pod/hello-run unlabeled
+[exit 0]
+
+$ kubectl get pod hello-run --show-labels
+NAME        READY   STATUS    RESTARTS   AGE   LABELS
+hello-run   1/1     Running   0          13s   run=hello-run
+[exit 0]
+

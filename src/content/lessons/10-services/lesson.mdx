@@ -1,0 +1,205 @@
+<Story>
+  <Line who="rosa">An investor is visiting the office tomorrow morning! Can I show her the website on my laptop?</Line>
+  <Line who="theo">Since yesterday's sprout-api 2.0 release, the new website 1.1 shows an error when I load it from a test Pod. The website now fetches the plants from sprout-api on its own, and I gave it one API Pod's address.</Line>
+  <Line who="pebble">office playlist: 3 requests from theo, all for calm music</Line>
+  <Line who="kit">A replacement Pod is a new Pod with its own address. A Service gives the API a name and an address that stay put, and a second Service can open the website to the office network.</Line>
+</Story>
+
+<Step id="pod-ips" title="Pod addresses don't last">
+
+Every Pod gets its own IP address (lesson 6 showed it with `kubectl get pods -o wide`), and any Pod in the cluster can reach any other Pod at that address (unless a rule limits traffic, which is beyond this course). In lesson 3, website 1.0 sent your browser off to fetch the plant list, so `API_URL` had to work from the visitor's computer. Website 1.1 is different: it fetches the plant list itself, inside its own container, from the URL in its `API_URL` environment variable. So now the address only has to work inside the cluster. Theo copied one sprout-api Pod's IP from `kubectl get pods -o wide`, added sprout-api's port, 8080 (lesson 3), and set `API_URL` to `http://10.244.0.2:8080`.
+
+To ask an app inside the cluster for a page, the transcript starts a throwaway `busybox` Pod that runs `wget -qO-`, which fetches a URL and prints it. Together, `--rm -i --restart=Never` make the Pod run once, show you its output and delete itself. kubectl's two notices before the output (the session is recorded in the container's logs, so don't type passwords; a hint about the prompt) can be ignored here.
+
+<Callout kind="simplified">
+With commands as quick as these, real kubectl usually misses the start, warns that it couldn't attach, and prints the output from the Pod's logs, often twice. The simulator always prints it once.
+</Callout>
+
+<Transcript
+  seed={10}
+  showFiles={false}
+  files={{
+    'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n',
+    'sprout-web.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-web\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: sprout-web\n  template:\n    metadata:\n      labels:\n        app: sprout-web\n    spec:\n      containers:\n        - name: sprout-web\n          image: registry.sproutwise.example/sprout-web:1.1\n          env:\n            - name: API_URL\n              value: http://10.244.0.2:8080\n',
+  }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    'kubectl apply -f sprout-web.yaml',
+    '@wait 20',
+    'kubectl get pods -o wide',
+    'kubectl logs deployment/sprout-web',
+    'kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://10.244.0.3:3000',
+    'kubectl delete pod sprout-api-6dc6fb7d4c-5fs28',
+    'kubectl get pods -o wide',
+    'kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://10.244.0.3:3000',
+  ]}
+  highlight={['10.244.0.2', 'using API at', '502 Bad Gateway']}
+  caption="The website (at 10.244.0.3) logs the API address it uses, and works until the API Pod at 10.244.0.2 is replaced. The replacement has a new address, and the website still asks the old one."
+/>
+
+A replacement from a Deployment is a new Pod, with a new name and usually a new IP. Deployments replace Pods all the time: in every rollout (lesson 9), when a node fails (lesson 4), when you scale down and up again. So a Pod's IP written into a setting stops working sooner or later. Here sprout-web can't reach the API, so it answers with an error page. Every HTTP answer carries a status number: 200 means OK, and 5xx means the server failed. Here it's 502 Bad Gateway, which `wget` reports as `server returned error`. The last line, `terminated (Error)`, is kubectl saying that the test Pod's command failed.
+
+</Step>
+
+<Step id="service" title="One address for a group of Pods">
+
+A <Term>Service</Term> gives a group of Pods one address that doesn't change. Here's one for sprout-api:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: sprout-api
+spec:
+  selector:
+    app: sprout-api
+  ports:
+    - port: 80
+      targetPort: 8080
+```
+
+- `selector` picks the Pods by label (lesson 7): every Pod labelled `app=sprout-api`.
+- `port` is the port the Service listens on. `targetPort` is the port on the Pods that it forwards to: sprout-api listens on 8080.
+- There's no `type`, so it's a <Term>ClusterIP</Term> Service: its address works only from inside the cluster.
+
+<Transcript
+  seed={10}
+  showFiles={false}
+  files={{
+    'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n',
+    'sprout-api-service.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-api\nspec:\n  selector:\n    app: sprout-api\n  ports:\n    - port: 80\n      targetPort: 8080\n',
+  }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl apply -f sprout-api-service.yaml',
+    'kubectl get services',
+    'kubectl describe service sprout-api',
+    'kubectl delete pod sprout-api-6dc6fb7d4c-5fs28',
+    'kubectl get endpointslices',
+    'kubectl get services',
+  ]}
+  highlight={['10.96.135.9', 'Endpoints:', '10.244.1.3']}
+  caption="The Service keeps its address, 10.96.135.9. Its list of Pod addresses changes when a Pod is replaced."
+/>
+
+- CLUSTER-IP is the Service's address, picked when it's created. It stays the same for as long as the Service exists, whatever happens to its Pods.
+- `kubernetes` is a Service the cluster makes for itself: the address of the API server.
+- In `describe`, `Port: <unset> 80/TCP` means the port has no name (a name is optional with one port, and required when a Service has several); the port itself is 80. You can ignore the other lines for now.
+- **Endpoints** are the addresses of the ready Pods that match the selector, each with the `targetPort`. The control plane keeps the list up to date in objects called <Term>EndpointSlices</Term>: after the delete, 10.244.0.2 is gone and the replacement's 10.244.1.3 is in. An EndpointSlice lists every matching Pod and notes whether each is ready; a Pod that isn't ready gets no requests, and `describe` leaves it out of its Endpoints line. A slice is named after its Service plus a few random characters, like a Pod's name (the `kubernetes` slice is kept by the API server itself, so it has none).
+- If the selector finds no ready Pods, the Service has no endpoints: `describe` shows an empty Endpoints line, and connections to the Service are refused.
+
+No Pod has the address 10.96.135.9. On every node, kube-proxy (lesson 5) sets up network rules that send a connection to the Service's address and `port` on to one of its endpoints (with the default settings, picked at random for each connection). Each dot below is a sample request from a client in the cluster, on its way through svc/sprout-api (`svc` is short for Service) to a Pod:
+
+<ClusterView
+  seed={10}
+  files={{
+    'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n',
+    'sprout-api-service.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-api\nspec:\n  selector:\n    app: sprout-api\n  ports:\n    - port: 80\n      targetPort: 8080\n',
+  }}
+  commands={['kubectl apply -f sprout-api.yaml', 'kubectl apply -f sprout-api-service.yaml']}
+  settle={20}
+  caption="Requests to svc/sprout-api spread across its three Pods."
+/>
+
+<Callout kind="simplified">
+The simulator picks a Pod for every request. Real kube-proxy picks one per connection, so a client that keeps one connection open keeps talking to the same Pod.
+</Callout>
+
+</Step>
+
+<Step id="dns" title="Find it by name">
+
+A Service's IP is still a number to copy around, and if the Service is deleted and created again, it usually gets a new one. So the cluster's DNS server (DNS is the system that turns names like `pebble` into addresses) also gives every Service a name: `<service>.<namespace>.svc.cluster.local` (`cluster.local` is the default cluster domain, which kind uses). Your objects are in the `default` namespace (lesson 5), so sprout-api's full name is `sprout-api.default.svc.cluster.local`:
+
+<Transcript
+  seed={10}
+  showFiles={false}
+  files={{
+    'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n',
+    'sprout-api-service.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-api\nspec:\n  selector:\n    app: sprout-api\n  ports:\n    - port: 80\n      targetPort: 8080\n',
+  }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl apply -f sprout-api-service.yaml',
+    'kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- nslookup sprout-api.default.svc.cluster.local',
+    'kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://sprout-api',
+  ]}
+  highlight={['Address: 10.96.135.9', '{"status":"ok","plants":3}']}
+  caption="The full name resolves to the Service's address, 10.96.135.9, and the short name sprout-api reaches the API."
+/>
+
+`nslookup` asks the cluster's DNS server (10.96.0.10) for a name. That server runs as Pods in the `kube-system` namespace, which `kubectl get` doesn't list unless you pass `-n kube-system`. Inside the cluster the short name works too: a Pod in `default` that asks for `sprout-api` gets the Service, because its DNS settings try the short name with `.default.svc.cluster.local` added. (busybox's `nslookup` reports every name it tried, so the transcript gives it the full name.) `http://sprout-api` means port 80, HTTP's default, which is the Service's `port`; the Service forwards it to 8080 on a Pod.
+
+That's the fix for the website: give `API_URL` the Service's name. In sprout-web's Pod template:
+
+```yaml
+containers:
+  - name: sprout-web
+    image: registry.sproutwise.example/sprout-web:1.1
+    env:
+      - name: API_URL
+        value: http://sprout-api
+```
+
+`env` sets environment variables in the container, like `docker run -e`. Changing it changes the Pod template, so applying the file starts a rolling update (lesson 9), and the new Pods start with the new value. From then on, API Pods can be replaced as often as they like.
+
+</Step>
+
+<Step id="nodeport" title="Open it to the outside">
+
+A ClusterIP Service only works inside the cluster. To reach the website from outside, give the website a Service with `type: NodePort`. The Service still gets a cluster IP, and it also opens one port, the same on every node: a connection to any node's address on that port is forwarded to one of the Service's Pods.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: sprout-web
+spec:
+  type: NodePort
+  selector:
+    app: sprout-web
+  ports:
+    - port: 80
+      targetPort: 3000
+      # nodePort: 30080
+```
+
+The node port is picked from 30000–32767 (the default range) unless you set `nodePort` yourself, as in the commented line above (a line starting with `#` is a comment, which YAML ignores). A port you pick has to be inside the cluster's NodePort range and not used by another Service.
+
+<Transcript
+  seed={10}
+  showFiles={false}
+  files={{
+    'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:2.0\n',
+    'sprout-api-service.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-api\nspec:\n  selector:\n    app: sprout-api\n  ports:\n    - port: 80\n      targetPort: 8080\n',
+    'sprout-web.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-web\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: sprout-web\n  template:\n    metadata:\n      labels:\n        app: sprout-web\n    spec:\n      containers:\n        - name: sprout-web\n          image: registry.sproutwise.example/sprout-web:1.1\n          env:\n            - name: API_URL\n              value: http://sprout-api\n',
+    'sprout-web-service.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-web\nspec:\n  type: NodePort\n  selector:\n    app: sprout-web\n  ports:\n    - port: 80\n      targetPort: 3000\n',
+  }}
+  lines={[
+    'kubectl apply -f sprout-api.yaml',
+    '@wait 20',
+    'kubectl apply -f sprout-api-service.yaml',
+    'kubectl apply -f sprout-web.yaml',
+    '@wait 20',
+    'kubectl apply -f sprout-web-service.yaml',
+    'kubectl get services',
+    'kubectl get nodes -o wide',
+    'curl http://172.18.0.2:31643',
+  ]}
+  highlight={['80:31643/TCP', '172.18.0.2', 'Fern: water today']}
+  caption="Port 31643 on a node's address reaches the website, and the website reaches the API through its Service."
+/>
+
+In `get services`, `80:31643/TCP` means port 80 on the cluster IP and port 31643 on every node. In `get nodes -o wide`, INTERNAL-IP is each node's address; EXTERNAL-IP is `<none>` because these nodes only have addresses on the local network, which is where Rosa's laptop is. Any node works, even one where no sprout-web Pod runs: the rules kube-proxy set up on that node forward the connection.
+
+`kubectl expose` makes a Service without a file, with the Deployment's name and selector (`--name` picks another name). Unlike a Dockerfile's `EXPOSE` (lesson 2), which only documents a port, it creates a working Service: `kubectl expose deployment sprout-web --type=NodePort --port=80 --target-port=3000`.
+
+One file can hold several manifests: put a line containing only `---` between them, and `kubectl apply -f` applies them all.
+
+<Callout kind="simplified">
+The course terminal is on the same network as the nodes, like a Linux machine running kind in Docker, so `curl` reaches node addresses directly; cluster IPs, and on kind Pod IPs, aren't reachable from it. With Docker Desktop, kind needs extra port mappings to reach a NodePort. In the cloud, node addresses are usually private, and outside traffic comes in through a `LoadBalancer` Service, a Gateway or an Ingress, which are beyond this course and not in the simulator.
+</Callout>
+
+</Step>

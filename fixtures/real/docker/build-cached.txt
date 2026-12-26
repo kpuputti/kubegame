@@ -1,0 +1,49 @@
+# scenario: build-cached
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:44:58Z
+
+$ docker build --progress=plain -t kgfx-hello:1.0 .
+#0 building with "colima" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 188B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24-alpine
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 62B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+#5 resolve docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f done
+#5 DONE 0.0s
+
+#6 [2/5] WORKDIR /app
+#6 CACHED
+
+#7 [3/5] COPY package.json .
+#7 CACHED
+
+#8 [4/5] RUN npm install --omit=dev
+#8 CACHED
+
+#9 [5/5] COPY server.js .
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers done
+#10 exporting manifest sha256:97ca076d44c804a4a0075c3dc81ed2987004c9c8be7ead4e4ec6cb08e1e68a4e done
+#10 exporting config sha256:94cb14a9179e4a8cd1988d7c16228fe8a0bb8dd264c49c9eeefdf42448f82fa1 done
+#10 exporting attestation manifest sha256:b80cd65ca7e19c49768720e9bfd639dd8aa36bd694919f43f252c9e30ab909da done
+#10 exporting manifest list sha256:2f812dc08c1aad90437e77d4d6abb2d1cadb6989460c45b3bd9edac8a87da8ac done
+#10 naming to docker.io/library/kgfx-hello:1.0 done
+#10 unpacking to docker.io/library/kgfx-hello:1.0 done
+#10 DONE 0.0s
+[exit 0]
+

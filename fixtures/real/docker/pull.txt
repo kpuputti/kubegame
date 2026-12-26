@@ -1,0 +1,22 @@
+# scenario: pull
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T11:45:18Z
+
+$ docker pull localhost:15055/kgfx-hello:1.0
+1.0: Pulling from kgfx-hello
+Digest: sha256:2f812dc08c1aad90437e77d4d6abb2d1cadb6989460c45b3bd9edac8a87da8ac
+Status: Downloaded newer image for localhost:15055/kgfx-hello:1.0
+localhost:15055/kgfx-hello:1.0
+[exit 0]
+
+$ docker pull localhost:15055/kgfx-hello:9.9
+Error response from daemon: failed to resolve reference "localhost:15055/kgfx-hello:9.9": localhost:15055/kgfx-hello:9.9: not found
+[exit 1]
+
+$ docker pull busybox:1.37
+1.37: Pulling from library/busybox
+Digest: sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+Status: Image is up to date for busybox:1.37
+docker.io/library/busybox:1.37
+[exit 0]
+
