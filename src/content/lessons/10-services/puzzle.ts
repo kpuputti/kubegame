@@ -32,7 +32,7 @@ export const puzzle: PuzzleDef = {
   brief:
     "The website's plant list says it can't reach the plant service: Theo's `sprout-web.yaml` points `API_URL` at one sprout-api Pod's IP, and that Pod was replaced in yesterday's 2.0 rollout. " +
     'Give sprout-api a Service called `sprout-api`, point the website at it by name, then open the website to the outside with a NodePort Service. ' +
-    "Finish by loading the plant list from the terminal with `curl`, the way Rosa's laptop will. Both files are open in the editor.",
+    "Finish by loading the plant list from the terminal with `curl`, the way Rosa's laptop on the office network will. Both files are open in the editor.",
   setup: () => {
     const start = createState({
       seed: 10,
@@ -44,7 +44,12 @@ export const puzzle: PuzzleDef = {
     });
     const api = advanceBy(runLines(start, ['kubectl apply -f sprout-api.yaml']).state, 30);
     const web = advanceBy(runLines(api, [`kubectl apply -f ${WEB_FILE}`]).state, 30);
-    const release = runLines(web, [`kubectl set image deployment/sprout-api sprout-api=${SPROUT_API}:2.0`]);
+    // Theo updated the file after the release, so applying it keeps 2.0.
+    const release = runLines(
+      web,
+      [`kubectl set image deployment/sprout-api sprout-api=${SPROUT_API}:2.0`, '@write sprout-api.yaml'],
+      { files: { 'sprout-api.yaml': sproutApiDeployment(5, '2.0') } },
+    );
     return advanceBy(release.state, 150);
   },
   enabled: { kubectl: true, docker: false },
@@ -101,7 +106,7 @@ export const puzzle: PuzzleDef = {
       'In the editor, change `http://10.244.2.2:8080` in `sprout-web.yaml` to `http://sprout-api` and press Apply. When `kubectl rollout status deployment/sprout-web` says the rollout finished, run `kubectl get services` and `curl http://172.18.0.2:PORT` with the number after `80:` for sprout-web.',
   ],
   win: [
-    { who: 'rosa', text: 'The plant list loads! The investor gets the link first thing tomorrow.' },
+    { who: 'rosa', text: 'The plant list loads on my laptop! The investor can see it first thing tomorrow.' },
     { who: 'theo', text: 'I replaced three API Pods to see if it breaks. It kept working every time.' },
     {
       who: 'kit',

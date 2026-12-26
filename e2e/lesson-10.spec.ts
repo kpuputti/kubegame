@@ -49,7 +49,7 @@ test('lesson 10: story → steps → puzzle → quiz (fail, retry, pass)', async
   await seedDone(page, DONE);
   await page.getByRole('link', { name: LESSON_10.link }).click();
 
-  await expect(page.getByText('An investor wants to see Sproutwise', { exact: false })).toBeVisible();
+  await expect(page.getByText('An investor is visiting the office', { exact: false })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1-story.png` });
   await page.getByRole('button', { name: "Let's go" }).click();
 
@@ -74,7 +74,7 @@ test('lesson 10: story → steps → puzzle → quiz (fail, retry, pass)', async
   await page.screenshot({ path: `${SHOTS}/3-puzzle.png` });
   await LESSON_10.solve(page);
   await expect(page.getByRole('dialog', { name: 'Puzzle solved' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('The investor gets the link', { exact: false })).toBeVisible();
+  await expect(page.getByText('The investor can see it', { exact: false })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/4-solved.png` });
   await page.getByRole('button', { name: 'Take the quiz' }).click();
 

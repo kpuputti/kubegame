@@ -162,7 +162,9 @@ const STATUS_TEXT: Record<number, string> = { 404: 'Not Found', 502: 'Bad Gatewa
 export function appAnswer(state: SimState, pod: Pod, port: number, path: string, depth = 0): AppAnswer {
   const running = pod.status.containerStatuses?.some((cs) => cs.state.running);
   const container = pod.spec.containers[0];
-  if (!running || !container) return 'refused';
+  // Status still says running on a powered-off node, but nothing there answers.
+  const nodeUp = !pod.spec.nodeName || state.nodeRuntime[pod.spec.nodeName]?.up !== false;
+  if (!running || !container || !nodeUp) return 'refused';
   const app = behaviourFor(state, container);
   const listens = app.listensOn ? app.listensOn.includes(port) : app.response !== undefined;
   if (!listens) return 'refused';
@@ -176,7 +178,11 @@ export function appAnswer(state: SimState, pod: Pod, port: number, path: string,
   const target = connect(state, pod.metadata.namespace ?? 'default', parsed.host, parsed.port);
   if (target.kind !== 'pod') return failed;
   const answer = appAnswer(state, target.pod, target.port, parsed.path, depth + 1);
-  return answer !== 'refused' && answer.status === 200 ? { status: 200, body } : failed;
+  const ok =
+    answer !== 'refused' &&
+    answer.status === 200 &&
+    (app.upstream.expects === undefined || answer.body.includes(app.upstream.expects));
+  return ok ? { status: 200, body } : failed;
 }
 
 /** A copy of `state` with its own RNG, so a check can follow requests without changing the sim. */
@@ -224,6 +230,8 @@ export function outsideRequest(state: SimState, ip: string, port: number, path: 
     n.status.addresses?.some((a) => a.type === 'InternalIP' && a.address === ip),
   );
   if (!node) return 'no-route';
+  // A powered-off node answers nothing: curl fails at once (fixtures/real/notes/launch-day-checks.txt).
+  if (!state.nodeRuntime[node.metadata.name]?.up) return 'refused';
   const svc = listObjects(state, 'Service', 'all').find(
     (s) => s.spec.type === 'NodePort' && s.spec.ports.some((p) => p.nodePort === port),
   );

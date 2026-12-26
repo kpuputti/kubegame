@@ -29,7 +29,8 @@ export const puzzle: PuzzleDef = {
   brief:
     'The radio spot is in a few minutes and the website is down. Three things went wrong this morning; find each one before you change anything. ' +
     `Rosa's link is port ${LINK_PORT} on a node's address, and it has already been printed on flyers: keep that port. ` +
-    `When it all works, load the plant list through the link with \`curl\`, and leave \`${API_FILE}\` so that applying it won't break anything again.`,
+    'If a machine has lost power, the button below plugs it back in. ' +
+    `Check with \`curl\` that the link loads the plant list, and leave \`${API_FILE}\` so that applying it won't break anything again.`,
   setup: () => {
     const files = {
       [API_FILE]: sproutApiDeployment(5, '2.0'),
@@ -115,7 +116,7 @@ export const puzzle: PuzzleDef = {
     },
   ],
   hints: [
-    'Work from the outside in: `kubectl get nodes`, `kubectl get deployments`, `kubectl get pods -o wide`, then `kubectl describe` on whatever looks wrong. For the website, `kubectl describe service sprout-web`: does its Endpoints line list any Pods?',
+    'Start with the machines and work up: `kubectl get nodes`, `kubectl get deployments`, `kubectl get pods -o wide`, then `kubectl describe` on whatever looks wrong. For the website, `kubectl describe service sprout-web`: does its Endpoints line list any Pods?',
     `Three problems: ${DOWN_NODE} is NotReady (lesson 4: someone has to plug it back in), sprout-api's new Pods can't pull \`sprout-api:2.1\` (the registry has 2.0), and the sprout-web Service selects \`app=web\`, while the website's Pods are labelled \`app=sprout-web\` (\`kubectl get pods --show-labels\`).`,
     `Press "Plug ${DOWN_NODE} back in". In \`${SERVICES_FILE}\`, change the sprout-web Service's selector to \`app: sprout-web\` and press Apply. In \`${API_FILE}\`, change \`2.1\` to \`2.0\` and press Apply. When \`kubectl rollout status deployment/sprout-api\` says the rollout finished, run \`curl http://172.18.0.2:${LINK_PORT}\`.`,
   ],
@@ -128,7 +129,7 @@ export const puzzle: PuzzleDef = {
     { who: 'pebble', text: 'uptime 41 days. still not in the cluster. still proud' },
     {
       who: 'kit',
-      text: 'You looked first, fixed one layer at a time, and kept the files in step. That is most of operating Kubernetes.',
+      text: 'You looked first, fixed one part at a time, and kept the files in step: from one laptop to a cluster that got through launch day. Next, a load balancer in front, so the link doesn’t depend on one machine.',
     },
   ],
   suggestions: ['kubectl get nodes', 'kubectl get deployments', 'kubectl get pods -o wide'],

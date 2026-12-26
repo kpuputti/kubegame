@@ -84,6 +84,25 @@ it("the Service's ClusterIP in API_URL works but doesn't count as using its name
   expect(goals['by-name']).toBe(false);
 });
 
+// Regression (review): the website called its own Service, got its own page back and counted that as the API.
+it('pointing API_URL at the website itself does not work and does not count', () => {
+  const { run, goals } = done(
+    [
+      'kubectl expose deployment sprout-api --port=80 --target-port=8080',
+      'kubectl expose deployment sprout-web --type=NodePort --port=80 --target-port=3000 --name=sprout-web',
+      '@write sprout-web.yaml',
+      'kubectl apply -f sprout-web.yaml',
+      '@wait 60',
+    ],
+    { 'sprout-web.yaml': WEB.replace('http://sprout-api', 'http://sprout-web') },
+  );
+  expect(goals['by-name']).toBe(false);
+  expect(goals.nodeport).toBe(false);
+  const port = getObject(run.state, 'Service', 'sprout-web')!.spec.ports[0]!.nodePort;
+  const curl = runLines(run.state, [`curl http://172.18.0.2:${port}`]);
+  expect(curl.history[0]!.output).toContain("Can't reach the plant service at http://sprout-web");
+});
+
 it('a NodePort Service with the wrong targetPort does not count', () => {
   const { goals } = done(
     [

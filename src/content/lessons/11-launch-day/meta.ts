@@ -37,8 +37,12 @@ export const meta: LessonMeta = {
       url: 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/',
     },
     {
-      title: 'Debugging Kubernetes nodes',
+      title: 'Troubleshooting Clusters',
       url: 'https://kubernetes.io/docs/tasks/debug/debug-cluster/',
+    },
+    {
+      title: 'Debug Running Pods',
+      url: 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/',
     },
     { title: 'Nodes: node status', url: 'https://kubernetes.io/docs/reference/node/node-status/' },
     {

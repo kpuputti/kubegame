@@ -55,3 +55,42 @@ critical, 3 major, 9 minor.
 | 12 | Minor | DNS search wording hard to parse. | Same fix as technical #8. |
 
 Two majors from each reviewer, so round 2 runs.
+
+## Round 2 (2026-12-26)
+
+Technical reviewer: 0 critical, 0 major, 8 minor. Learner reviewer: 0
+critical, 1 major, 13 minor.
+
+### Technical
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Minor | `get pods -o wide` shows no port. | "copied one Pod's IP …, added sprout-api's port, 8080 (lesson 3)". |
+| 2 | Minor | `-i` keeps stdin open; attaching is what shows output. | "`-i` attaches your terminal to the Pod, so you see its output". |
+| 3 | Minor | The first notice is a logging warning, and telling beginners to ignore it is a poor habit. | Names the notice ("the session is recorded in the container's logs, so don't type passwords into it") and the prompt hint. |
+| 4 | Minor | The `run -i` callout understates how often real kubectl misses quick commands. | "usually misses the start … often twice". |
+| 5 | Minor | Docker Desktop also runs on Linux. | Callout and SIMPLIFICATIONS row say Docker Desktop on Mac, Windows or Linux. |
+| 6 | Minor | Story implies an outside investor can open a NodePort link. | The investor visits the office; Rosa shows the site on her laptop on the office network (story, brief, win line). |
+| 7 | Minor | Pod-to-Pod reachability needs the network-policy caveat. | Added "(unless a network policy blocks it)". |
+| 8 | Minor | A re-created Service doesn't always get a new IP. | "it usually gets a new one". |
+
+### Learner
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Major | `API_URL=http://sprout-web` (the website's own Service) passes every goal: upstream calls are one hop deep, so the website got its own page back and looked healthy. | Sim: an upstream answer must contain what the app expects (`upstream.expects`; sprout-web 1.1 expects the API's JSON), else 502. Regression test in `10-services/puzzle.test.ts`; SIMPLIFICATIONS row updated. |
+| 2 | Minor | A NodePort link sent to an investor. | Same fix as technical #6. |
+| 3 | Minor | No port in `-o wide`. | Same fix as technical #1. |
+| 4 | Minor | The lesson never says an empty Service refuses connections, but the quiz asks. | New bullet in the `service` step. |
+| 5 | Minor | How `kubectl expose` names the Service. | "with the Deployment's name and selector (`--name` picks another name)". |
+| 6 | Minor | The DNS Service never appears in `get services`. | "a Service, in the `kube-system` namespace, so `kubectl get services` doesn't list it". |
+| 7 | Minor | `Port: <unset> 80/TCP` looks like an error. | Bullet explains the optional port name. |
+| 8 | Minor | The puzzle's `sprout-api.yaml` still says 1.1; applying it would roll back. | The setup writes the 2.0 file after the release. |
+| 9 | Minor | Transcript 1 never shows `API_URL`'s value. | The prose names `http://10.244.0.2:8080`. |
+| 10 | Minor | Story uses "NodePort" before it's taught; "itself" is ambiguous. | Kit: "a second Service can open the website to the office network"; Theo: "fetches the plants from sprout-api on its own". |
+| 11 | Minor | Slice name suffix unexplained. | "named after its Service plus a few random characters, like a Pod's name". 443→6443 left as is: the `kubernetes` Service is out of scope. |
+| 12 | Minor | `sprout-web:1.0` needs `API_URL` in lesson 3 but not in lesson 8. | Kept, reason in `docs/DECISIONS.md`: requiring it would add `env` (taught here) to every lesson 7–8 command, and no cluster lesson loads the 1.0 page. |
+| 13 | Minor | Pod IPs unreachable from the terminal isn't said. | Added to the NodePort callout. |
+| 14 | Minor | "two lines about attaching" is off. | Same fix as technical #3. |
+
+One major, so round 3 runs.

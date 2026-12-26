@@ -80,3 +80,7 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Lesson 5 stops after review round 3 (the 3-round limit): round 3's majors are fixed and checked by unit tests and the e2e spec, not by a fourth review. Three minors stay open, with reasons in `docs/reviews/05-cluster-architecture.md`.
 - The control plane layer starts paused and is stepped by hand ("Next step →"), with "Play steps" giving each caption reading time: learners in round 3 couldn't keep up with auto-advance.
 - `selectedExactly` (shared goal) needs a selector that both printed exactly the wanted Pods and still selects exactly them now, so a selector that only worked while labels were wrong doesn't count.
+- In the cluster, `sprout-web:1.0` runs without `API_URL` (in lesson 3's Docker world it exits without it): requiring it would need `env` (taught in lesson 10) in every `kubectl run` / `create deployment` of lessons 7–8, and no cluster lesson loads the 1.0 page, so nothing a learner sees depends on it.
+- An upstream answer must contain what the app expects (`upstream.expects`): sprout-web 1.1 pointed at its own Service would otherwise get its own page back and look healthy.
+- The terminal shows output that starts with a column header (`NAME   READY …`) without wrapping, and the pane scrolls sideways; other output still wraps. Wide tables stayed readable at 1280 px this way.
+- `pnpm verify` also builds with `BASE_PATH=/kubegame/` and plays lesson 1's puzzle from that sub-path (`e2e:subpath`), so the static-hosting setup stays tested.

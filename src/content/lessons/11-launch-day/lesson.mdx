@@ -1,13 +1,13 @@
 <Story>
   <Line who="rosa">We're on the radio at noon! The presenter will read our website address out live!</Line>
   <Line who="pebble">still up. the machine next to me just went dark</Line>
-  <Line who="theo">The website is down, and nobody touched anything. Well, I shipped sprout-api 2.1 this morning. And tidied up a file or two.</Line>
-  <Line who="kit">Several things breaking at once is normal on a launch day. Look before you change anything, and go one layer at a time.</Line>
+  <Line who="theo">The website is down, and nobody touched anything. Well, I shipped sprout-api 2.1 this morning, and tidied up a file or two.</Line>
+  <Line who="kit">Several things breaking at once is normal on a launch day. Look before you change anything, and fix one part at a time.</Line>
 </Story>
 
 <Step id="look" title="Look before you touch">
 
-When something is down, the urge is to start changing things. Changes made in a hurry hide the evidence and add new problems. Start with a quick look, from the machines up to the apps, with commands you already know:
+When something is down, the urge is to start changing things. Changes made in a hurry hide the evidence and add new problems. Start with a quick look at everything, called <Term>triage</Term>, from the machines up to the apps, with commands you already know:
 
 1. `kubectl get nodes`: is every node Ready? (lessons 4 and 5)
 2. `kubectl get deployments`: does READY match what you asked for? Does UP-TO-DATE show a rollout in progress? (lessons 8 and 9)
@@ -34,7 +34,9 @@ Here a node has failed:
   caption="node-2 is NotReady and the Deployment counts 2 of 3 Pods ready, yet node-2's Pod still says 1/1 Running."
 />
 
-The Pod list alone would look fine. Its READY and STATUS columns show what node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane no longer counts that Pod as ready, and after about 5 minutes it replaces it on another node (lesson 4). Getting node-2 itself back is a job for a person.
+The Pod list alone would look fine. Its READY and STATUS columns show the container state node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane marks the Pod not ready, so the Deployment counts only 2, and after about 5 minutes it replaces the Pod on another node (lesson 4). Getting node-2 itself back is a job for a person.
+
+Every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. A Pod that was being removed when the node went dark stays Terminating until the node comes back (lesson 4), because only that node's kubelet can confirm its containers stopped.
 
 Read every line before acting: one look at all three lists often shows more than one problem.
 
@@ -70,12 +72,12 @@ Here the website's Service points at nothing:
     'kubectl get pods -l app=sprout-web',
   ]}
   highlight={['Could not connect', 'Selector:', 'Endpoints:', 'No resources found']}
-  caption="The connection is refused. The Service has no endpoints, because no Pod has the label in its selector."
+  caption="curl can't connect: the Service has no endpoints, because no Pod has the label in its selector."
 />
 
-The website's Pods are running fine; the break is one step before them. `kubectl get pods -l` with the Service's selector (lesson 7) lists exactly the Pods the Service can find: none. With the right label it finds both.
+The website's Pods are running fine; the break is one step before them. `kubectl get pods -l` with the Service's selector (lesson 7) lists the Pods the selector matches, and the ready ones among them are the Service's endpoints. Here it matches none. With the right label it finds both.
 
-A Service with no endpoints is one of the most common reasons an app "is down" while all its Pods are running. When requests fail, check the endpoints before anything else.
+A Service with no endpoints is one of the most common reasons an app "is down" while all its Pods are running. When requests fail but the Pods run, check the Service's endpoints early.
 
 </Step>
 
@@ -85,10 +87,10 @@ Once you know what's wrong, fix the cause, in the place it comes from:
 
 | What you see | Where to look | The usual fix |
 | --- | --- | --- |
-| A node is NotReady | `kubectl get nodes`, `kubectl describe node` | Bring the machine back. Its Pods are replaced elsewhere after about 5 minutes. |
-| New Pods in `ImagePullBackOff` and a rollout that doesn't finish | `kubectl describe pod`, `kubectl rollout history` | Undo the rollout, or set an image that exists. |
-| Pods in `CrashLoopBackOff` | `kubectl logs --previous` | Fix the container's command or settings. |
-| An app that doesn't answer while its Pods run | `kubectl describe service`, `kubectl get pods --show-labels` | Make the Service's selector and `targetPort` match the Pods. |
+| A node is NotReady | `kubectl get nodes`, `kubectl describe node NAME` | Bring the machine back. A Deployment's Pods there are replaced on other nodes after about 5 minutes. |
+| New Pods in `ImagePullBackOff` and a rollout that doesn't finish | `kubectl describe pod NAME`, `kubectl rollout history deployment/NAME` | Undo the rollout, or set an image that exists. |
+| Pods in `CrashLoopBackOff` | `kubectl logs NAME --previous` | Fix the container's command or settings. |
+| An app that doesn't answer while its Pods run | `kubectl describe service NAME`, `kubectl get pods --show-labels` | Make the Service's selector and `targetPort` match the Pods. |
 
 Two habits from earlier lessons matter most here:
 

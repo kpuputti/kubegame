@@ -72,6 +72,17 @@ it('with node-3 still down, the other fixes leave sprout-api short of 5 ready Po
   expect(goalsOf(run)).toEqual({ node: false, api: false, link: true, file: true, curl: true });
 });
 
+// Regression (review): a powered-off node still served its NodePort, and that ticked the curl goal.
+it("node-3's address doesn't answer while node-3 has no power", () => {
+  const run = play(
+    ['@write services.yaml', 'kubectl apply -f services.yaml', '@wait 10', 'curl http://172.18.0.4:30080'],
+    { 'services.yaml': SERVICES },
+  );
+  expect(run.history.at(-1)!.exitCode).toBe(7);
+  expect(run.history.at(-1)!.output).toContain('Could not connect to server');
+  expect(goalsOf(run).curl).toBe(false);
+});
+
 it('a new NodePort on another port does not count: the flyers say 30080', () => {
   const run = play([
     '@node-up node-3',

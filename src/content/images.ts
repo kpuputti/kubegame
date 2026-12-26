@@ -39,6 +39,8 @@ export function sproutWeb(version = '1.0'): ImageInfo {
       upstream: {
         env: 'API_URL',
         failure: "<h1>Your plants</h1>\n<p>Can't reach the plant service at ${URL}</p>\n",
+        // It reads the plant list from the API's JSON; any other answer (another web page) fails.
+        expects: '"plants"',
       },
       ignoresSigterm: true,
     });

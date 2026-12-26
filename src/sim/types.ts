@@ -444,8 +444,10 @@ export interface ContainerBehaviour {
    * The app answers each request by calling another HTTP service at the URL
    * in this environment variable. If that call fails, it answers 502 Bad
    * Gateway with `failure` as the body (`${URL}` is replaced by the URL).
+   * With `expects`, an answer whose body doesn't contain that text (say, a
+   * web page where the app wanted the API's JSON) counts as a failed call too.
    */
-  upstream?: { env: string; failure: string };
+  upstream?: { env: string; failure: string; expects?: string };
 }
 
 export interface ImageInfo {

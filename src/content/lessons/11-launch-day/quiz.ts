@@ -49,7 +49,7 @@ export const quiz: QuizDef = {
           text: '1/1 Running, as before: that’s the last thing node-2 reported',
           correct: true,
           explanation:
-            'Right. A Pod’s status comes from its node’s kubelet, and node-2’s kubelet has gone quiet. `kubectl get nodes` (NotReady) and `kubectl get deployments` (2/3) show what’s really going on. After about 5 minutes the Pod is replaced on another node.',
+            'Right. The READY and STATUS columns show the container state node-2’s kubelet last sent, and it has gone quiet. The control plane marks the Pod not ready, which is why `kubectl get deployments` shows 2/3, and `kubectl get nodes` shows NotReady. After about 5 minutes the Pod is replaced on another node.',
         },
         {
           id: 'terminating',
@@ -154,13 +154,13 @@ export const quiz: QuizDef = {
           id: 'nothing',
           text: 'Nothing: the Deployment remembers it was rolled back and stays on 2.0',
           explanation:
-            'Nothing remembers that. Apply compares the file with the cluster and changes what differs: the image.',
+            'The undo is in `kubectl rollout history`, but apply doesn’t look at it. Apply makes the Deployment match the file, so it changes what differs: the image.',
         },
         {
           id: 'refused',
           text: 'The API server refuses the file because the image doesn’t exist',
           explanation:
-            'The API server never checks whether an image exists. Only the kubelet finds out, when it tries to pull it.',
+            'Kubernetes doesn’t check by default whether an image exists. The kubelet finds out when it tries to pull it.',
         },
       ],
       outcome: (state) => {
