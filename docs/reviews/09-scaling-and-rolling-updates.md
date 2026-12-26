@@ -86,3 +86,32 @@ A critical and majors were found, so round 2 runs.
 | 12 | minor | Pebble watching people; STORY beat says "a release with a bug". | Pebble: `office playlist: paused by rosa. reason: "SIGNUPS!!!"`; STORY.md beat 9 says "a typo in its image tag". |
 
 A major was found, so round 3 runs.
+
+## Round 3 (2026-12-26)
+
+### Technical reviewer: 0 critical, 0 major, 5 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | Scale-down "then the newest" is too strict: ages are compared on a log scale, ties are random. | "then, roughly, the newest (Pods of about the same age count as equal, and then the pick is random)". The transcript's Pods are 15 s and 35 s old, far enough apart. |
+| 2 | minor | The new ReplicaSet is created with its first allowed count, not 0. | "created a new ReplicaSet … with 1 Pod"; the list says how it repeats. |
+| 3 | minor | Request spreading needs a Service. | Fixed with learner 5 below. |
+| 4 | minor | `old-rs`: undo doesn't scale anything itself. | "makes one current again, and the Deployment scales it back up". |
+| 5 | minor | Sources thin. | Added `rollout status`, `rollout history`, `rollout undo` and "Failed Deployment". |
+| – | kind check | maxSurge 0 timing. | Already matched to the controller's behaviour in round 2 (same settle). |
+
+### Learner reviewer: 0 critical, 1 major, 7 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | A learner who ships 2.0 before undoing has no way back to 1.1 in the hints. | Hint 2: "Already shipped 2.0? Go straight back to 1.1 with `kubectl rollout undo deployment/sprout-api --to-revision=1`, or press Reset." Hint 3 starts "From the start state (press Reset if needed)". Test for the `--to-revision=1` route. |
+| 2 | minor | Kit's win line can be false about the learner's file. | "Make sure sprout-api.yaml says 5 replicas and 2.0 before anyone applies it." |
+| 3 | minor | Undo goal label suggests only undo counts. | "(for example with kubectl rollout undo)". |
+| 4 | minor | The node rule for scale-down is never shown. | Transcript 2 uses `get pods -o wide` before and after; caption names the reason. |
+| 5 | minor | Nothing spreads requests before lesson 10. | "Once a Service sends requests to these Pods (lesson 10), requests are spread across all of them." |
+| 6 | minor | `minReadySeconds` is extra load and ignored by the sim. | Cut: "with default settings also counts as available, as soon as its container is running". |
+| 7 | minor | Repeated `rollout status` lines. | "prints a line each time the Deployment's status changes, so the same message can repeat". |
+| 8 | minor | The revision annotation wasn't really shown in lesson 8. | "one of the annotations lesson 8 said you could ignore (`kubectl describe rs` shows it)". |
+| – | check | Do read-only commands after `rollout status` untick the status goal? | No: test runs `rollout history`, `describe` and `get rs` after the solution and it stays solved. |
+
+Round 3 is the last round. No critical findings; the major is fixed and tested. Lesson 9 is done.

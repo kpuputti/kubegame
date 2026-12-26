@@ -27,15 +27,22 @@ deployment.apps/sprout-api created
 $ kubectl scale deployment sprout-api --replicas=5
 deployment.apps/sprout-api scaled
 … 15 seconds later
+$ kubectl get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-869c5749bf-jm6br   1/1     Running   0          35s   10.244.2.2   node-3   <none>           <none>
+sprout-api-869c5749bf-lkqj2   1/1     Running   0          15s   10.244.0.3   node-1   <none>           <none>
+sprout-api-869c5749bf-nnb7n   1/1     Running   0          35s   10.244.0.2   node-1   <none>           <none>
+sprout-api-869c5749bf-qcdmd   1/1     Running   0          35s   10.244.1.2   node-2   <none>           <none>
+sprout-api-869c5749bf-xxwqm   1/1     Running   0          15s   10.244.1.3   node-2   <none>           <none>
 $ kubectl scale deployment sprout-api --replicas=3
 deployment.apps/sprout-api scaled
-$ kubectl get pods
-NAME                          READY   STATUS        RESTARTS   AGE
-sprout-api-869c5749bf-jm6br   1/1     Running       0          35s
-sprout-api-869c5749bf-lkqj2   1/1     Terminating   0          15s
-sprout-api-869c5749bf-nnb7n   1/1     Running       0          35s
-sprout-api-869c5749bf-qcdmd   1/1     Running       0          35s
-sprout-api-869c5749bf-xxwqm   1/1     Terminating   0          15s
+$ kubectl get pods -o wide
+NAME                          READY   STATUS        RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-869c5749bf-jm6br   1/1     Running       0          35s   10.244.2.2   node-3   <none>           <none>
+sprout-api-869c5749bf-lkqj2   1/1     Terminating   0          15s   10.244.0.3   node-1   <none>           <none>
+sprout-api-869c5749bf-nnb7n   1/1     Running       0          35s   10.244.0.2   node-1   <none>           <none>
+sprout-api-869c5749bf-qcdmd   1/1     Running       0          35s   10.244.1.2   node-2   <none>           <none>
+sprout-api-869c5749bf-xxwqm   1/1     Terminating   0          15s   10.244.1.3   node-2   <none>           <none>
 
 ## Transcript 3
 

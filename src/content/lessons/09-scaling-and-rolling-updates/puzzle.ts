@@ -68,7 +68,7 @@ export const puzzle: PuzzleDef = {
   goals: [
     {
       id: 'undo',
-      label: "Theo's stuck release was rolled back to 1.1 (kubectl rollout undo)",
+      label: "Theo's stuck release was rolled back to 1.1 (for example with kubectl rollout undo)",
       check: ({ state }) => {
         // Judged by the revision history, so any way back counts (undo, or applying the 1.1 file):
         // the 1.1 template came back after the broken v2.0 one.
@@ -120,8 +120,8 @@ export const puzzle: PuzzleDef = {
   rules: [keepServing],
   hints: [
     'Start with `kubectl get pods` and `kubectl rollout history deployment/sprout-api`. Which image is the new Pod trying to pull? `kubectl describe pod` on it shows the error. (On a stuck rollout, `kubectl rollout status` waits until the progress deadline, 10 minutes without progress, unless you add `--timeout=30s`.)',
-    'Three separate changes, in this order: `kubectl rollout undo` takes sprout-api back to the previous revision, 1.1. Plain undo goes one revision back: if you shipped 2.0 first, undo would bring back the broken v2.0, so undo first. `kubectl scale` sets the number of Pods, and `kubectl set image` ships 2.0 (the container is called `sprout-api`). Then `kubectl rollout status` waits for the rollout.',
-    'Run `kubectl rollout undo deployment/sprout-api`, then `kubectl scale deployment sprout-api --replicas=5`, then ' +
+    'Three separate changes, in this order: `kubectl rollout undo` takes sprout-api back to the previous revision, 1.1. Plain undo goes one revision back: if you shipped 2.0 first, undo would bring back the broken v2.0, so undo first. `kubectl scale` sets the number of Pods, and `kubectl set image` ships 2.0 (the container is called `sprout-api`). Then `kubectl rollout status` waits for the rollout. Already shipped 2.0? Go straight back to 1.1 with `kubectl rollout undo deployment/sprout-api --to-revision=1`, or press Reset.',
+    'From the start state (press Reset if needed): run `kubectl rollout undo deployment/sprout-api`, then `kubectl scale deployment sprout-api --replicas=5`, then ' +
       `\`kubectl set image deployment/sprout-api sprout-api=${GOOD}\`, and finally \`kubectl rollout status deployment/sprout-api\`.`,
   ],
   win: [
@@ -129,7 +129,7 @@ export const puzzle: PuzzleDef = {
     { who: 'theo', text: "I'm writing the registry's tags on a sticky note. No more v." },
     {
       who: 'kit',
-      text: 'Undo is one command away when a release goes wrong. Now sprout-api.yaml still says 3 replicas and 1.1: update it before anyone applies it.',
+      text: 'Undo is one command away when a release goes wrong. Make sure sprout-api.yaml says 5 replicas and 2.0 before anyone applies it.',
     },
   ],
   suggestions: [

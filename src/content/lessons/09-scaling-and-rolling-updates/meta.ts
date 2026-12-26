@@ -97,6 +97,22 @@ export const meta: LessonMeta = {
       title: 'kubectl rollout',
       url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/',
     },
+    {
+      title: 'kubectl rollout status',
+      url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/',
+    },
+    {
+      title: 'kubectl rollout history',
+      url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/',
+    },
+    {
+      title: 'kubectl rollout undo',
+      url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/',
+    },
+    {
+      title: 'Deployments: Failed Deployment',
+      url: 'https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#failed-deployment',
+    },
     { title: 'Images: image pull back-off', url: 'https://kubernetes.io/docs/concepts/containers/images/' },
   ],
 };

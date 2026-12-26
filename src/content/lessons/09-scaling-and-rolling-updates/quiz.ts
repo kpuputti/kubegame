@@ -172,7 +172,7 @@ export const quiz: QuizDef = {
           text: "It's still there with 0 replicas, so a rollback can scale it up again",
           correct: true,
           explanation:
-            'Right. The Deployment keeps old ReplicaSets, scaled to 0, as its revision history. `kubectl rollout undo` scales one back up.',
+            'Right. The Deployment keeps old ReplicaSets, scaled to 0, as its revision history. `kubectl rollout undo` makes one current again, and the Deployment scales it back up.',
         },
         {
           id: 'deleted',

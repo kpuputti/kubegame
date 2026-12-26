@@ -62,6 +62,25 @@ it('rollout status only counts when it runs after the last change to sprout-api'
   expect(after.solved).toBe(true);
 });
 
+it('read-only commands after rollout status keep the status goal; --to-revision=1 recovers from shipping 2.0 first', () => {
+  const s = status([
+    ...puzzle.solution,
+    'kubectl rollout history deployment/sprout-api',
+    'kubectl describe deployment sprout-api',
+    'kubectl get rs',
+  ]);
+  expect(s.solved).toBe(true);
+  const recovered = status([
+    'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0',
+    'kubectl rollout undo deployment/sprout-api --to-revision=1',
+    'kubectl scale deployment sprout-api --replicas=5',
+    'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0',
+    'kubectl rollout status deployment/sprout-api',
+    '@wait 5',
+  ]);
+  expect(recovered.solved).toBe(true);
+});
+
 it('undo after shipping 2.0 goes back to the broken release', () => {
   const s = status([
     'kubectl scale deployment sprout-api --replicas=5',
