@@ -144,11 +144,11 @@ e9eeb56aca1d: Already exists
 
 ## DockerView 1
 
-Images: node:24-alpine (1 layer blocks), sprout-api:1.0 (5 layer blocks: 4 new). Containers: none.
+Images: node:24-alpine (1 layer block), sprout-api:1.0 (5 layer blocks: 4 new). Containers: none.
 
 ## DockerView 2
 
-Images: node:24-alpine (1 layer blocks), sprout-api:1.0 (5 layer blocks: 4 new), sprout-api:1.1 (5 layer blocks: 1 new, 3 cached). Containers: none.
+Images: node:24-alpine (1 layer block), sprout-api:1.0 (5 layer blocks: 4 new), sprout-api:1.1 (5 layer blocks: 1 new, 3 cached). Containers: none.
 
 ## Puzzle start state
 

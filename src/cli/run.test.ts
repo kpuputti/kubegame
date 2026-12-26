@@ -110,7 +110,7 @@ describe('builtins', () => {
     const noDocker = runCommand('curl localhost:8080', ctx());
     expect(noDocker.exitCode).toBe(7);
     expect(text(noDocker, 'err')).toBe(
-      "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server",
+      'curl: (7) Failed to connect to localhost port 8080 after 0 ms: Could not connect to server',
     );
     let state = enableDocker(createState({ seed: 'curl' }), { pulled: ['nginx:1.27'] });
     state = runCommand('docker run -d -p 8080:80 nginx:1.27', { state }).state;

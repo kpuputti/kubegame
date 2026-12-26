@@ -2,7 +2,8 @@ import { enableDocker, type DockerOptions } from '../../sim/docker/setup';
 import { createState } from '../../sim/state';
 import { advance } from '../../sim/tick';
 import type { SimState } from '../../sim/types';
-import { appFiles } from '../golden/fixtures';
+import { appFiles, realFixture } from '../golden/fixtures';
+import { parseFixture } from '../golden/normalize';
 import { tokenize } from '../tokenize';
 import { curlDocker, parseLocalUrl } from './curl';
 import { splitRunArgs } from './commands/run';
@@ -339,7 +340,7 @@ describe('curl helper', () => {
   it("resolves the machine's own host name", () => {
     let state = enableDocker(createState({ seed: 'h' }), { hostname: 'pebble' });
     expect(curlDocker(state, 'http://pebble:8080').output[0]?.text).toBe(
-      "curl: (7) Failed to connect to pebble port 8080 after 0 ms: Couldn't connect to server",
+      'curl: (7) Failed to connect to pebble port 8080 after 0 ms: Could not connect to server',
     );
     state = enableDocker(createState({ seed: 'h' }));
     expect(curlDocker(state, 'http://pebble:8080').output[0]?.text).toBe(
@@ -347,10 +348,16 @@ describe('curl helper', () => {
     );
   });
 
+  it('a refused connection reads like curl 8.10+ (fixtures/real/docker/curl-refused.txt)', () => {
+    const [real] = parseFixture(realFixture('docker/curl-refused'));
+    const t = new Term();
+    expect(curlDocker(t.state, 'http://localhost:9').output[0]?.text).toBe(real!.output.trim());
+  });
+
   it('prints curl errors', () => {
     const t = new Term();
     expect(t.curl('localhost:9')).toBe(
-      "curl: (7) Failed to connect to localhost port 9 after 0 ms: Couldn't connect to server",
+      'curl: (7) Failed to connect to localhost port 9 after 0 ms: Could not connect to server',
     );
     expect(t.curl('https://example.com/x')).toBe('curl: (6) Could not resolve host: example.com');
     t.sh('docker run -d -p 8081:9999 nginx:1.27');

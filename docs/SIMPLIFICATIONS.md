@@ -226,7 +226,10 @@ with). *Noticeable* marks items a learner could see.
 - **HTTP.** Real: full HTTP. Sim: GET-style requests from `curl` to
   published ports. nginx serves files from the image's html directory with
   its real 404 page; the page body uses LF line endings in the terminal
-  while the access log counts the CRLF bytes nginx really sends.
+  while the access log counts the CRLF bytes nginx really sends. `curl`
+  errors follow curl 8.10 and later ("Could not connect to server";
+  `fixtures/real/docker/curl-refused.txt`); curl 8.5 and older say
+  "Couldn't connect to server". *Not noticeable.*
 - **Logs.** Real: stdout and stderr streams with timestamps. Sim: the same
   split, timestamps on the sim clock. `docker logs -f` prints what is
   there and returns. *Noticeable* for `-f`.

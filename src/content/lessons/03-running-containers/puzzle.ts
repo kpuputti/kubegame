@@ -13,7 +13,7 @@ export const puzzle: PuzzleDef = {
   brief:
     'This terminal is Pebble. Theo started `api` and `web` an hour ago, but nobody can reach the API and the web container stopped. ' +
     `Run sprout-api (\`${API_IMAGE}\`) as \`api\` with its port 8080 on Pebble's port 8080, and sprout-web (\`${WEB_IMAGE}\`) as \`web\` with its port 3000 on Pebble's port 80 and \`API_URL\` set to \`${PEBBLE_API_URL}\`. ` +
-    'Leave no broken containers behind, then load the page with `curl http://localhost`.',
+    "Remove Theo's old containers, so `docker ps -a` lists only your new `api` and `web`. Both ports must be reachable from other machines in the office. Then load the page with `curl http://localhost`.",
   setup: () => {
     const machine = dockerMachine(3, undefined, {
       apps: true,
@@ -32,7 +32,7 @@ export const puzzle: PuzzleDef = {
   goals: [
     {
       id: 'api',
-      label: 'api runs sprout-api:1.1 and answers on Pebble’s port 8080',
+      label: 'api runs sprout-api:1.1, reachable from the office network on Pebble’s port 8080',
       check: ({ state }) => {
         const c = container(state, 'api');
         return from(c, API_IMAGE) && running(c) && publishesToNetwork(c, 8080, 8080);
@@ -40,7 +40,7 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'web',
-      label: `web runs sprout-web:1.0 on Pebble’s port 80, with API_URL=${PEBBLE_API_URL}`,
+      label: `web runs sprout-web:1.0, reachable from the office network on Pebble’s port 80, with API_URL=${PEBBLE_API_URL}`,
       check: ({ state }) => {
         const c = container(state, 'web');
         return (
@@ -63,15 +63,22 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'page',
-      label: 'curl http://localhost returned the Sproutwise page',
-      check: ({ history }) =>
-        history.some(
-          (h) =>
+      label: 'curl http://localhost returned the page from your new web container',
+      check: ({ history }) => {
+        // The curl must come after the command that started the current web container.
+        const started = history.findLastIndex(
+          (h) => h.exitCode === 0 && /^docker\s+(container\s+)?run\s.*--name[= ]web(\s|$)/.test(h.command),
+        );
+        return history.some(
+          (h, i) =>
+            i > started &&
+            started >= 0 &&
             h.exitCode === 0 &&
-            /^curl(\s+-\S+)*\s+(https?:\/\/)?(localhost|127\.0\.0\.1)(:80)?(\/\S*)?(\s+-\S+)*\s*$/.test(
+            /^curl(\s+-\S+)*\s+(https?:\/\/)?(localhost|127\.0\.0\.1|pebble)(:80)?(\/\S*)?(\s+-\S+)*\s*$/.test(
               h.command,
             ),
-        ),
+        );
+      },
     },
   ],
   hints: [

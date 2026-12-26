@@ -1,4 +1,5 @@
 import { container, envOf, running } from '../../../lessons/goals';
+import { runLines } from '../../../lessons/scenario';
 import type { QuizDef } from '../../../lessons/types';
 import { API_IMAGE, PEBBLE_API_URL, WEB_IMAGE, dockerMachine } from '../../world';
 
@@ -69,41 +70,46 @@ export const quiz: QuizDef = {
       ],
     },
     {
-      id: 'crash-ps',
+      id: 'conflict',
       kind: 'predict',
-      prompt: `\`docker run -d --name web -p 80:3000 ${WEB_IMAGE}\` printed a container ID, but the app needs \`API_URL\` and it isn't set. What does \`docker ps\` show a few seconds later?`,
+      prompt: `\`web\` stopped with \`Exited (1)\` because \`API_URL\` was missing. You run the same command again, now with \`-e API_URL=${PEBBLE_API_URL}\`. What happens?`,
       stepRef: 'crash',
-      setup: () => pebble(33),
-      run: [`docker run -d --name web -p 80:3000 ${WEB_IMAGE}`],
+      setup: () =>
+        runLines(pebble(33), [`docker run -d --name web -p 80:3000 ${WEB_IMAGE}`, '@wait 3']).state,
+      run: [`docker run -d --name web -p 80:3000 -e API_URL=${PEBBLE_API_URL} ${WEB_IMAGE}`],
       seconds: 3,
+      expectsError: true,
       options: [
         {
-          id: 'gone',
-          text: '`web` isn’t listed: it already stopped (`docker ps -a` shows `Exited (1)`)',
+          id: 'conflict',
+          text: 'It fails with `Conflict`: the stopped `web` still holds the name, so run `docker rm web` first',
           correct: true,
           explanation:
-            'Right. The ID only means Docker started the container. The app exited with an error a moment later, and `docker ps` lists only running containers.',
+            'Right. A stopped container still exists and keeps its name until you remove it with `docker rm`.',
         },
         {
-          id: 'up',
-          text: '`web` is listed as `Up`, because `docker run` succeeded',
+          id: 'new',
+          text: 'A new `web` starts and takes the place of the stopped one',
           explanation:
-            '`docker run -d` succeeds as soon as the container starts. Whether the app keeps running is up to the app.',
+            'Docker never removes a container for you. The stopped `web` keeps its name, so the new one is refused.',
         },
         {
-          id: 'retrying',
-          text: '`web` is listed as `Restarting`, while Docker waits for API_URL',
+          id: 'restart',
+          text: 'Docker starts the stopped `web` again, now with `API_URL` set',
           explanation:
-            'Docker doesn’t restart containers unless you set a restart policy, and it can’t supply a missing variable.',
+            'A container’s environment variables are set when it’s created and can’t be changed. `docker run` always creates a new container.',
         },
       ],
-      outcome: (state) => (running(container(state, 'web')) ? 'up' : 'gone'),
+      outcome: (state) => {
+        const web = container(state, 'web');
+        return running(web) && envOf(web, 'API_URL') === PEBBLE_API_URL ? 'new' : 'conflict';
+      },
     },
     {
       id: 'fix-env',
       kind: 'fix',
       mode: 'command',
-      prompt: `This command starts sprout-web, but the container stops at once and its logs say \`error: API_URL is not set\`. Fix the command so the app runs with \`API_URL\` set to \`${PEBBLE_API_URL}\`.`,
+      prompt: `On a fresh machine, this command starts sprout-web, but the container stops at once and its logs say \`error: API_URL is not set\`. Fix the command so the app runs with \`API_URL\` set to \`${PEBBLE_API_URL}\`.`,
       stepRef: 'crash',
       setup: () => pebble(34),
       initial: `docker run -d --name web -p 80:3000 ${WEB_IMAGE}`,

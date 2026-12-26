@@ -156,7 +156,7 @@ function curl(args: string[], context: CommandContext): CommandResult {
   const local = parseLocalUrl(url, state.docker?.hostname);
   if (local && (!state.docker || context.enabled?.docker === false)) {
     // Nothing listens on the learner's machine when there is no Docker host in the lesson.
-    const text = `curl: (7) Failed to connect to ${local.host} port ${local.port} after 0 ms: Couldn't connect to server`;
+    const text = `curl: (7) Failed to connect to ${local.host} port ${local.port} after 0 ms: Could not connect to server`;
     return result(state, [{ stream: 'err', text }], 7);
   }
   return curlDocker(state, url);

@@ -1,13 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import {
-  answerChoice,
-  answerPredict,
-  collectErrors,
-  playQuiz,
-  seedDone,
-  terminalOutput,
-  typeCommand,
-} from './helpers';
+import { expect, test } from '@playwright/test';
+import { LESSON_03 } from './flows';
+import { collectErrors, playQuiz, seedDone, terminalOutput, typeCommand } from './helpers';
 
 // Lesson 3 (Running containers): steps, the Pebble puzzle by typing, the quiz.
 // Screenshots go to test-results/lesson-03.
@@ -16,26 +9,7 @@ const SHOTS = 'test-results/lesson-03';
 const API = 'registry.sproutwise.example/sprout-api:1.1';
 const WEB = 'registry.sproutwise.example/sprout-web:1.0';
 
-async function answer(page: Page, prompt: string, correct: boolean) {
-  if (prompt.includes('What does curl http://localhost:8080')) {
-    await answerPredict(page, correct ? 'It fails' : 'random port');
-  } else if (prompt.includes('-p 8081:3000')) {
-    await answerChoice(page, correct ? "machine's port 8081" : 'On both');
-  } else if (prompt.includes('What does docker ps show')) {
-    await answerPredict(page, correct ? 'already stopped' : 'Restarting');
-  } else if (prompt.includes('Fix the command')) {
-    if (correct) {
-      await page
-        .getByRole('textbox', { name: 'Command' })
-        .fill(`docker run -d --name web -p 80:3000 -e API_URL=http://pebble:8080 ${WEB}`);
-    }
-    await page.getByRole('button', { name: 'Run and check' }).click();
-  } else if (prompt.includes('power supply fails')) {
-    await answerChoice(page, correct ? 'They stop with Pebble' : 'Docker moves them');
-  } else {
-    throw new Error(`unknown question: ${prompt}`);
-  }
-}
+const answer = LESSON_03.answer;
 
 test('lesson 3: story → steps → Pebble puzzle by typing → quiz (fail, retry, pass)', async ({ page }) => {
   test.setTimeout(150_000);
@@ -84,7 +58,7 @@ test('lesson 3: story → steps → Pebble puzzle by typing → quiz (fail, retr
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('button', { name: 'Quiz', exact: true }).click();
 
-  await playQuiz(page, 5, (prompt, correct) => answer(page, prompt, correct), {
+  await playQuiz(page, LESSON_03.quizTotal, (prompt, correct) => answer(page, prompt, correct), {
     failFirst: true,
     onWrong: () => page.screenshot({ path: `${SHOTS}/5-wrong.png` }).then(() => undefined),
   });

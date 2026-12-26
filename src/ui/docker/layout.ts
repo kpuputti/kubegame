@@ -135,7 +135,8 @@ export function dockerSummary(model: DockerModel): string {
             .map((k) => [k, i.blocks.filter((b) => b.kind === k).length] as const)
             .filter(([, n]) => n > 0)
             .map(([k, n]) => `${n} ${k}`);
-          return `${i.name} (${i.blocks.length} layer blocks${counts.length ? `: ${counts.join(', ')}` : ''})`;
+          const n = i.blocks.length;
+          return `${i.name} (${n} layer block${n === 1 ? '' : 's'}${counts.length ? `: ${counts.join(', ')}` : ''})`;
         })
         .join(', ')
     : 'none';

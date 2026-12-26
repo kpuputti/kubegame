@@ -17,20 +17,19 @@ listening on port 8080
 $ docker run -d --name api registry.sproutwise.example/sprout-api:1.1
 a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
 $ curl http://localhost:8080
-curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server
-$ docker stop api
-api
-$ docker rm api
-api
+curl: (7) Failed to connect to localhost port 8080 after 0 ms: Could not connect to server
+
+## Transcript 3
+
 $ docker run -d --name api -p 8080:8080 registry.sproutwise.example/sprout-api:1.1
-03848663029f5f50b42a8a636793b67ac14f2bdf85dd98163e14e2680393a659
+a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
 $ docker ps
 CONTAINER ID   IMAGE                                        COMMAND                  CREATED                  STATUS                  PORTS                                         NAMES
-03848663029f   registry.sproutwise.example/sprout-api:1.1   "docker-entrypoint.s…"   Less than a second ago   Up Less than a second   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp   api
+a9fa6c9c0a4b   registry.sproutwise.example/sprout-api:1.1   "docker-entrypoint.s…"   Less than a second ago   Up Less than a second   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp   api
 $ curl http://localhost:8080
 {"status":"ok","plants":3}
 
-## Transcript 3
+## Transcript 4
 
 $ docker run -d --name web -p 80:3000 registry.sproutwise.example/sprout-web:1.0
 a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
@@ -43,7 +42,7 @@ a9fa6c9c0a4b   registry.sproutwise.example/sprout-web:1.0   "docker-entrypoint.s
 $ docker logs web
 error: API_URL is not set. Set it to the address of sprout-api.
 
-## Transcript 4
+## Transcript 5
 
 $ docker run -d --name web -p 80:3000 registry.sproutwise.example/sprout-web:1.0
 a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
@@ -63,9 +62,23 @@ listening on port 3000
 $ curl http://localhost
 <!doctype html><title>Sproutwise</title><h1>Your plants</h1><script src="/config.js"></script>
 
+## Transcript 6
+
+$ docker run -d --name api registry.sproutwise.example/sprout-api:1.1
+a9fa6c9c0a4b94168efa7c9cb16ff9c082ac69dae84c4d996badf47ec5c762e6
+$ docker rm api
+Error response from daemon: cannot remove container "api": container is running: stop the container before removing or force remove
+$ docker stop api
+api
+$ docker ps -a
+CONTAINER ID   IMAGE                                        COMMAND                  CREATED          STATUS                                PORTS     NAMES
+a9fa6c9c0a4b   registry.sproutwise.example/sprout-api:1.1   "docker-entrypoint.s…"   10 seconds ago   Exited (137) Less than a second ago             api
+$ docker rm api
+api
+
 ## DockerView 1
 
-Images: registry.sproutwise.example/sprout-api:1.1 (1 layer blocks), registry.sproutwise.example/sprout-web:1.0 (1 layer blocks). Containers: api running on 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, web running on 0.0.0.0:80->3000/tcp, [::]:80->3000/tcp.
+Images: registry.sproutwise.example/sprout-api:1.1 (1 layer block), registry.sproutwise.example/sprout-web:1.0 (1 layer block). Containers: api running on 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, web running on 0.0.0.0:80->3000/tcp, [::]:80->3000/tcp.
 
 ## Puzzle start state
 
@@ -83,6 +96,6 @@ listening on port 8080
 ## Quiz outcomes
 
 no-publish: the simulation ends with option "refused"
-crash-ps: the simulation ends with option "gone"
+conflict: the simulation ends with option "conflict"
 fix-env: the starting command prints:
 23a40d35fa39208c2719602baff21d97c66970d41099a1411ab66195cd03d9fb

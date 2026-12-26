@@ -47,7 +47,7 @@ export function curlDocker(state: SimState, url: string): CommandResult {
       [
         {
           stream: 'err',
-          text: `curl: (7) Failed to connect to ${target.host} port ${target.port} after 0 ms: Couldn't connect to server`,
+          text: `curl: (7) Failed to connect to ${target.host} port ${target.port} after 0 ms: Could not connect to server`,
         },
       ],
       7,

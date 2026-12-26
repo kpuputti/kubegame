@@ -174,8 +174,8 @@ export const LESSON_03: LessonFlow = {
       await answerPredict(page, correct ? 'It fails' : 'random port');
     } else if (prompt.includes('-p 8081:3000')) {
       await answerChoice(page, correct ? "machine's port 8081" : 'On both');
-    } else if (prompt.includes('What does docker ps show')) {
-      await answerPredict(page, correct ? 'already stopped' : 'Restarting');
+    } else if (prompt.includes('You run the same command again')) {
+      await answerPredict(page, correct ? 'It fails with Conflict' : 'A new web starts');
     } else if (prompt.includes('Fix the command')) {
       if (correct) {
         await page

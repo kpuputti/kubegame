@@ -39,7 +39,7 @@ CONTAINER ID   IMAGE          COMMAND         CREATED                  STATUS   
 
 ## DockerView 1
 
-Images: busybox:1.37 (1 layer blocks). Containers: admiring_williams exited (0), second exited (0).
+Images: busybox:1.37 (1 layer block). Containers: admiring_williams exited (0), second exited (0).
 
 ## Puzzle start state
 
