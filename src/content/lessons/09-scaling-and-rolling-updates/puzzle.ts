@@ -96,20 +96,31 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'status',
-      label: 'You watched a rollout finish with kubectl rollout status',
-      check: (ctx) =>
-        ctx.history.some(
+      label:
+        'After your last change to sprout-api, you watched its rollout finish with kubectl rollout status',
+      check: (ctx) => {
+        const changedAt = ctx.history.findLastIndex(
           (h) =>
+            h.exitCode === 0 &&
+            h.calls.some(
+              (c) =>
+                c.verb !== 'get' && c.verb !== 'list' && c.kind === 'Deployment' && c.name === 'sprout-api',
+            ),
+        );
+        return ctx.history.some(
+          (h, i) =>
+            i > changedAt &&
             h.exitCode === 0 &&
             /^kubectl\s+rollout\s+status\b/.test(h.command) &&
             h.output.includes('successfully rolled out'),
-        ),
+        );
+      },
     },
   ],
   rules: [keepServing],
   hints: [
-    'Start with `kubectl get pods` and `kubectl rollout history deployment/sprout-api`. Which image is the new Pod trying to pull? `kubectl describe pod` on it shows the error. (On a stuck rollout, `kubectl rollout status` waits 10 minutes unless you add `--timeout=30s`.)',
-    'Three separate changes, in this order: `kubectl rollout undo` takes sprout-api back to the previous revision, 1.1 (undo always goes one revision back, so do it first). `kubectl scale` sets the number of Pods, and `kubectl set image` ships 2.0 (the container is called `sprout-api`). Then `kubectl rollout status` waits for the rollout.',
+    'Start with `kubectl get pods` and `kubectl rollout history deployment/sprout-api`. Which image is the new Pod trying to pull? `kubectl describe pod` on it shows the error. (On a stuck rollout, `kubectl rollout status` waits until the progress deadline, 10 minutes without progress, unless you add `--timeout=30s`.)',
+    'Three separate changes, in this order: `kubectl rollout undo` takes sprout-api back to the previous revision, 1.1. Plain undo goes one revision back: if you shipped 2.0 first, undo would bring back the broken v2.0, so undo first. `kubectl scale` sets the number of Pods, and `kubectl set image` ships 2.0 (the container is called `sprout-api`). Then `kubectl rollout status` waits for the rollout.',
     'Run `kubectl rollout undo deployment/sprout-api`, then `kubectl scale deployment sprout-api --replicas=5`, then ' +
       `\`kubectl set image deployment/sprout-api sprout-api=${GOOD}\`, and finally \`kubectl rollout status deployment/sprout-api\`.`,
   ],

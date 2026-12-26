@@ -54,3 +54,35 @@ which the deployment golden scenarios cover.
 | 17 | minor | Stop-signal back-reference. | "ignores the request to stop (lessons 3 and 4)". |
 
 A critical and majors were found, so round 2 runs.
+
+## Round 2 (2026-12-26)
+
+### Technical reviewer: 0 critical, 0 major, 6 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | The 10 minutes count from the last progress, not from running the command. | Hint 1: "waits until the progress deadline, 10 minutes without progress". |
+| 2 | minor | "A stuck rollout stays stuck": Kubernetes keeps retrying. | "stays stuck until its cause goes away. Kubernetes keeps retrying … but it never rolls back by itself." |
+| 3 | minor | With `maxSurge: 0` the replacement Pod is a second younger than the old Pod's deletion; real controllers do both within milliseconds. | Sim fix: `settleControllers` runs the workload chain twice, so the new ReplicaSet's Pod is created in the same settle. Regression test in `workloads.test.ts`. |
+| 4 | minor | Hint 2: "undo always goes one revision back" vs `--to-revision`. | "Plain undo goes one revision back: if you shipped 2.0 first, undo would bring back the broken v2.0, so undo first." |
+| 5 | minor | "Scales it back up (here it still had all 3 Pods)" contradicts itself. | "that ReplicaSet becomes the current one again. Usually the Deployment then scales it back up. Here it never lost its 3 Pods…" |
+| 6 | minor | `four-four`: the API refuses both set to 0, not values that round to 0. | "would need maxSurge and maxUnavailable both set to 0, which the API server refuses". |
+
+### Learner reviewer: 0 critical, 1 major, 11 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | "1 old replicas are pending termination" next to three `Terminating` Pods looks contradictory. | Explained: it counts old Pods not yet removed; Terminating Pods are no longer counted. |
+| 2 | minor | "Scales it back up" contradiction. | See technical 5. |
+| 3 | minor | Rounding steps not shown. | Table has a "25% of replicas" column. |
+| 4 | minor | The puzzle uses 5 replicas; the table jumps from 4 to 10. | Row for 5 (1.25 → 2 and 1: at most 7, at least 4). |
+| 5 | minor | The status goal passes on the instant `rollout status` after undo. | Goal counts only a `rollout status` after the last change to sprout-api; label says so; test. |
+| 6 | minor | Hint 2 hides the undo trap. | See technical 4. |
+| 7 | minor | Old ReplicaSets aren't kept forever. | "keeps the 10 most recent old ReplicaSets unless you set `revisionHistoryLimit`". |
+| 8 | minor | "Both answering requests… cope with that" is vague, and Services come in lesson 10. | "requests are spread across all of them (lesson 10 shows how)", with a concrete example. |
+| 9 | minor | Scale-down "more of them" is ambiguous. | "nodes running more of its Pods (which keeps the rest spread out)". |
+| 10 | minor | Where `minReadySeconds` lives. | "a field in the Deployment's `spec`". |
+| 11 | minor | `containers[].name` notation. | "the `name:` under `containers:` in the Pod template". |
+| 12 | minor | Pebble watching people; STORY beat says "a release with a bug". | Pebble: `office playlist: paused by rosa. reason: "SIGNUPS!!!"`; STORY.md beat 9 says "a typo in its image tag". |
+
+A major was found, so round 3 runs.

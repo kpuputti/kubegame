@@ -50,15 +50,20 @@ export function tick(prev: SimState): TickResult {
  */
 export function settleControllers(state: SimState): SimEvent[] {
   const before = state.log.length;
-  runGarbageCollector(state);
-  runDeploymentController(state);
-  runReplicaSetController(state);
-  runGarbageCollector(state);
-  runScheduler(state);
-  acknowledgeNewPods(state);
-  runEndpointsController(state);
-  runReplicaSetController(state);
-  runDeploymentController(state);
+  // Two passes: a Deployment that may only scale its new ReplicaSet up once
+  // the old one has scaled down (maxSurge 0) does so in the second pass, as
+  // the real controller does milliseconds later.
+  for (let pass = 0; pass < 2; pass++) {
+    runGarbageCollector(state);
+    runDeploymentController(state);
+    runReplicaSetController(state);
+    runGarbageCollector(state);
+    runScheduler(state);
+    acknowledgeNewPods(state);
+    runEndpointsController(state);
+    runReplicaSetController(state);
+    runDeploymentController(state);
+  }
   // The log is capped, so count from the end.
   const added = Math.max(0, state.log.length - before);
   return added ? state.log.slice(-added) : [];

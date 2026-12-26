@@ -6,7 +6,7 @@ import { killNode, restoreNode } from './faults';
 import { createState } from './state';
 import { getObject, listObjects } from './store';
 import { applyManifest, deploymentManifest, pods, runningPods, serviceManifest } from './testing';
-import { advance, advanceUntil } from './tick';
+import { advance, advanceUntil, settleControllers } from './tick';
 import type { SimState } from './types';
 
 const fresh = () => createState({ seed: 'workloads' });
@@ -222,6 +222,22 @@ describe('deployments', () => {
         'NewReplicaSetAvailable',
       ]);
     }
+  });
+
+  test('with maxSurge 0, the replacement Pod is created in the same settle that deletes an old Pod', () => {
+    let state = settle(
+      applyManifest(
+        fresh(),
+        deploymentManifest('web', {
+          extra: { strategy: { type: 'RollingUpdate', rollingUpdate: { maxSurge: 0, maxUnavailable: 1 } } },
+        }),
+      ).state,
+    );
+    state = setImage(state, 'nginx:1.28');
+    settleControllers(state);
+    const all = listObjects(state, 'Pod');
+    expect(all.filter((p) => p.metadata.deletionTimestamp)).toHaveLength(1);
+    expect(all.filter((p) => p.spec.containers[0]?.image === 'nginx:1.28')).toHaveLength(1);
   });
 
   test('scaling during a stuck rollout is proportional (kubernetes.io Deployment docs example)', () => {

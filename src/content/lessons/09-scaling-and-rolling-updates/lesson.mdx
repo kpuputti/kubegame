@@ -1,7 +1,7 @@
 <Story>
   <Line who="rosa">A gardening newsletter just wrote about us! Signups are pouring in!</Line>
   <Line who="theo">Three sprout-api Pods won't keep up with this. And 2.0, with plant photos, is ready to ship today.</Line>
-  <Line who="pebble">office playlist: paused. everyone is watching the signup counter</Line>
+  <Line who="pebble">office playlist: paused by rosa. reason: "SIGNUPS!!!"</Line>
   <Line who="kit">More copies first, then the new version, without taking the API down. And if a release goes wrong, we go back.</Line>
 </Story>
 
@@ -26,7 +26,7 @@
 
 `kubectl scale` changes one field, the Deployment's `replicas`. The Deployment passes the new number to its ReplicaSet, and the ReplicaSet creates two Pods from its template. The three running Pods aren't touched, and there's no new ReplicaSet: the Pod template didn't change, so the same one carries on.
 
-Scaling down works the same way. The ReplicaSet picks which Pods to delete: Pods that aren't ready yet go first; among the rest it prefers Pods on nodes that have more of them, then the newest:
+Scaling down works the same way. The ReplicaSet picks which Pods to delete: Pods that aren't ready yet go first; among the rest it prefers Pods on nodes running more of its Pods (which keeps the rest spread out), then the newest:
 
 <Transcript
   seed={9}
@@ -70,9 +70,9 @@ Scaling doesn't change the Pod template. Changing the image does, and that start
   caption="A new ReplicaSet starts 2.0 Pods one at a time while the old one is scaled down to 0. The old Pods are still stopping at the end."
 />
 
-In `sprout-api=registry.sproutwise.example/sprout-api:2.0`, the part before `=` is the container's name from the Pod template (`containers[].name`), and the part after it is the new image. (`deployment/sprout-api` and `deployment sprout-api` mean the same thing; most commands take either.)
+In `sprout-api=registry.sproutwise.example/sprout-api:2.0`, the part before `=` is the container's name (the `name:` under `containers:` in the Pod template), and the part after it is the new image. (`deployment/sprout-api` and `deployment sprout-api` mean the same thing; most commands take either.)
 
-What counts as **ready**? Kubernetes can run a check of your own, a readiness probe, before it counts a Pod as ready. Probes are beyond this course. Without one, as here, a Pod counts as ready as soon as its container is running. A Pod that has been ready for `minReadySeconds` (0 unless you set it) counts as **available**: that's the AVAILABLE column of `kubectl get deployment`.
+What counts as **ready**? Kubernetes can run a check of your own, a readiness probe, before it counts a Pod as ready. Probes are beyond this course. Without one, as here, a Pod counts as ready as soon as its container is running. A Pod that has been ready for `minReadySeconds` (a field in the Deployment's `spec`, 0 unless you set it) counts as **available**: that's the AVAILABLE column of `kubectl get deployment`.
 
 Here's what the Deployment did:
 
@@ -80,11 +80,11 @@ Here's what the Deployment did:
 2. It scaled the new ReplicaSet up by one. Only once that new Pod was available did it scale the old ReplicaSet down by one.
 3. It repeated that until the new ReplicaSet had 3 Pods and the old one 0.
 
-So there were always at least three available Pods. For a while, some run 1.1 and some 2.0, both answering requests: a new version has to cope with that.
+So there were always at least three available Pods. For a while, some Pods run 1.1 and some 2.0, and requests are spread across all of them (lesson 10 shows how). So the two versions must work side by side: a page loaded from a 2.0 Pod might send its next request to a 1.1 Pod.
 
-`kubectl rollout status` waits while the rollout runs and prints its progress. "Old replicas are pending termination" means the old ReplicaSet still has Pods to remove. It returns as soon as every Pod is updated and available, and the old Pods are on their way out: the last `get pods` still shows them `Terminating` for up to 30 seconds, because sprout-api ignores the request to stop (lessons 3 and 4).
+`kubectl rollout status` waits while the rollout runs and prints its progress. "1 old replicas are pending termination" counts old Pods the Deployment hasn't removed yet. A Pod that is already `Terminating` is on its way out and no longer counted, so the count reaches 0 while old Pods are still stopping. `rollout status` returns once every Pod is updated and available and no old Pods are left to remove. The last `get pods` still shows the old Pods `Terminating` for up to 30 seconds, because sprout-api ignores the request to stop (lessons 3 and 4).
 
-The old ReplicaSet isn't deleted. It stays at 0 replicas, keeping its Pod template, so you can go back to it (step 4).
+The old ReplicaSet isn't deleted. It stays at 0 replicas, keeping its Pod template, so you can go back to it (step 4). A Deployment keeps the 10 most recent old ReplicaSets unless you set `revisionHistoryLimit`.
 
 </Step>
 
@@ -105,11 +105,12 @@ strategy:
 
 Both can also be plain numbers, like `maxSurge: 1`. For a few sizes, the defaults work out as:
 
-| replicas | maxSurge (25%, up) | maxUnavailable (25%, down) | during the update |
-| --- | --- | --- | --- |
-| 3 | 1 | 0 | at most 4 Pods, never fewer than 3 available |
-| 4 | 1 | 1 | at most 5 Pods, at least 3 available |
-| 10 | 3 | 2 | at most 13 Pods, at least 8 available |
+| replicas | 25% of replicas | maxSurge (rounded up) | maxUnavailable (rounded down) | during the update |
+| --- | --- | --- | --- | --- |
+| 3 | 0.75 | 1 | 0 | at most 4 Pods, never fewer than 3 available |
+| 4 | 1 | 1 | 1 | at most 5 Pods, at least 3 available |
+| 5 | 1.25 | 2 | 1 | at most 7 Pods, at least 4 available |
+| 10 | 2.5 | 3 | 2 | at most 13 Pods, at least 8 available |
 
 Pods that are already `Terminating` don't count toward these limits, so `kubectl get pods` can briefly list more Pods than the table says.
 
@@ -158,7 +159,7 @@ A release can go wrong. Here someone ships `sprout-api:v2.0`, but the registry's
 
 The new Pod can't pull its image (lesson 6), so it never becomes ready. With 3 replicas `maxUnavailable` is 0, so the Deployment won't remove an old Pod until a new one is available, and all three 1.1 Pods keep running. The bad release is stuck, but the API is still up. In `get deployment`, UP-TO-DATE 1 means one Pod has the new template; AVAILABLE 3 counts the old ones still serving.
 
-Left alone, a stuck rollout stays stuck. After 10 minutes without progress, the Deployment's status says so (`ProgressDeadlineExceeded`), but Kubernetes doesn't roll it back by itself. Without `--timeout`, `rollout status` waits for that deadline and then exits with an error.
+A stuck rollout stays stuck until its cause goes away. Kubernetes keeps retrying (if the missing image were pushed, the rollout would carry on), but it never rolls back by itself. After 10 minutes without progress, the Deployment's status says so (`ProgressDeadlineExceeded`). Without `--timeout`, `rollout status` waits for that deadline and then exits with an error.
 
 ### History and undo
 
@@ -181,7 +182,7 @@ Each Pod template the Deployment has had is a <Term>revision</Term>, one per Rep
   caption="Undo puts revision 1's template back. It comes back as revision 3."
 />
 
-- `rollout undo` copies the previous revision's Pod template back into the Deployment. That template already has a ReplicaSet, the old one at 1.1, so the Deployment scales it back up (here it still had all 3 Pods) and scales the broken one down to 0.
+- `rollout undo` copies the previous revision's Pod template back into the Deployment. That template already has a ReplicaSet, the old one at 1.1, so that ReplicaSet becomes the current one again. Usually the Deployment then scales it back up. Here it never lost its 3 Pods, so nothing new starts, and the broken ReplicaSet is scaled down to 0.
 - The restored template gets the next number, 3, and leaves its old number behind: revision 1 is gone from the list. The number lives in the `deployment.kubernetes.io/revision` annotation you saw on the ReplicaSet in lesson 8.
 - `--to-revision` with a number from the history goes back to that revision instead of the previous one.
 - CHANGE-CAUSE is an optional note you can attach to a Deployment; here it stays `<none>`.

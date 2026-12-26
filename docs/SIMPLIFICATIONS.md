@@ -82,7 +82,7 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | ClusterIP allocation | Random within the service CIDR. | Random within 10.96.0.0/16 from the seeded RNG (10.96.0.1 is the `kubernetes` Service). | No |
 | Endpoints ordering | Addresses sorted by IP. | Sorted by IP. | No |
 | `curl` from the course terminal | Your laptop reaches a kind node's IP (172.18.0.x) only from the Docker host; Pod IPs and ClusterIPs aren't routable from outside the cluster, so curl waits for the connect timeout (about 2 minutes on Linux). | The terminal acts as the Docker host: `curl http://NODE-IP:NODEPORT` reaches NodePort Services. A Pod IP or ClusterIP fails at once with the timeout message (`curl: (28) … after 134000 ms`); an unused port on a node fails with "Could not connect" (exit 7). | Lesson 10 |
-| App-to-app calls | The app opens its own HTTP connection to its upstream. | An image can name an env var holding its upstream URL; a request to it fetches that URL through the sim's Service/DNS/Pod-IP lookup and returns the image's error page (HTTP 200) when the upstream can't be reached. Pods called from inside the cluster that return errors give busybox `wget`'s `server returned error` line. | No |
+| App-to-app calls | The app opens its own HTTP connection to its upstream. | An image can name an env var holding its upstream URL; a request to it fetches that URL through the sim's Service/DNS/Pod-IP lookup and returns the image's error page with HTTP 502 when the upstream can't be reached. Pods called from inside the cluster that return errors give busybox `wget`'s `server returned error` line. | No |
 
 ## Docker
 

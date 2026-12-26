@@ -47,6 +47,21 @@ it('applying the 1.1 file with 5 replicas counts as the rollback, and the puzzle
   expect(s.solved).toBe(true);
 });
 
+it('rollout status only counts when it runs after the last change to sprout-api', () => {
+  const lines = [
+    'kubectl rollout undo deployment/sprout-api',
+    'kubectl rollout status deployment/sprout-api',
+    'kubectl scale deployment sprout-api --replicas=5',
+    'kubectl set image deployment/sprout-api sprout-api=registry.sproutwise.example/sprout-api:2.0',
+    '@wait 60',
+  ];
+  const before = status(lines);
+  expect(before.goals.find((g) => g.id === 'status')?.done).toBe(false);
+  expect(before.goals.find((g) => g.id === 'ship')?.done).toBe(true);
+  const after = status([...lines, 'kubectl rollout status deployment/sprout-api']);
+  expect(after.solved).toBe(true);
+});
+
 it('undo after shipping 2.0 goes back to the broken release', () => {
   const s = status([
     'kubectl scale deployment sprout-api --replicas=5',

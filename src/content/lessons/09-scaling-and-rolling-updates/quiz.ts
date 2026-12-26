@@ -91,7 +91,7 @@ export const quiz: QuizDef = {
           id: 'four-four',
           text: 'At most 4 Pods, and at least 4 available',
           explanation:
-            'That would need both to work out to 0, and then the rollout could never make progress, so Kubernetes doesn’t allow it. 25% of 4 is 1 for each.',
+            'That would need maxSurge and maxUnavailable both set to 0, which the API server refuses because the rollout could never make progress. 25% of 4 is 1 for each.',
         },
         {
           id: 'eight-zero',

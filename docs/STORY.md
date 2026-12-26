@@ -66,7 +66,7 @@ You (the learner) are never given lines; characters talk to you.
    see how a Deployment owns it, and move the Pod under a Deployment.
 9. **Scaling and rolling updates**: A gardening newsletter mentions
    Sproutwise and traffic jumps. You scale up, ship v2 without downtime, and
-   roll back a release with a bug.
+   roll back a release with a typo in its image tag.
 10. **Services**: `sprout-web` can't find `sprout-api` because Pod IPs keep
     changing. You add a Service, use its DNS name, and expose the web app
     with a NodePort for an investor demo.
