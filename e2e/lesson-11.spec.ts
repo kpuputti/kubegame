@@ -55,6 +55,13 @@ test('lesson 11: story → steps → puzzle → quiz (fail, retry, pass)', async
   await LESSON_11.solve(page);
   await expect(page.getByRole('dialog', { name: 'Puzzle solved' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('opened the plant list live on air', { exact: false })).toBeVisible();
+  await page.waitForTimeout(600); // let the dialog's entrance animation finish
+  // Regression: the longest win text in the course used to push the dialog past the window at 1280×800.
+  const box = await page.getByRole('dialog', { name: 'Puzzle solved' }).boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await expect(page.getByRole('button', { name: 'Take the quiz' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `${SHOTS}/4-solved.png` });
   await page.getByRole('button', { name: 'Take the quiz' }).click();
 

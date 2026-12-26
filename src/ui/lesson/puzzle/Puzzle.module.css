@@ -335,7 +335,11 @@
 
 .celebrate {
   position: relative;
-  width: min(420px, 90%);
+  width: min(480px, 90%);
+  /* The backdrop covers only the workspace: a long win text scrolls inside the
+     dialog instead of spilling past the window (lesson 11 at 1280×800). */
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
   padding: var(--space-5) var(--space-6);
   text-align: center;
   background: var(--bg-2);
