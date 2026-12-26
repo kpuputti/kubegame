@@ -109,6 +109,7 @@
 }
 
 .block {
+  margin: 0;
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
@@ -254,6 +255,7 @@
 }
 
 .registryList li {
+  margin: 0;
   padding: 2px var(--space-2);
   border-radius: var(--radius-s);
   background: var(--bg-3);

@@ -1,6 +1,7 @@
 // What the Docker host diagram shows, worked out from sim state (pure, tested).
 
 import { portsCell } from '../../cli/docker/format';
+import { imageSizes } from '../../sim/docker/localImages';
 import { humanSize } from '../../sim/docker/units';
 import type { DockerContainer, DockerImage, DockerLayer, DockerState } from '../../sim/docker/types';
 
@@ -26,6 +27,7 @@ export interface ImageView {
   /** "sprout-api:1.0", or "<none>" for an untagged image. */
   name: string;
   otherTags: string[];
+  /** Disk usage, as `docker images` shows it. */
   size: string;
   /** Top (newest) first, like a stack. */
   blocks: LayerBlock[];
@@ -98,7 +100,7 @@ function imageView(image: DockerImage): ImageView {
     shortId: image.id.slice(0, 12),
     name,
     otherTags,
-    size: size(total(image.layers)),
+    size: size(imageSizes(image).diskUsage),
     blocks: imageBlocks(image),
     config: ownLayers.filter((l) => l.empty).map((l) => layerLabel(l.createdBy)),
   };

@@ -1,0 +1,71 @@
+<Story>
+  <Line who="rosa">I promised the gardening club a demo of our watering reminders tomorrow! I ran Theo's script on my laptop and got a wall of red text.</Line>
+  <Line who="theo">It works on my laptop. You probably have the wrong Node.js version, or you didn't install the packages.</Line>
+  <Line who="rosa">I don't know what either of those is.</Line>
+  <Line who="pebble">uptime 412 days. fan: brave</Line>
+  <Line who="kit">Theo's laptop has a lot of things set up that his script quietly depends on. Let's pack those up together with the script, in a container.</Line>
+</Story>
+
+<Step id="process" title="A program needs more than its code">
+
+When you start a program, the operating system creates a <Term>process</Term>: the program running, with its own memory, its open files and network connections, and settings such as environment variables.
+
+Theo's reminder script, `remind.js`, is a few lines of JavaScript. To run as a process it also needs:
+
+- the **Node.js runtime**, the program that runs JavaScript, in a version new enough for the code,
+- the **packages** (libraries) the code uses, installed where Node.js can find them,
+- the **operating system libraries** that Node.js itself needs,
+- any **files and settings** the script reads, such as configuration or environment variables.
+
+On Theo's laptop all of that happens to be in place, because he installed it over the months while writing the code. Rosa's laptop has none of it. "It works on my laptop" means: something the program depends on is on my machine and not on yours.
+
+You could write installation instructions, but machines drift apart: a different version here, a missing library there. It would be better to ship the script **together with** everything it needs.
+
+</Step>
+
+<Step id="container" title="A container brings its own world">
+
+That is what containers do. Two words to learn:
+
+- An <Term>image</Term> is a package with everything a program needs to run: its code, the runtime, the libraries and other files, and settings such as which command to start. It's a read-only template; you can copy it to any machine.
+- A <Term>container</Term> is a process started from an image. It sees the image's files instead of the machine's, has its own view of processes and network, and can't see the rest of the machine unless you allow it.
+
+Here is the first container on a fresh machine. `docker run` starts a container from an image; everything after the image name is the command to run inside it:
+
+<Transcript docker lines={['docker run busybox:1.37 echo hello from a container', 'docker images', 'docker ps', 'docker ps -a']} caption="docker run downloads the image, starts a container, runs the command, and the container stops." />
+
+Step by step:
+
+1. Docker didn't have the image `busybox:1.37` yet, so it downloaded (**pulled**) it from a **registry**, a server that stores images. Without a registry in the name, Docker uses Docker Hub.
+2. It started a container from the image and ran `echo hello from a container` inside it.
+3. `echo` printed its line and finished, so the container stopped.
+
+`docker images` lists the images on this machine. `docker ps` lists the running containers: none. `docker ps -a` lists all containers, including stopped ones. The container is still there, `Exited (0)`: its process ended with exit code 0, which means success. Docker gave it a random name, because we didn't choose one.
+
+### Containers and virtual machines
+
+A virtual machine pretends to be a whole computer and boots a complete operating system, kernel included. A container is just a process: it shares the **kernel** (the core of the operating system) with the machine it runs on. That's why a container starts in a fraction of a second, and why the image doesn't need to include a kernel.
+
+<Callout kind="note">
+Linux containers need a Linux kernel. On macOS and Windows, Docker Desktop runs a small Linux virtual machine in the background, and your containers run inside it.
+</Callout>
+
+</Step>
+
+<Step id="many" title="One image, many containers">
+
+An image can start any number of containers. A container can change files it sees, but the changes stay in that container: the image and the other containers don't see them.
+
+<Transcript docker lines={['docker run busybox:1.37 echo first', 'docker run --name second busybox:1.37 echo second', 'docker ps -a']} caption="Two containers from one image. The second run didn't pull: the image was already here." />
+
+`--name` gives a container a name of your choice. Names must be unique on the machine, and they're handy for the commands in lesson 3.
+
+<DockerView commands={['docker run busybox:1.37 echo first', 'docker run --name second busybox:1.37 echo second']} host="your machine" caption="One image, and two stopped containers made from it." />
+
+Image names have parts. In `busybox:1.37`, `busybox` is the image and `1.37` is the **tag**, which usually means a version. Sproutwise keeps its own images on its team registry, so their names start with the registry's address:
+
+<Command>docker run registry.sproutwise.example/sprout-reminders:1.0</Command>
+
+Lesson 2 shows how to make an image of your own and put it on a registry.
+
+</Step>

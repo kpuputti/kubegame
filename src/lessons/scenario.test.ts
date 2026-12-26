@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { createState } from '../sim/state';
 import { getObject } from '../sim/store';
-import { runLines } from './scenario';
+import { dockerMachine } from '../content/world';
+import { applyFix, runLines } from './scenario';
 
 const POD = `apiVersion: v1
 kind: Pod
@@ -27,4 +28,23 @@ it('runs commands, writes solution files and lets time pass', () => {
 it('reports a missing solution file and failing commands', () => {
   const run = runLines(createState({ seed: 1 }), ['@write nope.yaml', 'kubectl get pod nope']);
   expect(run.failures).toHaveLength(2);
+});
+
+it('applyFix keeps each output chunk on its own line', () => {
+  const { output } = applyFix(
+    {
+      id: 'x',
+      kind: 'fix',
+      mode: 'command',
+      prompt: '',
+      setup: () => dockerMachine(1),
+      initial: '',
+      seconds: 1,
+      check: () => false,
+      reference: '',
+      explanation: '',
+    },
+    'docker run sprout-reminders',
+  );
+  expect(output).toMatch(/locally\ndocker: Error response from daemon/);
 });

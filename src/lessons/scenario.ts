@@ -67,6 +67,6 @@ export function applyFix(q: FixQuestion, answer: string): { ok: boolean; output:
   const line = q.mode === 'yaml' ? `kubectl apply -f ${q.file ?? 'fix.yaml'}` : answer.trim();
   if (q.mode === 'yaml') state = withFile(state, q.file ?? 'fix.yaml', answer);
   const r = runCommand(line, { state });
-  const output = r.output.map((o) => o.text).join('');
+  const output = r.output.map((o) => o.text).join('\n');
   return { ok: q.check(advanceBy(r.state, q.seconds)), output };
 }

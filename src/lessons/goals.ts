@@ -1,6 +1,8 @@
 // Reusable building blocks for puzzle goals and rules. Puzzles compose these
 // instead of poking at sim internals, so goals read like the brief.
 
+import { normaliseRef } from '../sim/docker/refs';
+import type { DockerContainer } from '../sim/docker/types';
 import { isPodReady, isTerminating } from '../sim/kinds/pod';
 import { matchesMap } from '../sim/selectors';
 import { getObject, listObjects } from '../sim/store';
@@ -57,3 +59,20 @@ export const useAManifest: Rule = {
       : undefined;
   },
 };
+
+// ---------------------------------------------------------------- Docker
+
+/** Containers on the Docker machine started from `image` (any way of writing the name). */
+export function containersOf(state: SimState, image: string): DockerContainer[] {
+  const want = normaliseRef(image);
+  return (state.docker?.containers ?? []).filter((c) => normaliseRef(c.image) === want);
+}
+
+export function container(state: SimState, name: string): DockerContainer | undefined {
+  return state.docker?.containers.find((c) => c.name === name);
+}
+
+/** Exited with code 0. */
+export function finishedOk(c: DockerContainer | undefined): boolean {
+  return c?.state === 'exited' && (c.exitCode ?? 0) === 0;
+}

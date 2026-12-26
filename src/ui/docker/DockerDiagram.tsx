@@ -59,7 +59,7 @@ export function DockerDiagram({ state, host = 'Docker host', registry, className
                     ))}
                   </ol>
                   <div className={styles.imageMeta}>
-                    {img.shortId} · {img.size}
+                    {img.shortId} · {img.size} on disk
                   </div>
                 </div>
               ))}
