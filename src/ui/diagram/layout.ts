@@ -58,6 +58,8 @@ export interface ServiceView {
   type: string;
   clusterIP: string;
   ports: string;
+  /** NodePort numbers ("31321"), empty for other types. */
+  nodePorts: string;
   /** UIDs of pods behind the Service that are ready to take requests. */
   endpoints: string[];
   x: number;
@@ -101,6 +103,7 @@ const GROUP_LABEL = 16;
 const SERVICE_W = 184;
 const SERVICE_H = 58;
 const SERVICE_ROW_H = SERVICE_H + 56;
+const NODE_PORT_LINE = 16;
 const PENDING_LABEL = 24;
 const MARGIN = 16;
 const NODE_W = COLS * POD_W + (COLS - 1) * GAP + 2 * NODE_PAD + 2 * GROUP_PAD;
@@ -233,25 +236,31 @@ export function layoutCluster(state: SimState): DiagramModel {
     const nodeRowWidth = Math.min(nodes.length, NODES_PER_ROW) * (NODE_W + NODE_GAP) - NODE_GAP;
     const total = services.length * (SERVICE_W + NODE_GAP) - NODE_GAP;
     let x = MARGIN + Math.max(0, (nodeRowWidth - total) / 2);
+    let extra = 0;
     for (const svc of services) {
       const ep = getObject(state, 'Endpoints', svc.metadata.name, svc.metadata.namespace ?? 'default');
       const endpoints = (ep?.subsets ?? []).flatMap((s) =>
         (s.addresses ?? []).map((a) => a.targetRef?.uid ?? ''),
       );
+      const nodePorts = svc.spec.ports.flatMap((p) => (p.nodePort ? [String(p.nodePort)] : [])).join(',');
+      // A NodePort Service gets one more line for its node port.
+      const h = nodePorts ? SERVICE_H + NODE_PORT_LINE : SERVICE_H;
+      extra = Math.max(extra, h - SERVICE_H);
       serviceViews.push({
         name: svc.metadata.name,
         type: svc.spec.type ?? 'ClusterIP',
         clusterIP: svc.spec.clusterIP ?? '',
-        ports: svc.spec.ports.map((p) => (p.nodePort ? `${p.port}:${p.nodePort}` : String(p.port))).join(','),
+        ports: svc.spec.ports.map((p) => String(p.port)).join(','),
+        nodePorts,
         endpoints: endpoints.filter(Boolean),
         x,
         y,
         w: SERVICE_W,
-        h: SERVICE_H,
+        h,
       });
       x += SERVICE_W + NODE_GAP;
     }
-    y += SERVICE_ROW_H;
+    y += SERVICE_ROW_H + extra;
   }
 
   // Pods no node has taken yet.

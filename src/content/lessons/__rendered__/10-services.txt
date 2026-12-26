@@ -1,0 +1,176 @@
+# What the learner sees (simulator output)
+
+## Transcript 1
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+$ kubectl apply -f sprout-web.yaml
+deployment.apps/sprout-web created
+… 20 seconds later
+$ kubectl get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-6dc6fb7d4c-5fs28   1/1     Running   0          20s   10.244.0.2   node-1   <none>           <none>
+sprout-api-6dc6fb7d4c-6ckkq   1/1     Running   0          20s   10.244.2.2   node-3   <none>           <none>
+sprout-api-6dc6fb7d4c-khm2l   1/1     Running   0          20s   10.244.1.2   node-2   <none>           <none>
+sprout-web-7c945f44b9-w8bl7   1/1     Running   0          20s   10.244.0.3   node-1   <none>           <none>
+$ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://10.244.0.3:3000
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+<h1>Your plants</h1>
+<ul><li>Fern: water today</li><li>Cactus: fine for two weeks</li><li>Basil: water tomorrow</li></ul>
+pod "test" deleted from default namespace
+$ kubectl delete pod sprout-api-6dc6fb7d4c-5fs28
+pod "sprout-api-6dc6fb7d4c-5fs28" deleted from default namespace
+$ kubectl get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-6dc6fb7d4c-6ckkq   1/1     Running   0          54s   10.244.2.2   node-3   <none>           <none>
+sprout-api-6dc6fb7d4c-glvhx   1/1     Running   0          30s   10.244.1.3   node-2   <none>           <none>
+sprout-api-6dc6fb7d4c-khm2l   1/1     Running   0          54s   10.244.1.2   node-2   <none>           <none>
+sprout-web-7c945f44b9-w8bl7   1/1     Running   0          54s   10.244.0.3   node-1   <none>           <none>
+$ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://10.244.0.3:3000
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+wget: server returned error: HTTP/1.1 502 Bad Gateway
+pod "test" deleted from default namespace
+pod default/test terminated (Error)
+
+## Transcript 2
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+… 20 seconds later
+$ kubectl apply -f sprout-api-service.yaml
+service/sprout-api created
+$ kubectl get services
+NAME         TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE
+kubernetes   ClusterIP   10.96.0.1     <none>        443/TCP   5m20s
+sprout-api   ClusterIP   10.96.135.9   <none>        80/TCP    0s
+$ kubectl describe service sprout-api
+Name:                     sprout-api
+Namespace:                default
+Labels:                   <none>
+Annotations:              <none>
+Selector:                 app=sprout-api
+Type:                     ClusterIP
+IP Family Policy:         SingleStack
+IP Families:              IPv4
+IP:                       10.96.135.9
+IPs:                      10.96.135.9
+Port:                     <unset>  80/TCP
+TargetPort:               8080/TCP
+Endpoints:                10.244.0.2:8080,10.244.1.2:8080,10.244.2.2:8080
+Session Affinity:         None
+Internal Traffic Policy:  Cluster
+Events:                   <none>
+$ kubectl delete pod sprout-api-6dc6fb7d4c-5fs28
+pod "sprout-api-6dc6fb7d4c-5fs28" deleted from default namespace
+$ kubectl get endpointslices
+NAME               ADDRESSTYPE   PORTS   ENDPOINTS                          AGE
+kubernetes         IPv4          6443    172.18.0.100                       5m50s
+sprout-api-wf8t5   IPv4          8080    10.244.1.2,10.244.1.3,10.244.2.2   30s
+$ kubectl get services
+NAME         TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE
+kubernetes   ClusterIP   10.96.0.1     <none>        443/TCP   5m50s
+sprout-api   ClusterIP   10.96.135.9   <none>        80/TCP    30s
+
+## Transcript 3
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+$ kubectl apply -f sprout-api-service.yaml
+service/sprout-api created
+… 20 seconds later
+$ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- nslookup sprout-api.default.svc.cluster.local
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+
+Name:	sprout-api.default.svc.cluster.local
+Address: 10.96.237.93
+
+pod "test" deleted from default namespace
+$ kubectl run test --image=busybox:1.37 --rm -i --restart=Never -- wget -qO- http://sprout-api
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+{"status":"ok","plants":3}
+pod "test" deleted from default namespace
+
+## Transcript 4
+
+$ kubectl apply -f sprout-api.yaml
+deployment.apps/sprout-api created
+$ kubectl apply -f sprout-api-service.yaml
+service/sprout-api created
+$ kubectl apply -f sprout-web.yaml
+deployment.apps/sprout-web created
+… 20 seconds later
+$ kubectl apply -f sprout-web-service.yaml
+service/sprout-web created
+$ kubectl get services
+NAME         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE
+kubernetes   ClusterIP   10.96.0.1      <none>        443/TCP        5m20s
+sprout-api   ClusterIP   10.96.237.93   <none>        80/TCP         20s
+sprout-web   NodePort    10.96.126.52   <none>        80:31643/TCP   0s
+$ kubectl get nodes -o wide
+NAME     STATUS   ROLES    AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION              CONTAINER-RUNTIME
+node-1   Ready    <none>   5m20s   v1.38.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-2   Ready    <none>   5m20s   v1.38.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-3   Ready    <none>   5m20s   v1.38.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+$ curl http://172.18.0.2:31643
+<h1>Your plants</h1>
+<ul><li>Fern: water today</li><li>Cactus: fine for two weeks</li><li>Basil: water tomorrow</li></ul>
+
+## Puzzle start state
+
+$ kubectl get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE     IP           NODE     NOMINATED NODE   READINESS GATES
+sprout-api-6dc6fb7d4c-9gdrc   1/1     Running   0          2m30s   10.244.0.5   node-1   <none>           <none>
+sprout-api-6dc6fb7d4c-j6d9z   1/1     Running   0          2m25s   10.244.2.5   node-3   <none>           <none>
+sprout-api-6dc6fb7d4c-pm88k   1/1     Running   0          2m30s   10.244.1.4   node-2   <none>           <none>
+sprout-api-6dc6fb7d4c-vrkkj   1/1     Running   0          2m25s   10.244.1.5   node-2   <none>           <none>
+sprout-api-6dc6fb7d4c-wqlqt   1/1     Running   0          2m30s   10.244.2.4   node-3   <none>           <none>
+sprout-web-9cf49c5c9-bqkqx    1/1     Running   0          3m      10.244.2.3   node-3   <none>           <none>
+sprout-web-9cf49c5c9-wm2dq    1/1     Running   0          3m      10.244.0.4   node-1   <none>           <none>
+$ kubectl get services
+NAME         TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
+kubernetes   ClusterIP   10.96.0.1    <none>        443/TCP   8m30s
+$ kubectl get nodes -o wide
+NAME     STATUS   ROLES    AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION              CONTAINER-RUNTIME
+node-1   Ready    <none>   8m30s   v1.38.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-2   Ready    <none>   8m30s   v1.38.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+node-3   Ready    <none>   8m30s   v1.38.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-117-generic (amd64)   containerd://2.3.4
+
+--- editor: sprout-web.yaml ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sprout-web
+  template:
+    metadata:
+      labels:
+        app: sprout-web
+    spec:
+      containers:
+        - name: sprout-web
+          image: registry.sproutwise.example/sprout-web:1.1
+          env:
+            - name: API_URL
+              value: http://10.244.2.2:8080
+---
+
+--- editor: services.yaml ---
+# Theo: the Services go here. Separate two manifests with a line ---
+---
+
+## Quiz outcomes
+
+no-endpoints: the simulation ends with option "refused"
+nodeport-fix: the starting yaml prints:
+service/sprout-web created

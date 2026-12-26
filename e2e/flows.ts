@@ -458,6 +458,76 @@ export const LESSON_09: LessonFlow = {
   },
 };
 
+/** sprout-web.yaml with API_URL pointing at the sprout-api Service by name (lesson 10's fix). */
+export const LESSON_10_WEB_FILE = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sprout-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sprout-web
+  template:
+    metadata:
+      labels:
+        app: sprout-web
+    spec:
+      containers:
+        - name: sprout-web
+          image: registry.sproutwise.example/sprout-web:1.1
+          env:
+            - name: API_URL
+              value: http://sprout-api
+`;
+
+export const LESSON_10: LessonFlow = {
+  link: /Lesson 10: Services/,
+  id: '10-services',
+  title: 'Services',
+  steps: 4,
+  solve: async (page) => {
+    await page.getByRole('combobox', { name: 'Speed' }).selectOption('8');
+    await typeCommand(page, 'kubectl expose deployment sprout-api --port=80 --target-port=8080');
+    await typeCommand(
+      page,
+      'kubectl expose deployment sprout-web --type=NodePort --port=80 --target-port=3000',
+    );
+    await replaceEditorText(page, LESSON_10_WEB_FILE);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await typeCommand(page, 'kubectl rollout status deployment/sprout-web');
+    await expect(terminalOutput(page)).toContainText('successfully rolled out', { timeout: 15_000 });
+    await typeCommand(page, 'kubectl get service sprout-web');
+    await expect(terminalOutput(page)).toContainText(/80:\d+\/TCP/);
+    const port = /80:(\d+)\/TCP/.exec((await terminalOutput(page).textContent()) ?? '')![1];
+    await typeCommand(page, `curl http://172.18.0.3:${port}`);
+    await expect(terminalOutput(page)).toContainText('Fern: water today');
+  },
+  quizTotal: 4,
+  answer: async (page, prompt, correct) => {
+    if (prompt.includes('After the 2.0 rollout')) {
+      await answerChoice(
+        page,
+        correct ? 'The rollout replaced every sprout-api Pod' : 'listens on a different port',
+      );
+    } else if (prompt.includes('its selector is')) {
+      await answerPredict(page, correct ? 'the connection is refused' : 'wget reports a bad address');
+    } else if (prompt.includes('which URL reaches the API')) {
+      await page
+        .getByRole('radio', { name: correct ? 'http://sprout-api' : 'http://sprout-api:8080', exact: true })
+        .check();
+      await page.getByRole('button', { name: 'Check answer' }).click();
+    } else if (prompt.includes('Fix this Service')) {
+      if (correct)
+        await replaceEditorText(
+          page,
+          'apiVersion: v1\nkind: Service\nmetadata:\n  name: sprout-web\nspec:\n  type: NodePort\n  selector:\n    app: sprout-web\n  ports:\n    - port: 80\n      targetPort: 3000\n      nodePort: 30080\n',
+        );
+      await page.getByRole('button', { name: 'Apply' }).click();
+    } else unknown(prompt);
+  },
+};
+
 /** Play a lesson from the course map to "Lesson complete!" with every answer right. */
 export async function playLesson(page: Page, flow: LessonFlow) {
   await page.getByRole('link', { name: flow.link }).click();

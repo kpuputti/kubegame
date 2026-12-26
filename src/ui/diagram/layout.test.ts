@@ -20,6 +20,24 @@ function run(state: SimState, ...lines: string[]): SimState {
 }
 
 describe('layoutCluster', () => {
+  it('gives a NodePort Service its node port on a line of its own', () => {
+    const s = run(
+      createState(),
+      'kubectl create deployment web --image=nginx:1.27',
+      'kubectl expose deployment web --port=80',
+      'kubectl expose deployment web --port=80 --type=NodePort --name=web-public',
+    );
+    const model = layoutCluster(s);
+    const web = model.services.find((v) => v.name === 'web')!;
+    const pub = model.services.find((v) => v.name === 'web-public')!;
+    expect(web).toMatchObject({ ports: '80', nodePorts: '' });
+    expect(pub.ports).toBe('80');
+    expect(pub.nodePorts).toMatch(/^3\d{4}$/);
+    expect(pub.h).toBeGreaterThan(web.h);
+    // Nodes start below the taller box.
+    expect(model.nodes[0]!.y).toBeGreaterThan(pub.y + pub.h);
+  });
+
   it('lays out an empty cluster', () => {
     const model = layoutCluster(createState());
     expect(model.nodes.map((n) => n.name)).toEqual(['node-1', 'node-2', 'node-3']);

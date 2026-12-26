@@ -9,6 +9,7 @@ import {
   LESSON_07,
   LESSON_08,
   LESSON_09,
+  LESSON_10,
   playLesson,
 } from './flows';
 import { collectErrors } from './helpers';
@@ -27,6 +28,7 @@ const COURSE = [
   LESSON_07,
   LESSON_08,
   LESSON_09,
+  LESSON_10,
 ];
 
 test(`lessons 1 → ${COURSE.length} in sequence from a fresh profile`, async ({ page }) => {

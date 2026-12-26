@@ -164,6 +164,11 @@ export function ClusterDiagram({ state, showRequests = true, overlay, className 
             <text className={styles.serviceMeta} x={s.x + 12} y={s.y + 40}>
               {s.type} {s.clusterIP}:{s.ports}
             </text>
+            {s.nodePorts && (
+              <text className={styles.serviceMeta} x={s.x + 12} y={s.y + 56}>
+                node port {s.nodePorts}
+              </text>
+            )}
           </g>
         ))}
         <AnimatePresence initial={false}>
