@@ -1,0 +1,177 @@
+.wrap {
+  position: relative;
+  overflow: auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.svg {
+  display: block;
+  margin: 0 auto;
+  font-family: var(--font-ui);
+}
+
+.node {
+  fill: var(--bg-2);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.nodeDown .node {
+  fill: color-mix(in srgb, var(--err) 6%, var(--bg-2));
+  stroke: var(--err);
+  stroke-dasharray: 6 4;
+}
+
+.nodeDown .pod {
+  opacity: 0.6;
+}
+
+.nodeOff .node {
+  stroke: var(--warn);
+  stroke-dasharray: 6 4;
+}
+
+.offLabel {
+  fill: var(--warn);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.nodeName {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  font-family: var(--font-mono);
+}
+
+.nodeMeta {
+  fill: var(--text-faint);
+  font-size: 11px;
+}
+
+.badgeOk {
+  fill: var(--ok-bg);
+  stroke: var(--ok);
+  stroke-width: 1;
+}
+
+.badgeErr {
+  fill: var(--err-bg);
+  stroke: var(--err);
+  stroke-width: 1;
+}
+
+.badgeText {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.groupLabel {
+  font-size: 10px;
+  font-family: var(--font-mono);
+}
+
+.pending {
+  fill: var(--bg-1);
+  stroke: var(--warn);
+  stroke-dasharray: 5 4;
+}
+
+.laneLabel {
+  fill: var(--warn);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pod {
+  fill: var(--bg-3);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.podName {
+  fill: var(--text);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.podStatus {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.restartBadge {
+  fill: var(--err);
+  stroke: var(--bg-2);
+  stroke-width: 2;
+}
+
+.restartText {
+  fill: var(--bg-0);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.service {
+  fill: color-mix(in srgb, var(--accent) 10%, var(--bg-2));
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+
+.serviceName {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  font-family: var(--font-mono);
+}
+
+.serviceMeta {
+  fill: var(--text-dim);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.link {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.22;
+  stroke-width: 1.2;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border: 2px dashed;
+  border-radius: 3px;
+  margin-right: 2px;
+}
+
+.ownerKind {
+  color: var(--text-faint);
+}
+
+.ownerCount {
+  color: var(--text-dim);
+  margin-left: var(--space-1);
+}

@@ -15,6 +15,15 @@ export function createAppRouter() {
         { index: true, element: <CourseMapPage /> },
         { path: 'lesson/:lessonId', element: <LessonPage /> },
         { path: 'cheatsheet', element: <CheatSheetPage /> },
+        // Dev-only sandbox; the production build leaves it out (see docs/DECISIONS.md).
+        ...(import.meta.env.DEV
+          ? [
+              {
+                path: 'playground',
+                lazy: async () => ({ Component: (await import('./routes/PlaygroundPage')).PlaygroundPage }),
+              },
+            ]
+          : []),
         { path: '*', element: <NotFoundPage /> },
       ],
     },

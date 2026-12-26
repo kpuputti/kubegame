@@ -26,6 +26,7 @@ v1.38.0, Docker 29.10.2). See `docs/FIXTURES.md`.
 | Pod update forbidden | Error lists the diff of the spec as JSON. | Same first line and field list; the JSON diff is omitted. | No |
 | `kubectl explain` | Descriptions come from the OpenAPI schema. | Descriptions are short paraphrases written for the course; field names and types match. | No |
 | Output formats | `-o` supports json, yaml, wide, name, jsonpath, go-template, custom-columns and more. | `wide`, `yaml`, `json` and `name` (the formats in docs/DESIGN.md); others print the kubegame "not supported" message. | No |
+| Control plane animation | kubectl first fetches API discovery, often GETs before writing, and every component keeps a long-running watch open on the API server. Each write by a controller, the scheduler or the kubelet also goes to etcd. | The control plane layer animates one request per command (the first write, else the first read) and the chain it sets off. Watch notifications are drawn as the API server reaching out to the component, and later etcd writes are mentioned in captions rather than drawn. Captions say the component "watches". | Lesson 5 |
 | Time zone | `describe` prints times in the client's local time zone. | Always UTC; the sim clock starts at 2026-03-02T09:00:00Z. | No |
 
 ## Scheduling and nodes

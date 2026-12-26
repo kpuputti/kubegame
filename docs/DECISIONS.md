@@ -28,3 +28,8 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - `-o jsonpath` stays out of scope (DESIGN lists `wide|yaml|json`); the golden fixture's jsonpath block is a documented known difference.
 - The terminal's working directory is `/workspace` (lesson files live there); builtins are `help`, `clear`, `echo`, `pwd`, `ls`, `cat`, `curl`: enough to inspect lesson files and hit published Docker ports, nothing a learner might mistake for a full shell.
 - Unknown commands print `kubegame: X: command not found. Type \`help\`…` (not `bash:`), and pipes, redirection, `;`, `&&` and `$(…)` get a kubegame "not supported" message: the prompt is a simulator, so say so instead of pretending to be bash.
+- `/playground` is registered only when `import.meta.env.DEV` and loaded lazily, so the production bundle doesn't contain it (checked in `dist/`).
+- The control plane layer is a panel above the diagram (the diagram's `overlay` slot) rather than drawn over the pods: at 30+ pods a drawing on top would hide them.
+- Terminal Tab completes, except on an empty line, after Escape, or with Shift+Tab, where it moves focus: Tab completion must not become a keyboard trap.
+- Fault buttons (kill/restore node) go through `SimSession.mutate`, which clones the state, so React sees a new snapshot. The diagram shows a killed node as "powered off" straight away, while its Ready badge follows the API (NotReady only after the node-monitor grace period).
+- Dev-only browser checks live in `e2e-dev/` (`pnpm e2e:dev`, against the running dev server). The DevTools MCP disconnected mid-way through M4, so the M4 gate's scenario, console, keyboard and long-task checks are automated there; they also stay useful as a regression harness.

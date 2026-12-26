@@ -88,14 +88,14 @@ Applies to every lesson in M6–M10.
 
 ## M4: Interactive components (`src/ui/`)
 
-- [ ] Terminal: prompt, history (↑/↓), tab completion, copy/paste, styled output, clickable "type this for me" hint commands.
-- [ ] YAML editor: CodeMirror 6, YAML mode, dark theme, inline diagnostics from the validator, Apply button.
-- [ ] Cluster diagram: nodes, pods (status colour, restart badge, enter/exit animations), Deployment/ReplicaSet grouping, Services with animated request dots; readable at 30+ pods.
-- [ ] Control plane layer you can toggle, with step-by-step animated flow for an action.
-- [ ] Time controls: play / pause / step / speed; tick counter.
-- [ ] Reasoning log: controller events, filter by component.
-- [ ] A dev-only `/playground` route wiring all of the above to one sim instance.
-- [ ] **Gate**: `pnpm verify` green; DevTools MCP: playground scenario (create deployment → scale to 30 → rolling update → kill node → expose service) works by typing commands; zero console errors; performance trace shows no long tasks > 50ms during steady animation; keyboard-only operation works; screenshots reviewed at both sizes.
+- [x] Terminal: prompt, history (↑/↓), tab completion, copy/paste, styled output, clickable "type this for me" hint commands.
+- [x] YAML editor: CodeMirror 6, YAML mode, dark theme, inline diagnostics from the validator, Apply button.
+- [x] Cluster diagram: nodes, pods (status colour, restart badge, enter/exit animations), Deployment/ReplicaSet grouping, Services with animated request dots; readable at 30+ pods.
+- [x] Control plane layer you can toggle, with step-by-step animated flow for an action.
+- [x] Time controls: play / pause / step / speed; tick counter.
+- [x] Reasoning log: controller events, filter by component.
+- [x] A dev-only `/playground` route wiring all of the above to one sim instance.
+- [x] **Gate**: `pnpm verify` green; DevTools MCP: playground scenario (create deployment → scale to 30 → rolling update → kill node → expose service) works by typing commands; zero console errors; performance trace shows no long tasks > 50ms during steady animation; keyboard-only operation works; screenshots reviewed at both sizes.
 
 ## M5: Lesson framework
 
@@ -164,3 +164,4 @@ Applies to every lesson in M6–M10.
 - 2026-12-26 M1 passed: capture script re-ran cleanly end to end (docker + k8s, ~25 min) against kind `kubegame` (node v1.37.0, kubectl v1.38.0, Docker 29.10.2); 20 docker + 55 kubectl fixture files incl. crash-loop timeline and node failure; no kind cluster left; no host containers in fixtures.
 - 2026-12-26 M2 passed: `src/sim/` line coverage 95.3%; fresh-subagent review found 12 verified issues (deployment conditions, proportional scaling, nginx command override, named targetPort, ranking, …), all fixed with tests (docs/reviews/sim.md); `pnpm verify` green.
 - 2026-12-26 M3 passed: kubectl + docker CLIs, router with builtins and tab completion; 55 kubectl golden scenarios + crash-loop tolerance test and the docker golden suite pass, every known difference documented in SIMPLIFICATIONS; `pnpm verify` green.
+- 2026-12-26: M4 done. Terminal, YAML editor (CodeMirror + validator lint), cluster diagram, control plane layer, time controls, reasoning log and a dev-only `/playground`. Gate: `pnpm verify` green (311 unit tests). `pnpm e2e:dev` covers the full scenario by typing (create → scale 30 → rolling update → kill node → expose) with zero console errors, keyboard-only use, and zero long tasks over 10s of steady animation (30 pods, request dots, 8×). Screenshots reviewed at 1280×800 and 1920×1080. The DevTools MCP disconnected while stopping a trace, so the later checks ran in Playwright. Fixed a terminal Tab keyboard trap (regression test added).
