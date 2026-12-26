@@ -139,15 +139,15 @@ Applies to every lesson in M6–M10.
 ## M10: Networking and finale
 
 - [x] Lesson 10: Services (definition of done).
-- [ ] Lesson 11: Finale incident (definition of done; combines concepts from all lessons).
-- [ ] **Gate**: playthrough of lessons 9→11 in sequence.
+- [x] Lesson 11: Finale incident (definition of done; combines concepts from all lessons).
+- [x] **Gate**: playthrough of lessons 9→11 in sequence.
 
 ## M11: Polish and final verification
 
 - [ ] Full-course playthrough 1→11 from a fresh profile with the DevTools MCP; every bug found gets a test and a fix.
 - [ ] Final independent technical review of all lessons together by a fresh subagent (consistency across lessons, terminology, no contradictions, simplifications flagged); findings fixed.
 - [ ] Final learner review of the whole course by a fresh subagent (pacing, difficulty curve, story arc); findings fixed.
-- [ ] Lighthouse accessibility ≥ 95 on course map, a lesson and the cheat sheet; keyboard-only playthrough of one lesson; colour contrast in both status colours and text.
+- [x] Lighthouse accessibility ≥ 95 on course map, a lesson and the cheat sheet; keyboard-only playthrough of one lesson; colour contrast in both status colours and text.
 - [x] Performance: production build size reviewed, lessons code-split; no long tasks in a trace of lesson 10.
 - [x] `pnpm build && pnpm preview` works as a static site from a sub-path (e.g. GitHub Pages base path configurable).
 - [x] `README.md`: what it is, how to run, how to add a lesson (step-by-step), how to re-capture fixtures, how to extend the sim with a new resource kind.
@@ -170,3 +170,4 @@ Applies to every lesson in M6–M10.
 - 2026-12-26: M7 done. Lessons 1–3 each through review rounds with a technical and a learner reviewer (logs in `docs/reviews/`); every critical and major finding fixed. New real captures: per-repository push, pull "Already exists", curl 8.10+ refused text. Sim additions: COPY layers record their files, curl resolves the machine's own host name, sprout-api ignores SIGTERM like real Node.js as PID 1. Gate: `e2e/course-1-3.spec.ts` plays lessons 1→3 from a fresh profile (locked lessons, unlock on pass, progress after reload); story continuity checked against STORY.md (team registry naming fixed; lesson 4 opens with Pebble repaired after the 3am failure, so lesson 6's "still serving" holds). `pnpm verify` green (437 unit tests, 8 e2e).
 - 2026-12-26: M8 done. Lesson 4 (Desired state) and lesson 5 (Cluster architecture) through their review rounds (lesson 5 used all three; logs in `docs/reviews/`). New shared pieces: `@node-down` / `@node-up` directives, puzzle actions that unlock on a condition, the control plane layer stepped by hand with reading-time playback, fresh (unaggregated) events after a restart. New kind captures: node return, node restart events. Gate: `e2e/course.spec.ts` plays lessons 1→6 (now 1→7) in order from a fresh profile; story continuity checked against STORY.md. `pnpm verify` green (490 unit tests, 12 e2e).
 - 2026-12-26: M9 done. Lessons 7 (Labels and selectors), 8 (ReplicaSets and Deployments) and 9 (Scaling and rolling updates) through their review rounds (8 and 9 used all three; logs in `docs/reviews/`); every critical and major finding fixed. New shared pieces: `selectedExactly` re-checks the selector on live Pods, revision-based goals, `deploymentServes` / `serviceServesDeployment` goal helpers. Sim fixes: maxSurge-0 replacements start in the same settle, apply's last-applied warning, sprout-web 1.1 with an upstream API and curl to NodePorts (for lesson 10). Gate: `e2e/course.spec.ts` plays lessons 1→9 in order from a fresh profile; story continuity checked against STORY.md (lesson 8 opens after lesson 7's label clean-up; beat 9 now names the image-tag typo). `pnpm verify` green (515 unit tests, 16 e2e).
+- 2026-12-26: M10 done. Lessons 10 (Services) and 11 (Launch day) through three review rounds each (logs in `docs/reviews/`); every critical and major finding fixed. New real captures on a two-node kind cluster: a Service with no endpoints (wget refused, `<unset>` slice ports), curl to an empty NodePort and to a stopped node, Pod state a minute after a power cut. Sim additions: placeholder EndpointSlices, powered-off nodes and wrong upstreams don't answer, terminal tables scroll sideways. Gate: `e2e/course.spec.ts` plays lessons 1→11 in order from a fresh profile; story continuity checked against STORY.md beats 10 and 11. `pnpm verify` green (615 unit tests, 24 e2e, sub-path build).

@@ -99,6 +99,34 @@ export const quiz: QuizDef = {
       ],
     },
     {
+      id: 'outage',
+      kind: 'choice',
+      prompt:
+        'On launch morning you find three problems: node-3 is NotReady; sprout-api’s 2.1 rollout is stuck, with its new Pods in `ImagePullBackOff` while the old ones still run; and the sprout-web Service has an empty Endpoints line. Rosa’s link uses node-1’s address, and the website’s Pods run on node-1 and node-2. Which problem stops the link from loading?',
+      stepRef: 'follow',
+      options: [
+        {
+          id: 'service',
+          text: 'The sprout-web Service with no endpoints',
+          correct: true,
+          explanation:
+            'Right. Follow the request: the NodePort leads to the sprout-web Service, which has no Pods to send it to, so the connection fails right there. The other two are real problems, but requests get past them.',
+        },
+        {
+          id: 'rollout',
+          text: 'The stuck 2.1 rollout',
+          explanation:
+            'A stuck rollout keeps the old Pods serving (lesson 9), so sprout-api still answers. It needs fixing, but it isn’t what stops the link.',
+        },
+        {
+          id: 'node',
+          text: 'node-3 being NotReady',
+          explanation:
+            'The link goes to node-1, and the website’s Pods run on node-1 and node-2, so a dead node-3 isn’t in the request’s way. Plug it back in, but follow the request first.',
+        },
+      ],
+    },
+    {
       id: 'fix-selector',
       kind: 'fix',
       mode: 'yaml',

@@ -12,7 +12,7 @@
 
   --text: #e6e9ef;
   --text-dim: #a3adbd;
-  --text-faint: #7e8899;
+  --text-faint: #8691a2;
 
   --accent: #5eb1ff;
   --accent-strong: #8cc7ff;
@@ -28,8 +28,8 @@
   --err-bg: rgb(255 107 120 / 14%);
   --info: #5eb1ff;
   --info-bg: rgb(94 177 255 / 14%);
-  --muted: #8a94a6;
-  --muted-bg: rgb(138 148 166 / 14%);
+  --muted: #97a1b3;
+  --muted-bg: rgb(151 161 179 / 14%);
 
   --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;

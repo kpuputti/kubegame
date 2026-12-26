@@ -49,6 +49,7 @@ export const meta: LessonMeta = {
       title: 'Force delete StatefulSet Pods (how a Pod on an unresponsive node is removed)',
       url: 'https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/',
     },
+    { title: 'Images', url: 'https://kubernetes.io/docs/concepts/containers/images/' },
     {
       title: 'Pod lifecycle: Pod conditions',
       url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions',

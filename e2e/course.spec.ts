@@ -52,16 +52,12 @@ test(`lessons 1 → ${COURSE.length} in sequence from a fresh profile`, async ({
       await page.goto('/');
     }
     await playLesson(page, flow);
-    await expect(
-      page.getByRole('link', { name: new RegExp(`${flow.link.source} \\(Done\\)`) }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(`${flow.link.source}.* Done `) })).toBeVisible();
   }
 
   await page.reload();
   for (const flow of COURSE) {
-    await expect(
-      page.getByRole('link', { name: new RegExp(`${flow.link.source} \\(Done\\)`) }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(`${flow.link.source}.* Done `) })).toBeVisible();
   }
   await page.screenshot({ path: 'test-results/course/course-done.png', fullPage: true });
   expect(errors).toEqual([]);

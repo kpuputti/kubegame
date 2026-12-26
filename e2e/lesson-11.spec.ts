@@ -34,7 +34,7 @@ test('lesson 11: story → steps → puzzle → quiz (fail, retry, pass)', async
   await seedDone(page, DONE);
   await page.getByRole('link', { name: LESSON_11.link }).click();
 
-  await expect(page.getByText('A radio presenter is visiting the office', { exact: false })).toBeVisible();
+  await expect(page.getByText('a radio presenter is visiting at noon', { exact: false })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1-story.png` });
   await page.getByRole('button', { name: "Let's go" }).click();
 

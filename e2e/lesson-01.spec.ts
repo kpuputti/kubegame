@@ -84,6 +84,6 @@ test('lesson 1: story → steps → puzzle by typing → quiz (fail, retry, pass
   await page.screenshot({ path: `${SHOTS}/6-passed.png` });
 
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Lesson 1: It works on my laptop \(Done\)/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Lesson 1: It works on my laptop.* Done / })).toBeVisible();
   expect(errors).toEqual([]);
 });

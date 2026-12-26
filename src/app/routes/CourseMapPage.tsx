@@ -41,7 +41,10 @@ export function CourseMapPage() {
                     {status === 'done' ? '✓' : m.order}
                   </span>
                   <span className={styles.text}>
-                    <span className={styles.lessonTitle}>{m.title}</span>
+                    <span className={styles.lessonTitle}>
+                      <span className="visually-hidden">Lesson {m.order}: </span>
+                      <span>{m.title}</span>
+                    </span>
                     <span className={styles.summary}>{m.summary}</span>
                   </span>
                   <span className={styles.meta}>
@@ -58,11 +61,9 @@ export function CourseMapPage() {
                       <span className="visually-hidden">Finish the earlier lessons to unlock this one.</span>
                     </div>
                   ) : (
-                    <Link
-                      className={styles.card}
-                      to={`/lesson/${m.id}`}
-                      aria-label={`Lesson ${m.order}: ${m.title} (${STATUS_LABEL[status]})`}
-                    >
+                    // No aria-label: the visible text (with a hidden "Lesson N:") is the
+                    // link's name, so speech-input users can say what they see.
+                    <Link className={styles.card} to={`/lesson/${m.id}`}>
                       {body}
                       {isNext && (
                         <span className={styles.continue}>

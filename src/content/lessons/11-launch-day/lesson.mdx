@@ -1,5 +1,5 @@
 <Story>
-  <Line who="rosa">A radio presenter is visiting the office at noon! She'll open our website on my laptop, live on air!</Line>
+  <Line who="rosa">We launch today, and a radio presenter is visiting at noon! She'll open our website on my laptop, live on air!</Line>
   <Line who="pebble">uptime 41 days. neighbour: no signal</Line>
   <Line who="theo">The website is down, and nobody touched anything. Well, I shipped sprout-api 2.1 this morning, and tidied up a file or two.</Line>
   <Line who="kit">Several things breaking at once is normal on a launch day. Look before you change anything, and fix one part at a time.</Line>
@@ -10,7 +10,7 @@
 When something is down, the urge is to start changing things. Changes made in a hurry hide the evidence and add new problems. Start with a quick look at everything, called <Term>triage</Term>, from the machines up to the apps, with commands you already know:
 
 1. `kubectl get nodes`: is every node Ready? (lessons 4 and 5)
-2. `kubectl get deployments`: does READY match what you asked for? Does UP-TO-DATE show a rollout in progress? (lessons 8 and 9)
+2. `kubectl get deployments`: does READY match what you asked for? Does UP-TO-DATE show a rollout in progress? UP-TO-DATE counts Pods on the new template, ready or not, and the AVAILABLE ones can all be old Pods, so compare with the Pod list. (lessons 8 and 9)
 3. `kubectl get pods -o wide`: what state is each Pod in, and on which node? (lesson 6)
 4. `kubectl describe pod NAME`, and the events at the end of its output: why is a Pod in that state? (lesson 6)
 5. `kubectl logs NAME`: what does a container that runs but misbehaves say? (lesson 6)
@@ -34,9 +34,9 @@ Here a node has failed:
   caption="node-2 is NotReady and the Deployment counts 2 of 3 Pods ready, yet node-2's Pod still says 1/1 Running."
 />
 
-The Pod list alone would look fine. Its READY and STATUS columns show the container state node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane marks the Pod not ready (`kubectl describe pod NAME` shows `Ready False` under Conditions), so the Deployment counts only 2. About 5 minutes after the node turned NotReady, the Pod is replaced on another node, and the old one stays listed as Terminating until node-2 returns (lesson 4). Kubernetes doesn't repair machines: getting node-2 back is up to a person (or, in a cloud, the provider's node repair).
+The Pod list alone would look fine. Its READY and STATUS columns show the container state node-2 last reported, and node-2 has stopped reporting. The node and the Deployment tell the real story: the control plane marks the Pod not ready (`kubectl describe pod NAME` shows `Ready False` under Conditions, a list of yes/no facts about the Pod, like a node's in lesson 5), so the Deployment counts only 2. About 5 minutes after the node turned NotReady, the Pod is replaced on another node, and the old one stays listed as Terminating until node-2 returns (lesson 4). Kubernetes doesn't repair machines: getting node-2 back is up to a person (or, in a cloud, the provider's node repair).
 
-Every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. It doesn't turn `Unknown` (lesson 6) on its own either. A Pod that was being removed when the node went dark stays Terminating until the node comes back and its kubelet confirms the containers stopped, or until someone removes the node from the cluster or force-deletes the Pod (lesson 4).
+Until it is evicted, every Pod on a dead node keeps the last state its node reported: Running, ContainerCreating, anything. Lesson 6 said `Unknown` usually means the node can't be reached, yet in current Kubernetes these Pods keep showing their last status instead. A Pod that was being removed when the node went dark stays Terminating until the node comes back and its kubelet confirms the containers stopped. The other ways out are removing the node from the cluster (lesson 4; in a cloud this can happen automatically) or force-deleting the Pod, which drops its record without waiting for the node (beyond this course).
 
 <Callout kind="simplified">
 When a real node comes back after losing power, its kubelet starts the containers of the Pods still bound to it again, so their RESTARTS count goes up. Here they carry on with the count they had.
@@ -79,7 +79,7 @@ Here the website's Service points at nothing:
   caption="curl can't connect: the Service has no endpoints, because no Pod has the label in its selector."
 />
 
-The website's Pods are running fine; the break is one step before them. `kubectl get pods -l` with the Service's selector (lesson 7) lists the Pods the selector matches, and the ready ones among them are the Service's endpoints. Here it matches none. With the right label it finds both.
+The website's Pods are running fine; the break is one step before them. `kubectl get pods -l` with the Service's selector (lesson 7) lists the Pods the selector matches, and the ready ones among them are the Service's endpoints. Here it matches none. With the right label it finds both. (A wrong `targetPort` looks different: the Pods are still listed as endpoints, with the wrong port, and connections fail at the Pod. An empty Endpoints line points at the selector.)
 
 A Service with no endpoints is one of the most common reasons an app "is down" while all its Pods are running. When requests fail but the Pods run, check the Service's endpoints early.
 

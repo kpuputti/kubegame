@@ -108,7 +108,9 @@ export function editorExtensions(
     EditorView.updateListener.of((u) => {
       if (u.docChanged) onChange(u.state.doc.toString());
     }),
-    EditorView.contentAttributes.of({ 'aria-label': options.label ?? 'Manifest editor' }),
+    // tabindex: the contenteditable is already a tab stop; saying so lets
+    // checkers (axe scrollable-region-focusable) see the scroller has keyboard access.
+    EditorView.contentAttributes.of({ 'aria-label': options.label ?? 'Manifest editor', tabindex: '0' }),
     ...extra,
   ];
 }

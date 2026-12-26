@@ -95,3 +95,37 @@ Technical: 0 critical, 1 major, 7 minor. Learner: 0 critical, 1 major, 8 minor.
 | 9 | Minor | The `curl` goal can tick early. | Kept on purpose; hint 3 now runs `curl` right after the Service fix. |
 
 Two majors, so round 3 runs.
+
+## Round 3 (2026-12-26)
+
+Technical: 0 critical, 0 major, 7 minor. Learner: 0 critical, 0 major, 11 minor.
+
+### Technical
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Minor | Hint 2's "can't reach 5 ready Pods" stops being true once node-3's Pods are evicted. | "…until it's back, or until its Pods there are replaced about 5 minutes after it turned NotReady." |
+| 2 | Minor | "(lesson 4)" sits on force-delete, which no lesson teaches; clouds remove nodes automatically. | "removing the node from the cluster (lesson 4; in a cloud this can happen automatically) or force-deleting the Pod, which drops its record without waiting for the node (beyond this course)". |
+| 3 | Minor | The force-delete page mentions `Unknown`, the lesson says it doesn't show. | "in current Kubernetes these Pods keep showing their last status"; ground truth is `fixtures/real/k8s/node-failure.txt` (Terminating, never Unknown, on v1.37 nodes). |
+| 4 | Minor | "Every Pod on a dead node keeps the last state" ignores eviction. | "Until it is evicted, every Pod…". |
+| 5 | Minor | A Pod's IP can change after a power cut; the sim keeps it. | Noted in the SIMPLIFICATIONS "Node power loss" row (no callout: the puzzle never compares IPs). |
+| 6 | Minor | No doc source for "Kubernetes doesn't check whether an image exists" and "marks the Pod not ready". | Images page added to sources; the not-ready claim is backed by `node-failure.txt` and `launch-day-checks.txt`, plus the Pod conditions page. |
+| 7 | Minor | Kit's "Next, a load balancer" teases a lesson that doesn't exist. | "A real launch would put a load balancer in front, …". |
+
+### Learner
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | Minor | `rollout status` or waiting lets eviction change the puzzle and contradicts hint 2. | Same fix as technical #1. Goals already accept the evicted path (any valid path wins). |
+| 2 | Minor | `3/5 3 3` is easy to misread. | Triage item 2: "UP-TO-DATE counts Pods on the new template, ready or not, and the AVAILABLE ones can all be old Pods". |
+| 3 | Minor | Force-delete cites the wrong lesson. | Same fix as technical #2. |
+| 4 | Minor | Pod Conditions not taught. | "a list of yes/no facts about the Pod, like a node's in lesson 5". |
+| 5 | Minor | "doesn't turn `Unknown` on its own" is vague. | Same fix as technical #3, naming lesson 6's claim. |
+| 6 | Minor | Why an old Pod is Terminating at the start. | Hint 2: "the rollout had just started removing one old Pod (with 5 replicas, maxUnavailable is 1)". |
+| 7 | Minor | The lesson doesn't separate a wrong `targetPort` from a wrong selector. | Sentence in the `follow` step. |
+| 8 | Minor | The quiz doesn't test "which problem is the outage". | New choice question `outage` (5 questions now). `fix-selector` keeps the label in its prompt: a fix question has no terminal to look it up. |
+| 9 | Minor | Nobody says it's launch day before Kit. | Rosa: "We launch today, and a radio presenter is visiting at noon!" |
+| 10 | Minor | Kit's last line suggests a lesson 12. | Same fix as technical #7. |
+| 11 | Minor | `get nodes` and `get pods -l` aren't new commands. | Kept: the cheat sheet groups commands by lesson, and these two are the finale's triage pair. |
+
+No critical or major findings, and three rounds are done: lesson 11 is finished.

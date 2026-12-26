@@ -49,6 +49,8 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // CSS is skipped in tests, except the theme tokens (the contrast test reads them).
+    css: { include: [/tokens\.css/] },
     coverage: {
       provider: 'v8',
       include: ['src/sim/**/*.ts', 'src/cli/**/*.ts'],

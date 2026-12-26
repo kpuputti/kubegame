@@ -581,9 +581,14 @@ export const LESSON_11: LessonFlow = {
     await typeCommand(page, 'curl http://172.18.0.2:30080');
     await expect(terminalOutput(page)).toContainText('Fern: water today');
   },
-  quizTotal: 4,
+  quizTotal: 5,
   answer: async (page, prompt, correct) => {
-    if (prompt.includes('lost power a minute ago')) {
+    if (prompt.includes('Which problem stops the link')) {
+      await answerChoice(
+        page,
+        correct ? 'The sprout-web Service with no endpoints' : 'The stuck 2.1 rollout',
+      );
+    } else if (prompt.includes('lost power a minute ago')) {
       await answerPredict(page, correct ? '1/1 Running, as before' : 'Terminating: the control plane');
     } else if (prompt.includes('empty Endpoints line')) {
       await answerChoice(page, correct ? 'selector doesn' : 'image can');

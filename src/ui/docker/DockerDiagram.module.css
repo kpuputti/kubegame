@@ -130,7 +130,8 @@
 
 .blockSize {
   flex: none;
-  color: var(--text-faint);
+  /* --text-faint is too dim on the tinted layer blocks (axe, color-contrast). */
+  color: var(--text-dim);
 }
 
 .base {

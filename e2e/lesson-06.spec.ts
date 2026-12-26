@@ -133,7 +133,7 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
   // Progress survives a reload; the cheat sheet has the lesson's terms.
   await page.goto('/');
   await page.reload();
-  await expect(page.getByRole('link', { name: /Lesson 6: Pods \(Done\)/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Lesson 6: Pods.* Done / })).toBeVisible();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cheat sheet' }).click();
   await expect(page.getByText('The smallest thing you can create and manage in Kubernetes')).toBeVisible();
 
@@ -144,10 +144,10 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
   const file = await (await download).path();
   await page.getByRole('button', { name: 'Start over…' }).click();
   await page.getByRole('button', { name: 'Yes, erase' }).click();
-  await expect(page.getByRole('link', { name: /Lesson 6: Pods \(Done\)/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Lesson 6: Pods.* Done / })).toHaveCount(0);
   await page.getByLabel('Progress file to import').setInputFiles(file);
   await expect(page.getByText(/Progress imported/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /Lesson 6: Pods \(Done\)/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Lesson 6: Pods.* Done / })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/8-course-map.png` });
   expect(errors).toEqual([]);
 });
