@@ -1,6 +1,6 @@
 <Story>
-  <Line who="pebble">still serving sprout-api alone. uptime 2 days</Line>
-  <Line who="kit">Sproutwise has its own cluster now: three worker machines for our apps, and a control plane that runs the show.</Line>
+  <Line who="pebble">still serving Sproutwise alone. uptime 2 days</Line>
+  <Line who="kit">My practice cluster is Sproutwise's cluster now: three worker machines for our apps, and a control plane that runs the show.</Line>
   <Line who="theo">Before sprout-api moves in, I want to know who's in charge in there. Who decides which machine runs what?</Line>
   <Line who="rosa">And I want to see it survive a broken machine. Then I can tell everyone!</Line>
   <Line who="kit">A tour first, then a fire drill with a test copy of sprout-api. I'll unplug one of the machines for real.</Line>
@@ -16,7 +16,7 @@ Here are Sproutwise's worker nodes:
 
 <Transcript seed={5} lines={['kubectl get nodes']} caption="Three worker nodes, all Ready." />
 
-On many clusters, the control plane shows up in that list too. Here is the same command on a practice cluster made with kind, a tool that runs a whole cluster on one computer using Docker (it ran Kubernetes v1.37, hence the version):
+On many clusters, the control plane shows up in that list too. Here is the same command on a test cluster made with kind, a tool that runs a whole cluster on one computer using Docker (nothing to do with the `kind:` field in manifests). It ran Kubernetes v1.37, so its `VERSION` column says v1.37.0:
 
 ```text
 NAME                     STATUS   ROLES           AGE   VERSION
@@ -25,7 +25,7 @@ kubegame-worker          Ready    <none>          21s   v1.37.0
 kubegame-worker2         Ready    <none>          21s   v1.37.0
 ```
 
-The control-plane node's `ROLES` column says `control-plane`. On the kind cluster, Kubernetes' own programs even run as Pods, in a namespace (a named group of objects) called `kube-system` that Kubernetes keeps for its own parts. The four control plane programs, plus `kube-proxy`, which runs on every node, from `kubectl get pods -n kube-system`:
+The control-plane node's `ROLES` column says `control-plane`. On the kind cluster, Kubernetes' own programs even run as Pods, in a namespace (a named group of objects) called `kube-system` that Kubernetes keeps for its own parts. Some of the lines from `kubectl get pods -n kube-system`: the four control plane programs, and `kube-proxy`, one Pod on each of the three nodes:
 
 ```text
 NAME                                             READY   STATUS    RESTARTS   AGE
@@ -33,6 +33,8 @@ etcd-kubegame-control-plane                      1/1     Running   0          33
 kube-apiserver-kubegame-control-plane            1/1     Running   0          33s
 kube-controller-manager-kubegame-control-plane   1/1     Running   0          33s
 kube-proxy-c2lrr                                 1/1     Running   0          21s
+kube-proxy-jhnqs                                 1/1     Running   0          21s
+kube-proxy-txhmf                                 1/1     Running   0          26s
 kube-scheduler-kubegame-control-plane            1/1     Running   0          33s
 ```
 
@@ -59,7 +61,7 @@ And on every worker node (the kubelet and the container runtime run straight on 
 | --- | --- |
 | <Term>Kubelet</Term> | The node's agent. It runs the containers of the Pods assigned to its node, reports how they are doing, and regularly tells the control plane the node is alive. |
 | <Term>Container runtime</Term> | The software that actually runs containers. The kubelet tells it what to run. (Not the same as a language runtime like lesson 1's Node.js.) |
-| `kube-proxy` | Keeps the network rules for Services up to date (lesson 10). Some clusters use a network plugin that does this job instead. |
+| `kube-proxy` | Keeps the network rules for Services (one stable address for a group of Pods; lesson 10) up to date. Some clusters use a network plugin that does this job instead. |
 
 The controllers, the scheduler and the kubelets never talk to each other. Each one watches the API server for the changes it cares about, does its job, and writes the result back through the API server. The API server is the hub, and etcd is its memory. (The API server does call a kubelet directly for a few things, such as fetching a container's logs.)
 
@@ -73,7 +75,7 @@ containerd is a widely used container runtime. The images you built in lesson 2 
 
 <Step id="flow" title="One command, step by step">
 
-What happens when you run `kubectl apply -f sprout-api.yaml`? Press play, then step through the control plane layer. Its captions use a few new words: the API server checks who is asking (authentication), whether they may do this (authorization), and whether the object is allowed and valid (admission control and validation).
+What happens when you run `kubectl apply -f sprout-api.yaml`? Press play, then step through the control plane layer. Its captions use a few new words. kubectl talks to the API server over HTTPS, the same secure protocol websites use, where a GET request reads and POST creates. The API server checks who is asking (authentication), whether they may do this (authorization), and whether the object is allowed and valid (admission control and validation).
 
 <ClusterView seed={5} controlPlane files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }} commands={['kubectl apply -f sprout-api.yaml']} caption="One apply, followed through the control plane to the nodes." />
 
@@ -83,6 +85,10 @@ In words:
 2. The Deployment controller sees the new Deployment and creates a ReplicaSet. The ReplicaSet controller sees that and creates three Pods, with no node yet.
 3. The scheduler sees three Pods without a node, and picks a node for each.
 4. Each kubelet sees a Pod assigned to its node, has the container runtime pull the image and start the container, and reports back.
+
+<Callout kind="simplified">
+The layer draws one request per command and the chain it sets off. Real kubectl makes a few more requests first (for example, to learn which kinds of object the API server offers), and every component keeps a connection open to the API server so it hears about changes at once.
+</Callout>
 
 All of this happens within a split second of the apply, except the last step, which takes as long as pulling the image and starting the app. Right after the apply, the Pods already have nodes:
 
@@ -94,19 +100,19 @@ The parts leave a trail of **events**: short notes about what they did. `kubectl
 
 <Step id="failure" title="When a part fails">
 
-You saw in lesson 4 what happens when a node loses power. Here is who does what. Every kubelet renews a small heartbeat record, called a Lease, through the API server, every 10 seconds by default. When `node-3` loses power, its heartbeats stop, and after about 50 seconds the node controller (one of the controllers in the controller manager) sets the node's `Ready` condition to `Unknown`, which `kubectl get nodes` shows as `NotReady`:
+You saw in lesson 4 what happens when a node loses power. Here is who does what. Every kubelet renews a small heartbeat record, called a Lease, through the API server, every 10 seconds by default. When `node-3` loses power, its heartbeats stop, and after about 50 seconds the node controller (one of the controllers in the controller manager) sets the node's `Ready` condition (one of a few yes/no/unknown facts about each node) to `Unknown`, which `kubectl get nodes` shows as `NotReady`:
 
 <Transcript seed={5} showFiles={false} files={{ 'sprout-api.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: sprout-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: sprout-api\n  template:\n    metadata:\n      labels:\n        app: sprout-api\n    spec:\n      containers:\n        - name: sprout-api\n          image: registry.sproutwise.example/sprout-api:1.1\n' }} lines={['kubectl apply -f sprout-api.yaml', '@wait 20', '@node-down node-3', '@wait 60', 'kubectl describe node node-3']} highlight={['unreachable', 'Kubelet stopped posting node status.', 'NodeNotReady']} caption="A minute after the power cut: the node's conditions are Unknown, and it has two taints." />
 
-`kubectl describe node` shows a lot; three parts matter here:
+`kubectl describe node` shows a lot; four parts matter here:
 
 - **Lease**: `RenewTime` is the last heartbeat, just before the power cut.
-- **Conditions**: normally the kubelet's reports about the node. The node controller set them all to `Unknown` when the kubelet went quiet. (`LastHeartbeatTime` is a slower status report, every 5 minutes; the Lease is the real heartbeat.)
+- **Conditions**: normally the kubelet's reports about the node. The node controller set them all to `Unknown` when the kubelet went quiet. (`LastHeartbeatTime` is a slower status report, sent when something changes or at least every 5 minutes; the Lease is the real heartbeat.)
 - **Taints**: marks that keep Pods away. The node controller added two with the key `node.kubernetes.io/unreachable`: the `NoSchedule` one stops new Pods landing here, and the `NoExecute` one evicts (removes) the Pods already here, after the 5-minute wait you saw in lesson 4.
 - **Events**: `NodeNotReady`, from the node controller.
 
 After those 5 minutes a controller in the controller manager marks the Pod on `node-3` for deletion, the ReplicaSet controller creates a replacement, the scheduler puts it on a working node, and that node's kubelet starts it. Each part does one job, and nobody types anything.
 
-What if the control plane fails instead? Then nothing can be created, changed or deleted, and `kubectl` can't reach the cluster. But the kubelets keep running the Pods they already have, so Sproutwise keeps serving. The danger is a second failure: if a node dies while the control plane is down, nothing replaces its Pods. That's why production clusters run the control plane on several machines (usually at least three), with etcd copied across them.
+What if the control plane fails instead? Then nothing can be created, changed or deleted, and `kubectl` can't reach the cluster. But the kubelets keep running the Pods they already have, so apps that don't need the Kubernetes API keep serving. The danger is a second failure: if a node dies while the control plane is down, nothing replaces its Pods. That's why production clusters run the control plane on several machines (usually at least three), with etcd copied across them.
 
 </Step>

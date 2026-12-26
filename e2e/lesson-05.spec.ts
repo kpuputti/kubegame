@@ -20,7 +20,7 @@ test('lesson 5: story → steps → fire drill with the control plane layer → 
     '04-desired-state',
   ]);
   await page.getByRole('link', { name: LESSON_05.link }).click();
-  await expect(page.getByText('still serving sprout-api alone. uptime 2 days')).toBeVisible();
+  await expect(page.getByText('still serving Sproutwise alone. uptime 2 days')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1-story.png` });
   await page.getByRole('button', { name: "Let's go" }).click();
 

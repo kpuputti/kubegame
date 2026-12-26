@@ -94,7 +94,7 @@ const replyStep = (c: ApiCall): FlowStep =>
     : step(
         'apiserver',
         'kubectl',
-        'The API server answers kubectl, which prints the result. Your command is finished, but nothing has changed on the nodes yet: the rest happens asynchronously.',
+        'The API server answers kubectl, which prints the result. Your command is finished, but nothing has changed on the nodes yet: the rest happens in the background.',
       );
 
 const schedulerToKubelet: FlowStep[] = [
@@ -120,7 +120,7 @@ const replicaSetOnward: FlowStep[] = [
   step(
     'apiserver',
     'controllers',
-    'The ReplicaSet controller compares the number of matching Pods with spec.replicas.',
+    'The ReplicaSet controller compares the number of matching Pods with its replicas count.',
   ),
   step(
     'controllers',
@@ -200,7 +200,7 @@ function watcherSteps(c: ApiCall): FlowStep[] {
         step(
           'apiserver',
           'controllers',
-          'The EndpointSlice controller finds the ready Pods that match the Service’s selector.',
+          'The EndpointSlice controller finds the Pods that match the Service’s selector and records which of them are ready.',
         ),
         step('controllers', 'apiserver', 'It writes EndpointSlices listing those Pods’ IP addresses.'),
         step(

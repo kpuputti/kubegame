@@ -57,3 +57,40 @@ blocks (`get nodes` and `get pods -n kube-system` on kind) are copied from
 | 20 | minor | (Also found while fixing) The control plane layer's "Next →" and "← Back" clashed with the lesson's Next button for keyboard and screen-reader users. | Renamed "Next step →" and "← Previous step"; e2e lookups use exact names. |
 
 Majors were found, so round 2 runs.
+
+## Round 2 (2026-12-26)
+
+Real-world check for quiz `back`: on kind, a node was powered off until its
+Pods were evicted and replaced, then powered on again. Its Terminating Pods
+were gone within 15 s, the node was Ready, and nothing moved back in the
+next minute (`fixtures/real/notes/node-return.txt`).
+
+### Technical reviewer: 0 critical, 0 major, 8 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | minor | "Four parts" vs the parts listed. | Reworded to match the list. |
+| 2 | minor | `get pods -n kube-system` listing presented as complete. | "Some of the lines from…", with all three kube-proxy Pods. |
+| 3 | minor | `LastHeartbeatTime` wording. | "sent when something changes or at least every 5 minutes". |
+| 4 | minor | Missing Simplified callouts (one request per command in the layer; controller timing). | New callout after the 4-step list; SIMPLIFICATIONS "Controller timing" callout column set to No (the lesson says "a split second"). |
+| 5 | minor | "Apps keep serving" while the API server is down needs a caveat. | "apps that don't need the Kubernetes API keep serving"; `api-down` explanation adds the exception. |
+| 6 | minor | EndpointSlice caption. | "finds the Pods that match the Service's selector and records which of them are ready." |
+| 7 | minor | Pull time in events vs SIMPLIFICATIONS. | Not a real inconsistency (LAST SEEN floors seconds); the SIMPLIFICATIONS "Pull time" row now states the real rule. |
+| 8 | minor | Hint 2 doesn't say when the button unlocks. | "Once a new Pod is running on another node, the "Plug node-3 back in" button unlocks…" |
+
+### Learner reviewer: 0 critical, 2 major, 8 minor
+
+| # | Sev | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | HTTP jargon in the layer captions. | HTTPS/GET/POST glossed before the layer; captions say "in the background" and "its replicas count". |
+| 2 | major | Failure step is dense: "three" vs four bullets, "condition" undefined. | Count fixed; condition defined in place. |
+| 3 | minor | kube-system excerpt. | See technical 2. |
+| 4 | minor | "kind" (the tool) clashes with `kind:` in YAML. | Note added where kind first appears. |
+| 5 | minor | Plain `get events` doesn't tick the trail goal. | Brief: "(filtered by its name, as in the lesson)". |
+| 6 | minor | 'moved' goal vs a Pod still Terminating on node-3. | Label adds "(the old one may still show Terminating)". |
+| 7 | minor | Services used before they are explained. | One-line gloss. |
+| 8 | minor | Story continuity (Kit's line, Pebble "alone", lesson 6's lesson-4 reference). | Kit: "My practice cluster is Sproutwise's cluster now…"; Pebble "still serving Sproutwise alone"; lesson 6: "lesson 8 shows how its ReplicaSet does it". |
+| 9 | minor | Quiz `back` option wording. | "They stay on node-1 and node-2; nothing moves back to node-3" (checked on kind, above). |
+| 10 | minor | Simulated faults keep containers unreachable but the sim doesn't say so. | SIMPLIFICATIONS "Node power loss" row. |
+
+Majors were found, so round 3 runs.

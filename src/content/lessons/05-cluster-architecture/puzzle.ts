@@ -51,7 +51,7 @@ export const puzzle: PuzzleDef = {
   title: 'Fire drill',
   brief:
     `Kit unplugged \`${DOWN_NODE}\` four and a half minutes ago, on purpose. ` +
-    `Ask the cluster what it knows about \`${DOWN_NODE}\`, wait for the control plane to replace the test sprout-api Pod that ran there, and find out from the new Pod's events which parts placed and started it. ` +
+    `Ask the cluster what it knows about \`${DOWN_NODE}\`, wait for the control plane to replace the test sprout-api Pod that ran there, and find out from the new Pod's events (filtered by its name, as in the lesson) which parts placed and started it. ` +
     `Then plug \`${DOWN_NODE}\` back in (the button unlocks once the replacement is running) and check that the cluster tidies up after itself. Tick "Control plane" above the diagram to watch each command travel.`,
   setup: () => drill(5, DOWN_FOR),
   enabled: { kubectl: true, docker: false },
@@ -73,7 +73,7 @@ export const puzzle: PuzzleDef = {
     },
     {
       id: 'moved',
-      label: `Three sprout-api Pods are ready, none of them on ${DOWN_NODE}`,
+      label: `Three sprout-api Pods are ready, none of them on ${DOWN_NODE} (the old one may still show Terminating)`,
       check: ({ state }) => movedOff(state),
     },
     {
@@ -98,7 +98,7 @@ export const puzzle: PuzzleDef = {
   rules: [noManualPodDeletes],
   hints: [
     `\`kubectl get nodes\` gives one word about each node. \`kubectl describe node\` followed by a node's name gives the details: look at Conditions and Taints.`,
-    `Run \`kubectl get pods -o wide\` every so often. When a new Pod runs on another node, look up its events by name, as in the lesson. Then the "Plug ${DOWN_NODE} back in" button unlocks.`,
+    `Run \`kubectl get pods -o wide\` every so often. Once a new Pod is running on another node, the "Plug ${DOWN_NODE} back in" button unlocks. Look up that Pod's events by name, as in the lesson.`,
     `Run \`kubectl describe node ${DOWN_NODE}\`. Wait about a minute and a half, until \`kubectl get pods -o wide\` shows a new Pod on another node. ` +
       `Run \`kubectl get events --field-selector involvedObject.name=\` followed by that Pod's name. Then press "Plug ${DOWN_NODE} back in" and wait until the Terminating Pod is gone.`,
   ],

@@ -98,7 +98,7 @@ export const quiz: QuizDef = {
       options: [
         {
           id: 'stay',
-          text: 'Where they were: none of them on node-3',
+          text: 'They stay on node-1 and node-2; nothing moves back to node-3',
           correct: true,
           explanation:
             'Right. The old Pod on node-3 is cleaned up, and nothing moves back. Kubernetes doesn’t rebalance running Pods by itself: node-3 just gets new Pods from now on.',
@@ -136,7 +136,7 @@ export const quiz: QuizDef = {
           text: 'They keep running and serving, but nothing new can be created, changed or replaced until the control plane is back',
           correct: true,
           explanation:
-            'Right. Each kubelet keeps running the Pods it already has, and even restarts crashed containers. But kubectl can’t reach the cluster, and if a node fails now, nothing replaces its Pods. That’s why production clusters run the control plane on several machines.',
+            'Right. Each kubelet keeps running the Pods it already has, and even restarts crashed containers. But kubectl can’t reach the cluster, and if a node fails now, nothing replaces its Pods. That’s why production clusters run the control plane on several machines. (Apps that need the Kubernetes API itself are the exception.)',
         },
         {
           id: 'stop',
