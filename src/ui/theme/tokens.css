@@ -1,0 +1,54 @@
+/* Design tokens: dark "dev tool" look. Every colour in the app comes from here. */
+:root {
+  color-scheme: dark;
+
+  --bg-0: #0b0e14;
+  --bg-1: #10141c;
+  --bg-2: #161b25;
+  --bg-3: #1e2532;
+  --bg-4: #27303f;
+  --border: #283142;
+  --border-strong: #3a4558;
+
+  --text: #e6e9ef;
+  --text-dim: #a3adbd;
+  --text-faint: #7e8899;
+
+  --accent: #5eb1ff;
+  --accent-strong: #8cc7ff;
+  --accent-bg: rgb(94 177 255 / 12%);
+  --accent-2: #b892ff;
+
+  /* Status colours (pods, goals, quiz). Each has a text-safe and a fill variant. */
+  --ok: #45d483;
+  --ok-bg: rgb(69 212 131 / 14%);
+  --warn: #f2c94c;
+  --warn-bg: rgb(242 201 76 / 14%);
+  --err: #ff6b78;
+  --err-bg: rgb(255 107 120 / 14%);
+  --info: #5eb1ff;
+  --info-bg: rgb(94 177 255 / 14%);
+  --muted: #8a94a6;
+  --muted-bg: rgb(138 148 166 / 14%);
+
+  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 45%);
+
+  --topbar-h: 52px;
+  --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--accent);
+}

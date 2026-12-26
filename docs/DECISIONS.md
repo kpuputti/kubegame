@@ -1,0 +1,22 @@
+# Decisions log
+
+One line per decision made while building unattended: decision + reason.
+
+## Versions (M0, 2026-12-26)
+
+Node 24.24.0, pnpm 12.30.1, Vite 8.4.6, React 19.3.1, react-router 8.5.5,
+TypeScript 6.0.3, ESLint 10.17.0, typescript-eslint 8.77.0,
+eslint-plugin-react-hooks 7.1.1, Prettier 3.10.3, Vitest 5.1.2,
+Playwright 1.66.1, @mdx-js/rollup 3.1.1, CodeMirror 6 (codemirror 6.0.2,
+@codemirror/lang-yaml 6.1.4), Motion 15.0.3, yaml 2.9.1. Local tools:
+kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
+
+## Decisions
+
+- TypeScript 6.0.x instead of 7.1 (latest): typescript-eslint 8.77 only supports `typescript <6.1`; lint with type-aware rules matters more than the native compiler.
+- Hash routing (`createHashRouter`): the build stays a static site that works from any sub-path with no server rewrites; `BASE_PATH` env sets Vite's `base`.
+- Playwright browsers installed into `node_modules` (`PLAYWRIGHT_BROWSERS_PATH=0`) so nothing is written outside the repo; run `pnpm e2e:install` after `pnpm install`.
+- e2e runs against `vite preview` of the production build, so every e2e run also proves the static build.
+- Fonts are self-hosted via Fontsource (Inter Variable, JetBrains Mono): no network requests to font CDNs.
+- CSS Modules + CSS custom properties for styling: no extra dependency, tokens live in `src/ui/theme/tokens.css`.
+- Prettier check is part of `pnpm verify` so formatting never drifts.

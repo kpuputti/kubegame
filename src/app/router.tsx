@@ -1,0 +1,22 @@
+import { createHashRouter } from 'react-router';
+import { Layout } from './Layout';
+import { CheatSheetPage } from './routes/CheatSheetPage';
+import { CourseMapPage } from './routes/CourseMapPage';
+import { LessonPage } from './routes/LessonPage';
+import { NotFoundPage } from './routes/NotFoundPage';
+
+// Hash routing keeps the build a plain static site that works from any
+// sub-path without server rewrites (see docs/DECISIONS.md).
+export function createAppRouter() {
+  return createHashRouter([
+    {
+      element: <Layout />,
+      children: [
+        { index: true, element: <CourseMapPage /> },
+        { path: 'lesson/:lessonId', element: <LessonPage /> },
+        { path: 'cheatsheet', element: <CheatSheetPage /> },
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+  ]);
+}
