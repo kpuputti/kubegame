@@ -18,6 +18,8 @@ body {
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  /* JetBrains Mono's code ligatures turn "=>" into an arrow: terminal output and code must show the real characters. */
+  font-variant-ligatures: no-contextual;
 }
 
 h1,

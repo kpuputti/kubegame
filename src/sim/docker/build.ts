@@ -341,6 +341,7 @@ export function buildImage(state: SimState, opts: BuildOptions): BuildReport {
     let createdBy: string;
     let size: number;
     let compressed: number;
+    let copiedFrom: string[] | undefined;
     if (instr.name === 'WORKDIR') {
       const dir = resolvePath(config.workdir || '/', expandTemplate(instr.args.trim(), env));
       config.workdir = dir;
@@ -361,6 +362,7 @@ export function buildImage(state: SimState, opts: BuildOptions): BuildReport {
       key = digestOf(`${parentKey}|${instr.display}|${copied.value.hash}`);
       createdBy = `${instr.name} ${instr.args} # buildkit`;
       ({ size, compressed } = copyLayerSize(copied.value.contents));
+      copiedFrom = [...new Set(copied.value.from)].sort();
     } else {
       // RUN
       const script = instr.json ? instr.json.join(' ') : instr.args;
@@ -405,6 +407,7 @@ export function buildImage(state: SimState, opts: BuildOptions): BuildReport {
         created: entry.created,
         empty: false,
         cacheKey: key,
+        ...(copiedFrom ? { copied: copiedFrom } : {}),
       };
     } else {
       allCachedSoFar = false;
@@ -419,6 +422,7 @@ export function buildImage(state: SimState, opts: BuildOptions): BuildReport {
         created: now,
         empty: false,
         cacheKey: key,
+        ...(copiedFrom ? { copied: copiedFrom } : {}),
       };
       if (!docker.contentStore.includes(layerId)) docker.contentStore.push(layerId);
     }
@@ -592,7 +596,7 @@ function applyMeta(
 }
 
 type CopyResult =
-  | { ok: true; value: { hash: string; contents: string[] } }
+  | { ok: true; value: { hash: string; contents: string[]; from: string[] } }
   | { ok: false; vertexError: string; summary: string };
 
 function copyStep(
@@ -661,5 +665,5 @@ function copyStep(
     parts.push(`${from}>${target}:${hashString(ctx[from]!)}`);
     contents.push(ctx[from]!);
   }
-  return { ok: true, value: { hash: digestOf(parts.join('\n')), contents } };
+  return { ok: true, value: { hash: digestOf(parts.join('\n')), contents, from: copies.map(([f]) => f) } };
 }

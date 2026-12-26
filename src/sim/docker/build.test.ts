@@ -49,6 +49,25 @@ describe('buildImage: layers and cache', () => {
     expect(findLocalImage(s.docker!, 'app:1')!.id).toBe(second.image!.id);
   });
 
+  it('records which context files each COPY layer copied, cached or not', () => {
+    const files = {
+      ...HELLO,
+      Dockerfile:
+        'FROM node:24-alpine\nWORKDIR /app\nCOPY package*.json ./\nCOPY . .\nCMD ["node", "server.js"]\n',
+    };
+    const s = setup(files);
+    const copied = () =>
+      findLocalImage(s.docker!, 'app:1')!
+        .layers.filter((l) => l.copied)
+        .map((l) => l.copied);
+    build(s);
+    const first = copied();
+    expect(first[0]).toEqual(['package.json']);
+    expect(first[1]).toContain('server.js');
+    build(s);
+    expect(copied()).toEqual(first);
+  });
+
   it('rebuilds from the first changed step on', () => {
     const s = setup();
     build(s);

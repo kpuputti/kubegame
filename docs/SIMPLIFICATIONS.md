@@ -123,12 +123,24 @@ with). *Noticeable* marks items a learner could see.
   layer. *Noticeable* side by side with real Docker; nothing the lessons say
   depends on it.
 - **Push.** Real: pushes every blob, with "Pushed" / "Layer already
-  exists" / "Mounted from" lines and real byte counts. Sim: blob list is the
-  non-empty layers (top first), then config and attestation; size of the
-  manifest list is always 856. *Not noticeable* in normal use.
-- **Docker Hub.** Real: `docker push` to Hub works after `docker login`. Sim:
-  there is no login; every Hub push is denied with "denied: requested
-  access to the resource is denied". *Noticeable*, by design.
+  exists" / "Mounted from <repo>" / "Already exists" lines and real byte
+  counts; registries check blobs per repository, so the first push to a new
+  repository uploads the base image's layers too
+  (`fixtures/real/docker/push-repos.txt`). Sim: blob list is the non-empty
+  layers (top first), then the config and one attestation blob that is the
+  same in every image; a blob already in the target repository says "Layer
+  already exists" ("Already exists" for the attestation blob), everything
+  else "Pushed". Real Docker sometimes mounts a blob from another repository
+  on the same registry ("Mounted from"); the sim always uploads it. Blob
+  order differs between real pushes; size of the manifest list is always
+  856. *Not noticeable* in normal use.
+- **Docker Hub.** Real: `docker push` to Hub works after `docker login` (to
+  your own namespace). Sim: there is no login; every Hub push is denied with
+  real Docker 29's unauthenticated answer, "push access denied, repository
+  does not exist or may require authorization: server message:
+  insufficient_scope: authorization failed", after one `Waiting` line per
+  blob (real Docker repeats them while it retries;
+  `fixtures/real/docker/push-repos.txt`). *Noticeable*, by design.
 - **Local registry storage.** Real: a `registry:2` container keeps data in
   an anonymous volume that survives `docker rm` (as a dangling volume) but
   a new container gets a new empty volume. Sim: removing the registry

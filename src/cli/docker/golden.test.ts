@@ -197,4 +197,53 @@ describe('docker golden scenarios (fixtures/real/docker)', () => {
     expect(images!.output.split('\n')[1]).toMatch(/ {3}U {4}$/);
     expect(s.sh(empty!.command).output).toBe(empty!.output);
   });
+  it('pushes to two repositories and to Docker Hub match a hand capture (fixtures/real/docker/push-repos.txt)', () => {
+    const s = new Session();
+    const blocks = parseFixture(realFixture('docker/push-repos'));
+    const app = (name: string, text: string) => ({
+      Dockerfile: `FROM node:24-alpine\nWORKDIR /app\nCOPY ${name}.js .\nCMD ["node", "${name}.js"]\n`,
+      [`${name}.js`]: `console.log("${text}")\n`,
+    });
+    const statuses = (out: string) =>
+      out
+        .split('\n')
+        .filter((l) => /^[0-9a-f]{12}: /.test(l))
+        .map((l) => l.slice(14))
+        .sort();
+    expect(s.sh('docker run -d -p 15056:5000 --name kgfx-registry2 registry:2').exitCode).toBe(0);
+    s.wait(2);
+    s.setFiles(app('a', 'a'));
+    s.sh('docker build -q -t localhost:15056/kgfx-a:1.0 .');
+    s.setFiles(app('b', 'b 1.0'));
+    s.sh('docker build -q -t localhost:15056/kgfx-b:1.0 .');
+    const [pushA, pushB, pushB11, tag, hub] = blocks;
+
+    // A new repository: every blob uploads, base layers included.
+    const a = s.sh(pushA!.command);
+    expect(statuses(a.output)).toEqual(statuses(pushA!.output));
+    expect(a.output.split('\n')[0]).toBe(pushA!.output.split('\n')[0]);
+
+    // Another new repository on the same registry: still uploads (real Docker mounted one blob across).
+    const b = s.sh(pushB!.command);
+    expect(statuses(b.output).length).toBe(statuses(pushB!.output).length);
+    expect(statuses(b.output).every((x) => x === 'Pushed')).toBe(true);
+    expect(statuses(pushB!.output).every((x) => x === 'Pushed' || x.startsWith('Mounted from'))).toBe(true);
+
+    // A second tag in the same repository: only the changed layer and the config upload.
+    s.setFiles(app('b', 'b 1.1'));
+    s.sh('docker build -q -t localhost:15056/kgfx-b:1.1 .');
+    expect(statuses(s.sh(pushB11!.command).output)).toEqual(statuses(pushB11!.output));
+
+    // Docker Hub without a login.
+    expect(s.sh(tag!.command).exitCode).toBe(0);
+    const h = s.sh(hub!.command);
+    const hubLines = hub!.output.trimEnd().split('\n');
+    const simLines = h.output.split('\n');
+    expect(simLines[0]).toBe(hubLines[0]);
+    expect(simLines.at(-1)).toBe(hubLines.at(-1));
+    expect(new Set(simLines.slice(1, -1).map((l) => l.slice(12)))).toEqual(
+      new Set(hubLines.slice(1, -1).map((l) => l.slice(12))),
+    );
+    expect(h.exitCode).toBe(hub!.exitCode);
+  });
 });

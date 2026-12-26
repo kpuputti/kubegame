@@ -6,7 +6,7 @@ import { buildImage } from './build';
 import { createContainer, removeContainer, startContainer, type CreateOptions } from './containers';
 import { findLocalImage, tagImage } from './localImages';
 import { containerOnHostPort, requestHostPort } from './network';
-import { pullImage, pushImage } from './registry';
+import { HUB_PUSH_DENIED, pullImage, pushImage } from './registry';
 import { enableDocker } from './setup';
 import type { DockerContainer } from './types';
 
@@ -175,7 +175,7 @@ describe('registry', () => {
   it('push to Docker Hub is denied and missing tags are reported', () => {
     const s = setup();
     const denied = pushImage(s, 'hello:1');
-    expect(!denied.ok && denied.error).toBe('denied: requested access to the resource is denied');
+    expect(!denied.ok && denied.error).toBe(HUB_PUSH_DENIED);
     expect(!denied.ok && denied.lines?.[0]).toBe('The push refers to repository [docker.io/library/hello]');
     expect(pushImage(s, 'hello:2')).toEqual({
       ok: false,

@@ -1,0 +1,99 @@
+# scenario: push-repos (hand capture: push to two repositories on one registry, then a second tag; then Docker Hub without login)
+# kubectl: v1.38.0  server: (not started)  kind: v0.33.0  docker: 29.10.2
+# captured: 2026-12-26T17:30:00Z
+# images: kgfx-a and kgfx-b are FROM node:24-alpine, WORKDIR /app, COPY <one file>, CMD; registry:2 on localhost:15056
+
+$ docker push localhost:15056/kgfx-a:1.0
+The push refers to repository [localhost:15056/kgfx-a]
+a41bd753a09b: Pushed
+8c171ba822c1: Pushed
+c4b7d97020ed: Pushed
+24af3b1e5811: Pushed
+3fabecf58416: Pushed
+3381dd7c7d61: Pushed
+44136fa355b3: Pushed
+3bc3d7e8dc92: Pushed
+1.0: digest: sha256:b913b7aee86335682d937976f9afa6a7eb11a7df215c6dcf8d223843a289c795 size: 856
+[exit 0]
+
+$ docker push localhost:15056/kgfx-b:1.0
+The push refers to repository [localhost:15056/kgfx-b]
+c50c7af0cb3d: Pushed
+3bc3d7e8dc92: Pushed
+3a926ccab420: Pushed
+44136fa355b3: Mounted from kgfx-a
+a41bd753a09b: Pushed
+8c171ba822c1: Pushed
+c4b7d97020ed: Pushed
+24af3b1e5811: Pushed
+1.0: digest: sha256:1824b5bd00b5ea2572ae4fb067979b1626a4ddd29f6cea50dd4cc88917baf7c5 size: 856
+[exit 0]
+
+$ docker push localhost:15056/kgfx-b:1.1
+The push refers to repository [localhost:15056/kgfx-b]
+24af3b1e5811: Layer already exists
+70a1478fc1e3: Pushed
+3bc3d7e8dc92: Layer already exists
+bcb00c7b0703: Pushed
+44136fa355b3: Already exists
+a41bd753a09b: Layer already exists
+8c171ba822c1: Layer already exists
+c4b7d97020ed: Layer already exists
+1.1: digest: sha256:40c801b619bd2f491cd4857d5aa436711c9717ef60eb43b406e157628282ba58 size: 856
+[exit 0]
+
+$ docker tag localhost:15056/kgfx-b:1.1 kgfx-b:1.1
+[exit 0]
+
+$ docker push kgfx-b:1.1
+The push refers to repository [docker.io/library/kgfx-b]
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+3bc3d7e8dc92: Waiting
+bcb00c7b0703: Waiting
+44136fa355b3: Waiting
+a41bd753a09b: Waiting
+push access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed
+[exit 1]

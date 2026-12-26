@@ -4,6 +4,7 @@ import { runCommand } from '../../cli/run';
 import type { SimState } from '../types';
 import { createState } from '../state';
 import { enableDocker } from './setup';
+import { HUB_PUSH_DENIED } from './registry';
 
 const TEAM = 'registry.team.example';
 
@@ -46,5 +47,5 @@ it('other registries still deny pushes', () => {
     `docker tag hello:1.0 ${TEAM}/hello:1.0`,
     `docker push ${TEAM}/hello:1.0`,
   ]);
-  expect(run.history[2]!.output).toContain('denied: requested access to the resource is denied');
+  expect(run.history[2]!.output).toContain(HUB_PUSH_DENIED);
 });

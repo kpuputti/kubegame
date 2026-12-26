@@ -32,7 +32,10 @@ export function push(ctx: Dctx, words: string[]): number {
     [
       ...prefix,
       `The push refers to repository [${p.repository}]`,
-      ...p.blobs.map((b) => `${shortId(b.id)}: ${b.existed ? 'Layer already exists' : 'Pushed'}`),
+      ...p.blobs.map(
+        (b) =>
+          `${shortId(b.id)}: ${b.existed ? (b.shared ? 'Already exists' : 'Layer already exists') : 'Pushed'}`,
+      ),
       `${p.tag}: digest: sha256:${p.digest} size: ${p.size}`,
     ].join('\n'),
   );

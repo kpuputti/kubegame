@@ -18,6 +18,8 @@ export interface DockerLayer {
   empty: boolean;
   /** Build cache key: parent key + instruction (+ copied file contents). */
   cacheKey?: string;
+  /** COPY/ADD layers: the build-context paths this layer copied in. */
+  copied?: string[];
   /** `docker history` COMMENT column. Default "buildkit.dockerfile.v0". */
   comment?: string;
 }

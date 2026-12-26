@@ -62,3 +62,6 @@ kubectl v1.38.0, kind v0.33.0, Docker Engine 29.10.2.
 - Lesson prose element styles use `:where(.prose)` (zero specificity) so embedded components keep their own styling.
 - Docker pull progress follows real Docker 29 non-TTY output in a fixed order (hand capture `pull-fresh.txt`); `docker images` shows `U` for images used by any container.
 - Predict questions may set `expectsError: true` when the error is the outcome to predict (e.g. `docker run` of a missing tag); the DoD test then requires a failure instead of none. Reason: "what happens?" questions about errors are core teaching, and the outcome is still computed by the sim.
+- COPY/ADD layers record the build-context paths they copied (`DockerLayer.copied`). Reason: puzzle goals judge what a layer did, so any valid Dockerfile wins (`package*.json`, `./server.js`, globs) instead of matching instruction text.
+- Code ligatures are off app-wide (`font-variant-ligatures: no-contextual`). Reason: JetBrains Mono drew BuildKit's `=>` as an arrow; terminal output and code must show the real characters.
+- Push: "already exists" is per repository and the attestation blob is one shared digest, as captured on Docker 29 (`push-repos.txt`); cross-repository mounts are not modelled. Reason: the old sim showed base layers as already present on a new repository, which is false.

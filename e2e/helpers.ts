@@ -24,11 +24,12 @@ export function terminalOutput(page: Page) {
 }
 
 /**
- * Replace all text in the (first) manifest editor. Long lines wrap, so
- * End and arrow keys don't reliably reach a spot inside a line.
+ * Replace all text in an editor: the (first) manifest editor by default, or a
+ * file editor by its label ("Editor for Dockerfile"). Long lines wrap, so End
+ * and arrow keys don't reliably reach a spot inside a line.
  */
-export async function replaceEditorText(page: Page, text: string) {
-  const editor = page.getByRole('textbox', { name: 'Manifest editor' }).first();
+export async function replaceEditorText(page: Page, text: string, name = 'Manifest editor') {
+  const editor = page.getByRole('textbox', { name }).first();
   await editor.click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.insertText(text);
@@ -45,16 +46,49 @@ export async function answerPredict(page: Page, text: string) {
   await expect(page.getByText('The simulation ended with')).toBeVisible({ timeout: 20_000 });
 }
 
-/** Start a lesson at a later phase by seeding stored progress (fresh browser profile per test). */
-export async function openLessonAt(page: Page, lessonId: string, phase: 'puzzle' | 'quiz') {
+/** A stored-progress entry for a finished lesson (to unlock lessons that need it). */
+export const DONE = {
+  reached: 'quiz',
+  puzzleSolved: true,
+  quizBest: 1,
+  completedAt: '2026-01-01T00:00:00.000Z',
+};
+
+/** Store progress with the given lessons finished, then reload (fresh browser profile per test). */
+export async function seedDone(page: Page, done: string[]) {
   await page.goto('/');
   await page.evaluate(
-    ([id, reached]) =>
+    ([ids, entry]) =>
       localStorage.setItem(
         'kubegame.progress',
-        JSON.stringify({ version: 1, lessons: { [id!]: { reached, puzzleSolved: reached === 'quiz' } } }),
+        JSON.stringify({ version: 1, lessons: Object.fromEntries(ids.map((id) => [id, entry])) }),
       ),
-    [lessonId, phase],
+    [done, DONE] as const,
+  );
+  await page.reload();
+}
+
+/** Start a lesson at a later phase by seeding stored progress; `done` lists finished prerequisites. */
+export async function openLessonAt(
+  page: Page,
+  lessonId: string,
+  phase: 'puzzle' | 'quiz',
+  done: string[] = [],
+) {
+  await page.goto('/');
+  await page.evaluate(
+    ([id, reached, ids, entry]) =>
+      localStorage.setItem(
+        'kubegame.progress',
+        JSON.stringify({
+          version: 1,
+          lessons: {
+            ...Object.fromEntries(ids.map((d) => [d, entry])),
+            [id]: { reached, puzzleSolved: reached === 'quiz' },
+          },
+        }),
+      ),
+    [lessonId, phase, done, DONE] as const,
   );
   await page.goto(`/#/lesson/${lessonId}?phase=${phase}`);
   await page.reload(); // a hash change alone doesn't reload the stored progress

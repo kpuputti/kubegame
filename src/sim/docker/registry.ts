@@ -78,12 +78,27 @@ export interface PushSuccess {
   /** "localhost:5000/hello" / "docker.io/library/hello". */
   repository: string;
   tag: string;
-  /** Blobs in push order with whether the registry already had them. */
-  blobs: { id: string; existed: boolean }[];
+  /**
+   * Blobs in push order with whether this repository already had them.
+   * `shared` marks the attestation config blob, the same in every image
+   * (real Docker prints "Already exists" for it instead of "Layer already exists").
+   */
+  blobs: { id: string; existed: boolean; shared?: boolean }[];
   digest: string;
   /** Manifest list size in bytes. */
   size: number;
 }
+
+/**
+ * The attestation manifest's config blob. Real Docker 29 pushes the same
+ * digest for every image (fixtures/real/docker/push-repos.txt), so a second
+ * push to a repository finds it there already.
+ */
+const ATTESTATION_BLOB = digestOf('attestation-config');
+
+/** The Docker Hub refusal for an unauthenticated push (fixtures/real/docker/push-repos.txt). */
+export const HUB_PUSH_DENIED =
+  'push access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed';
 
 export function pushImage(state: SimState, input: string): Outcome<PushSuccess> {
   const docker = state.docker!;
@@ -100,13 +115,13 @@ export function pushImage(state: SimState, input: string): Outcome<PushSuccess> 
     .filter((l) => !l.empty)
     .map((l) => l.id)
     .reverse();
-  const blobs = [...layerBlobs, image.configDigest, digestOf(`attestation|${image.id}`)];
+  const blobs = [...layerBlobs, image.configDigest, ATTESTATION_BLOB];
   const host = hostStatus(docker, ref.host);
   if (host.kind === 'hub' || host.kind === 'other') {
     return {
       ok: false,
-      lines: [refersTo, ...blobs.map((b) => `${b.slice(0, 12)}: Preparing`)],
-      error: 'denied: requested access to the resource is denied',
+      lines: [refersTo, ...blobs.map((b) => `${b.slice(0, 12)}: Waiting`)],
+      error: HUB_PUSH_DENIED,
     };
   }
   if (host.kind === 'local' && !host.up) {
@@ -116,12 +131,15 @@ export function pushImage(state: SimState, input: string): Outcome<PushSuccess> 
       error: `Get "http://${ref.host}/v2/": dial tcp [::1]:${host.port}: connect: connection refused`,
     };
   }
+  // Registries check blobs per repository: a layer another repository on the
+  // same registry has still uploads again (real Docker sometimes mounts it
+  // across instead: not modelled, see SIMPLIFICATIONS).
   const known = new Set<string>();
   for (const r of Object.values(docker.registry)) {
-    if (!r.ref.startsWith(`${ref.host}/`)) continue;
+    if (!r.ref.startsWith(`${repository}:`)) continue;
     for (const l of r.layers) known.add(l.id);
     known.add(r.configDigest);
-    known.add(digestOf(`attestation|${r.digest}`));
+    known.add(ATTESTATION_BLOB);
   }
   docker.registry[ref.ref] = registryFromLocal(image, ref.ref);
   return {
@@ -129,7 +147,11 @@ export function pushImage(state: SimState, input: string): Outcome<PushSuccess> 
     value: {
       repository,
       tag: ref.tag,
-      blobs: blobs.map((id) => ({ id, existed: known.has(id) })),
+      blobs: blobs.map((id) => ({
+        id,
+        existed: known.has(id),
+        ...(id === ATTESTATION_BLOB ? { shared: true } : {}),
+      })),
       digest: image.id,
       size: 856,
     },

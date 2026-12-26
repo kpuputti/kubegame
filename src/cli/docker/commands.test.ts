@@ -7,6 +7,7 @@ import { tokenize } from '../tokenize';
 import { curlDocker, parseLocalUrl } from './curl';
 import { splitRunArgs } from './commands/run';
 import { runDocker } from './index';
+import { HUB_PUSH_DENIED } from '../../sim/docker/registry';
 
 interface Ran {
   out: string;
@@ -319,7 +320,7 @@ describe('images, tag, history, pull, push', () => {
     expect(t.curl('http://localhost:5000/v2/_catalog')).toBe('{"repositories":["hello"]}');
     expect(t.sh('docker push localhost:5000/hello:1').out).toContain('Layer already exists');
     const denied = t.sh('docker push hello:1');
-    expect(denied.err).toBe('denied: requested access to the resource is denied');
+    expect(denied.err).toBe(HUB_PUSH_DENIED);
     expect(t.sh('docker push nope:1').err).toBe(
       'Error response from daemon: An image does not exist locally with the tag: nope:1',
     );
