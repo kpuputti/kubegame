@@ -6,6 +6,7 @@ import type { CommandContext } from '../cli/types';
 import { tick } from '../sim/tick';
 import type { SimState } from '../sim/types';
 import type { CommandRecord } from '../ui/sim/session';
+import { applyNodeFault, parseDirective } from './directives';
 import type { FixQuestion, PredictQuestion } from './types';
 
 export function withFile(state: SimState, path: string, content: string): SimState {
@@ -19,7 +20,10 @@ export interface Run {
   failures: string[];
 }
 
-/** Run terminal lines against a state. `@write <path>` puts a solution file in place; `@wait <seconds>` lets time pass. */
+/**
+ * Run terminal lines against a state. `@write <path>` puts a solution file in place, `@wait <seconds>` lets time pass,
+ * `@node-down <node>` / `@node-up <node>` cut and restore a node's power.
+ */
 export function runLines(
   start: SimState,
   lines: readonly string[],
@@ -29,16 +33,23 @@ export function runLines(
   const history: CommandRecord[] = [];
   const failures: string[] = [];
   for (const line of lines) {
-    const wait = /^@wait\s+(\d+)$/.exec(line);
-    if (wait) {
-      state = advanceBy(state, Number(wait[1]));
+    const d = parseDirective(line);
+    if (d?.kind === 'wait') {
+      state = advanceBy(state, d.seconds);
       continue;
     }
-    const write = /^@write\s+(\S+)$/.exec(line);
-    if (write) {
-      const content = options.files?.[write[1]!];
+    if (d?.kind === 'write') {
+      const content = options.files?.[d.path];
       if (content === undefined) failures.push(`${line}: no such solution file`);
-      else state = withFile(state, write[1]!, content);
+      else state = withFile(state, d.path, content);
+      continue;
+    }
+    if (d?.kind === 'node-down' || d?.kind === 'node-up') {
+      state = applyNodeFault(state, d);
+      continue;
+    }
+    if (d) {
+      failures.push(`${line}: not supported here`);
       continue;
     }
     const r = runCommand(line, { state, ...(options.enabled ? { enabled: options.enabled } : {}) });

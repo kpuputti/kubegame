@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { RichText } from '../RichText';
+import { faultLabel, parseDirective } from '../../../lessons/directives';
 import { predictCommands } from '../../../lessons/scenario';
 import { formatDuration } from '../../../lessons/transcript';
 import type { PredictQuestion } from '../../../lessons/types';
 import { ClusterDiagram } from '../../diagram/ClusterDiagram';
+import { runInSession } from '../../sim/script';
 import { SimSession } from '../../sim/session';
 import { useSessionSnapshot } from '../../sim/useSession';
 import { OptionList } from './OptionList';
@@ -36,7 +38,7 @@ export function PredictView({
   useEffect(() => {
     // Coming back to an answered question: show the final state straight away.
     if (answered && session.history.length === 0) {
-      for (const c of commands) session.run(c);
+      for (const c of commands) runInSession(session, c);
       for (let i = 0; i < question.seconds; i++) session.step();
     }
   }, [answered, commands, question.seconds, session]);
@@ -46,7 +48,7 @@ export function PredictView({
 
   const answer = (id: string) => {
     onAnswer(id, question.options.find((o) => o.id === id)?.correct === true);
-    for (const c of commands) session.run(c);
+    for (const c of commands) runInSession(session, c);
     setPhase('playing');
     let left = question.seconds;
     const perFrame = Math.max(1, Math.ceil(question.seconds / MAX_FRAMES));
@@ -67,9 +69,14 @@ export function PredictView({
           <span className={styles.scenarioLabel}>
             Then this runs, and {formatDuration(question.seconds)} pass:
           </span>
-          {commands.map((c) => (
-            <code key={c}>$ {c}</code>
-          ))}
+          {commands.map((c) => {
+            const d = parseDirective(c);
+            return (
+              <code key={c}>
+                {d?.kind === 'node-down' || d?.kind === 'node-up' ? `⚡ ${faultLabel(d)}` : `$ ${c}`}
+              </code>
+            );
+          })}
         </div>
       </div>
       <OptionList

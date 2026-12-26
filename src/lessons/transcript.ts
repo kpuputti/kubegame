@@ -6,12 +6,14 @@ import { runCommand } from '../cli/run';
 import { dockerMachine } from '../content/world';
 import { createState } from '../sim/state';
 import type { SimState } from '../sim/types';
+import { applyNodeFault, faultLabel, parseDirective } from './directives';
 import { advanceBy } from './scenario';
 
 export type TranscriptEntry =
   | { kind: 'command'; command: string; output: string; exitCode: number }
   | { kind: 'wait'; seconds: number }
-  | { kind: 'edit'; file: string; from: string; to: string };
+  | { kind: 'edit'; file: string; from: string; to: string }
+  | { kind: 'fault'; label: string };
 
 export interface TranscriptOptions {
   seed?: number;
@@ -57,12 +59,10 @@ export function startState(spec: StartSpec): SimState {
   });
 }
 
-const WAIT = /^@wait\s+(\d+)$/;
-const EDIT = /^@edit\s+(\S+)\s+(.+?)\s+->\s+(.+)$/;
-
 /**
- * Lines are commands, `@wait <seconds>` to let sim time pass, or
- * `@edit <file> <old> -> <new>` to change text in a working-directory file.
+ * Lines are commands, `@wait <seconds>` to let sim time pass,
+ * `@edit <file> <old> -> <new>` to change text in a working-directory file,
+ * or `@node-down <node>` / `@node-up <node>` to cut and restore a node's power.
  */
 export function buildTranscript(
   lines: readonly string[],
@@ -80,23 +80,26 @@ function play(lines: readonly string[], start: SimState): { entries: TranscriptE
   let state = start;
   const entries: TranscriptEntry[] = [];
   for (const line of lines) {
-    const wait = WAIT.exec(line.trim());
-    if (wait) {
-      const seconds = Number(wait[1]);
-      state = advanceBy(state, seconds);
-      entries.push({ kind: 'wait', seconds });
+    const d = parseDirective(line);
+    if (d?.kind === 'wait') {
+      state = advanceBy(state, d.seconds);
+      entries.push({ kind: 'wait', seconds: d.seconds });
       continue;
     }
-    const edit = EDIT.exec(line.trim());
-    if (edit) {
-      const [, file, from, to] = edit as unknown as [string, string, string, string];
-      const content = state.files[file];
-      if (content === undefined || !content.includes(from))
-        throw new Error(`@edit: ${file} has no "${from}" to replace`);
-      state = { ...state, files: { ...state.files, [file]: content.replace(from, to) } };
-      entries.push({ kind: 'edit', file, from, to });
+    if (d?.kind === 'edit') {
+      const content = state.files[d.file];
+      if (content === undefined || !content.includes(d.from))
+        throw new Error(`@edit: ${d.file} has no "${d.from}" to replace`);
+      state = { ...state, files: { ...state.files, [d.file]: content.replace(d.from, d.to) } };
+      entries.push({ kind: 'edit', file: d.file, from: d.from, to: d.to });
       continue;
     }
+    if (d?.kind === 'node-down' || d?.kind === 'node-up') {
+      state = applyNodeFault(state, d);
+      entries.push({ kind: 'fault', label: faultLabel(d) });
+      continue;
+    }
+    if (d) throw new Error(`${line}: not supported in transcripts`);
     const r = runCommand(line, { state });
     state = r.state;
     entries.push({

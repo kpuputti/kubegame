@@ -10,7 +10,7 @@ import {
 import styles from './Transcript.module.css';
 
 export interface TranscriptProps {
-  /** Commands, `@wait <seconds>` or `@edit <file> <old> -> <new>`. Output comes from the simulator. */
+  /** Commands, `@wait <seconds>`, `@edit <file> <old> -> <new>` or `@node-down <node>` / `@node-up <node>`. Output comes from the simulator. */
   lines: string[];
   /** Files in the working directory (shown above the session), e.g. a manifest to apply. */
   files?: Record<string, string>;
@@ -84,6 +84,10 @@ export function Transcript({
           ) : e.kind === 'edit' ? (
             <p key={i} className={styles.wait}>
               ✎ {editLabel(e)}
+            </p>
+          ) : e.kind === 'fault' ? (
+            <p key={i} className={`${styles.wait} ${styles.fault}`}>
+              ⚡ {e.label}
             </p>
           ) : (
             <div key={i} className={styles.entry}>

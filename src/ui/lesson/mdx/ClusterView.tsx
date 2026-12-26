@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import { createState } from '../../../sim/state';
 import { ControlPlaneLayer } from '../../controlplane/ControlPlaneLayer';
 import { ClusterDiagram } from '../../diagram/ClusterDiagram';
+import { runInSession } from '../../sim/script';
 import { SimSession } from '../../sim/session';
 import { useSessionSnapshot } from '../../sim/useSession';
 import { TimeControls } from '../../time/TimeControls';
 import styles from './ClusterView.module.css';
 
 export interface ClusterViewProps {
-  /** Commands run when the view starts (and on replay). */
+  /** Lines run when the view starts (and on replay): commands, `@wait N`, `@node-down <node>`, `@node-up <node>`. */
   commands?: string[];
+  /** Files in the working directory, for `kubectl apply -f`. */
+  files?: Record<string, string>;
   /** Sim seconds to run before showing, so the view starts settled. */
   settle?: number;
   /** Number of worker nodes (default 3). */
@@ -20,12 +23,16 @@ export interface ClusterViewProps {
   seed?: number;
 }
 
-function build({ commands = [], settle = 0, nodes = 3, seed = 1 }: ClusterViewProps): SimSession {
+function build({ commands = [], files = {}, settle = 0, nodes = 3, seed = 1 }: ClusterViewProps): SimSession {
   const session = new SimSession(
-    createState({ seed, nodes: Array.from({ length: nodes }, (_, i) => ({ name: `node-${i + 1}` })) }),
+    createState({
+      seed,
+      files,
+      nodes: Array.from({ length: nodes }, (_, i) => ({ name: `node-${i + 1}` })),
+    }),
     { speed: 2 },
   );
-  for (const c of commands) session.run(c);
+  for (const c of commands) runInSession(session, c);
   for (let i = 0; i < settle; i++) session.step();
   return session;
 }

@@ -40,7 +40,9 @@ export function renderForReview(source: string, puzzle: PuzzleDef, quiz: QuizDef
           ? `… ${waitLabel(e.seconds)}`
           : e.kind === 'edit'
             ? `✎ ${editLabel(e)}`
-            : `$ ${e.command}\n${e.output}`,
+            : e.kind === 'fault'
+              ? `⚡ ${e.label}`
+              : `$ ${e.command}\n${e.output}`,
       );
     }
     out.push('');
