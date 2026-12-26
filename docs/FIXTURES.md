@@ -70,6 +70,21 @@ pulled, event order) go in `kubectlKnownDifferences.ts`.
   back-off, and changing the image of a running Pod.
 - `pod-bad-repo.txt` (lesson 6): a misspelt Docker Hub repository
   (`pull access denied`).
+- `service-no-endpoints-connect.txt` (lesson 10): `wget` from a Pod to a
+  Service with no endpoints (`Connection refused`), and the empty
+  EndpointSlice (`<unset>` ports and endpoints).
+
+`fixtures/real/notes/` holds hand captures that aren't replayed by the
+golden tests (they need several nodes or a stopped node), kept as the
+evidence for a lesson's claims:
+
+- `node-return.txt`, `node-return-events.txt` (lesson 5 and `src/sim/faults.ts`):
+  a powered-off node coming back, and its events.
+- `labels-and-owners.txt` (lessons 7 and 8): `kubectl label` edge cases,
+  selector parsing, and a ReplicaSet not adopting a hand-made Pod.
+- `launch-day-checks.txt` (lessons 10 and 11): `curl` from the node network to
+  a NodePort with no endpoints and to a stopped node, and the Deployment's
+  READY count while a node's Pods still show `Running`.
 
 ## Normalisation
 

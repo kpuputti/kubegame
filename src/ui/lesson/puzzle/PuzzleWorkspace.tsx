@@ -5,7 +5,7 @@ import type { SimState } from '../../../sim/types';
 import { ControlPlaneLayer } from '../../controlplane/ControlPlaneLayer';
 import { ClusterDiagram } from '../../diagram/ClusterDiagram';
 import { DockerDiagram } from '../../docker/DockerDiagram';
-import { YamlEditor } from '../../editor/YamlEditor';
+import { LazyYamlEditor as YamlEditor } from '../../editor/LazyYamlEditor';
 import { ReasoningLog } from '../../log/ReasoningLog';
 import { runInSession } from '../../sim/script';
 import { useNewSession, useSessionSnapshot } from '../../sim/useSession';

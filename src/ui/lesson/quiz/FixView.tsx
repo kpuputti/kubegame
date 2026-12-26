@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { RichText } from '../RichText';
 import { applyFix } from '../../../lessons/scenario';
 import type { FixQuestion } from '../../../lessons/types';
-import { YamlEditor } from '../../editor/YamlEditor';
+import { LazyYamlEditor as YamlEditor } from '../../editor/LazyYamlEditor';
 import styles from './Quiz.module.css';
 
 /** Fix the YAML or command. Checked by applying it in a fresh sim, never by comparing text. */
