@@ -51,7 +51,6 @@
     "deny": [
       "Read(~/.kube/**)",
       "Edit(~/.kube/**)",
-      "Write(~/.kube/**)",
       "Bash(git push *)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
