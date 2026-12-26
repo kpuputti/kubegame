@@ -113,12 +113,35 @@ test('lesson 6: story → steps → puzzle with the editor → quiz (fail, retry
 
   await playQuiz(page, 5, (prompt, correct) => answer(page, prompt, correct), {
     failFirst: true,
-    onWrong: () => page.screenshot({ path: `${SHOTS}/6-wrong.png` }).then(() => undefined),
+    onWrong: async () => {
+      await page.screenshot({ path: `${SHOTS}/6-wrong.png` });
+      // A review link opens the step; coming back keeps the answer.
+      await page.getByRole('button', { name: /^Review: / }).click();
+      await page.getByRole('button', { name: 'Back to the quiz' }).click();
+      await expect(page.getByText('Not quite.')).toBeVisible();
+    },
   });
   await page.screenshot({ path: `${SHOTS}/7-passed.png` });
 
+  // Progress survives a reload; the cheat sheet has the lesson's terms.
   await page.goto('/');
+  await page.reload();
   await expect(page.getByRole('link', { name: /Lesson 6: Pods \(Done\)/ })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cheat sheet' }).click();
+  await expect(page.getByText('The smallest thing you can create and manage in Kubernetes')).toBeVisible();
+
+  // Export, erase, import.
+  await page.goto('/');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export progress' }).click();
+  const file = await (await download).path();
+  await page.getByRole('button', { name: 'Start over…' }).click();
+  await page.getByRole('button', { name: 'Yes, erase' }).click();
+  await expect(page.getByRole('link', { name: /Lesson 6: Pods \(Done\)/ })).toHaveCount(0);
+  await page.getByLabel('Progress file to import').setInputFiles(file);
+  await expect(page.getByText(/Progress imported/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Lesson 6: Pods \(Done\)/ })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/8-course-map.png` });
   expect(errors).toEqual([]);
 });
 
